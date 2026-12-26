@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JOE Tech</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;margin:0;padding:12px;background:#e8f4fd;color:#0d2a4a}
+h1,h2{text-align:center;color:#0a58ca}
+h1{font-size:22px}h2{font-size:18px}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(10,88,202,.15);border:1px solid #cfe6fa}
+label{display:block;margin:10px 0 4px;font-weight:bold;font-size:14px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #9ec9f5;border-radius:8px;background:#fff;font-size:16px}
+.checks label{font-weight:normal;display:inline-block;margin:4px 10px 4px 0}
+.checks input{width:auto}
+button{width:100%;padding:12px;border:0;border-radius:8px;background:#0a58ca;color:#fff;font-size:17px;margin-top:12px}
+button.sec{background:#6c9fd8}
+button.del{background:#ff3b30;padding:8px;font-size:14px}
+.reminder{background:#d6ebff;border-radius:8px;padding:10px;margin-top:10px;font-size:14px}
+.profit{font-size:18px;font-weight:bold;text-align:center;margin-top:10px}
+.urgent{border-right:5px solid #ff3b30}
+.hidden{display:none}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{margin:0;padding:10px;font-size:14px}
+.insp{display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eef5fc}
+.insp select{width:auto}
+#logo{display:block;margin:0 auto 8px;max-height:70px;max-width:60%}
+.links a{display:inline-block;margin:4px 6px;color:#0a58ca;font-weight:bold}
+#msg{text-align:center;color:#c00;font-size:14px;min-height:18px}
+</style>
+</head>
+<body>
+
+<img id="logo" class="hidden">
+<h1>JOE Tech</h1>
+<div id="links" class="links" style="text-align:center"></div>
+<div id="msg"></div>
+
+<!-- تسجيل الدخول -->
+<div id="authBox" class="card">
+<h2>تسجيل الدخول</h2>
+<label>الإيميل</label>
+<input id="email" type="email" autocomplete="email">
+<label>كلمة السر</label>
+<input id="pass" type="password" autocomplete="current-password">
+<button onclick="signIn()">دخول</button>
+<button class="sec" onclick="signUp()">حساب جديد</button>
+</div>
+
+<!-- التطبيق -->
+<div id="app" class="hidden">
+<div class="tabs">
+<button onclick="show('tabNew')">جهاز جديد</button>
+<button onclick="show('tabList')">الأجهزة</button>
+<button onclick="show('tabRef')">طلب للمتخصص</button>
+<button onclick="show('tabProf')">حسابي</button>
+</div>
+
+<!-- جهاز جديد -->
+<div id="tabNew" class="card">
+<div class="reminder">📸 صوّر الجهاز أول ما تستلمه من العميل، وصوّره تاني وقت التسليم.</div>
+<label>اسم الفني</label>
+<input id="tech">
+<label>نوع الجهاز</label>
+<select id="family" onchange="setFamily()"></select>
+<label>الموديل</label>
+<select id="model"></select>
+<label>تفاصيل الجهاز</label>
+<textarea id="details" rows="2" placeholder="اللون، السعة، الحالة، الخدوش..."></textarea>
+<label>فحص الجهاز عند الاستلام</label>
+<div id="inspect"></div>
+<label>أنواع الصيانة</label>
+<div class="checks" id="types"></div>
+<label>أهمية المشكلة</label>
+<select id="priority"><option>عادي</option><option>مستعجل</option></select>
+<label>ملاحظات عن المشكلة</label>
+<textarea id="notes" rows="3"></textarea>
+<label>تكلفة القطعة</label>
+<input id="partCost" type="number" inputmode="decimal" value="0">
+<label>سعر الشغل</label>
+<input id="price" type="number" inputmode="decimal" value="0">
+<div class="profit">الربح: <span id="profit">0</span> جنيه</div>
+<button onclick="saveRepair()">حفظ الجهاز</button>
+</div>
+
+<!-- الأجهزة -->
+<div id="tabList" class="hidden"><div id="list"></div></div>
+
+<!-- طلب للمتخصص -->
+<div id="tabRef" class="card hidden">
+<h2>طلب صيانة من متخصص</h2>
+<label>اسمك</label>
+<input id="rTech">
+<label>نوع الجهاز</label>
+<select id="rFamily"></select>
+<label>الموديل</label>
+<input id="rModel">
+<label>الخدمة اللي محتاجها</label>
+<select id="rService"><option>صيانة إيربودز</option><option>صيانة بوردة</option><option>Face ID</option><option>أخرى</option></select>
+<label>تفاصيل الجهاز</label>
+<textarea id="rDetails" rows="2"></textarea>
+<label>ملاحظات</label>
+<textarea id="rNotes" rows="2"></textarea>
+<button onclick="sendRef()">إرسال الطلب</button>
+<h2>طلباتي المرسلة</h2>
+<div id="refList"></div>
+</div>
+
+<!-- حسابي -->
+<div id="tabProf" class="card hidden">
+<h2>بيانات المحل</h2>
+<label>اسم المحل</label><input id="pShop">
+<label>رابط اللوجو (رابط صورة)</label><input id="pLogo">
+<label>واتساب (رابط)</label><input id="pWa">
+<label>فيسبوك</label><input id="pFb">
+<label>إنستجرام</label><input id="pIg">
+<label>تيك توك</label><input id="pTt">
+<label>يوتيوب</label><input id="pYt">
+<label>سناب شات</label><input id="pSn">
+<label>تويتر</label><input id="pTw">
+<label>لينكدإن</label><input id="pLi">
+<button onclick="saveProfile()">حفظ</button>
+<button class="sec" onclick="signOut()">خروج</button>
+</div>
+</div>
+
+<script>
+const SUPABASE_URL https://wdtrmganassusghrafyw.supabase.co/rest/v1/ ="";
+const SUPABASE_KEY sb_publishable_3tyjGYBLedvifflWTh073Q_V2Fmsa1- ="";
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+let user=null;
+
+const iphones=["iPhone 6","iPhone 6 Plus","iPhone 6s","iPhone 6s Plus","iPhone SE 1","iPhone 7","iPhone 7 Plus","iPhone 8","iPhone 8 Plus","iPhone X","iPhone XR","iPhone XS","iPhone XS Max","iPhone 11","iPhone 11 Pro","iPhone 11 Pro Max","iPhone SE 2","iPhone 12 mini","iPhone 12","iPhone 12 Pro","iPhone 12 Pro Max","iPhone 13 mini","iPhone 13","iPhone 13 Pro","iPhone 13 Pro Max","iPhone SE 3","iPhone 14","iPhone 14 Plus","iPhone 14 Pro","iPhone 14 Pro Max","iPhone 15","iPhone 15 Plus","iPhone 15 Pro","iPhone 15 Pro Max","iPhone 16e","iPhone 16","iPhone 16 Plus","iPhone 16 Pro","iPhone 16 Pro Max","iPhone 17","iPhone Air","iPhone 17 Pro","iPhone 17 Pro Max"];
+const phoneTypes=["بطارية","شاشة","ضهر","فيشة الشحن","كاميرا","Face ID","صيانة بوردة","سماعة","مايك","سبيكر","زراير","أخرى"];
+const families={
+"أيفون":{models:iphones,types:phoneTypes},
+"آيباد":{models:["iPad","iPad mini","iPad Air","iPad Pro 11","iPad Pro 12.9","iPad Pro 13"],types:["بطارية","شاشة","ضهر","فيشة الشحن","كاميرا","صيانة بوردة","سبيكر","زراير","أخرى"]},
+"ماك بوك / ماك":{models:["MacBook Air 11","MacBook Air 13","MacBook Air 15","MacBook Pro 13","MacBook Pro 14","MacBook Pro 15","MacBook Pro 16","MacBook 12","iMac","Mac mini","Mac Studio","Mac Pro"],types:["بطارية","شاشة","كيبورد","تراك باد","صيانة بوردة","SSD","سبيكر","كاميرا","منفذ شحن","ضهر","مروحة","أخرى"]},
+"ساعة أبل":{models:["Series 1","Series 2","Series 3","Series 4","Series 5","SE","Series 6","Series 7","Series 8","Series 9","Series 10","Ultra","Ultra 2"],types:["بطارية","شاشة","ضهر","كراون","صيانة بوردة","سبيكر","أخرى"]},
+"إيربودز":{models:["AirPods 1","AirPods 2","AirPods 3","AirPods 4","AirPods Pro 1","AirPods Pro 2","AirPods Max"],types:["بطارية السماعة","بطارية العلبة","سماعة يمين","سماعة شمال","علبة الشحن","مايك","سبيكر","تنضيف","أخرى"]}
+};
+const inspItems=["الشاشة","البطارية","الكاميرات","Face ID","الشحن","السماعة والمايك","الواي فاي","الزراير","آثار مياه"];
+
+function setFamily(){
+ const f=families[$('family').value];
+ $('model').innerHTML=f.models.map(m=>`<option>${m}</option>`).join('');
+ $('types').innerHTML=f.types.map(t=>`<label><input type="checkbox" value="${t}"> ${t}</label>`).join('');
+}
+$('family').innerHTML=Object.keys(families).map(k=>`<option>${k}</option>`).join('');
+$('rFamily').innerHTML=$('family').innerHTML;
+setFamily();
+$('inspect').innerHTML=inspItems.map((n,i)=>`<div class="insp"><span>${n}</span><select data-n="${n}"><option value="">-</option><option value="سليم">سليم</option><option value="عطلان">عطلان</option></select></div>`).join('');
+
+function calc(){$('profit').textContent=(+$('price').value||0)-(+$('partCost').value||0)}
+$('price').oninput=calc;$('partCost').oninput=calc;
+
+function msg(t){$('msg').textContent=t||''}
+function show(id){['tabNew','tabList','tabRef','tabProf'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='tabList')loadRepairs();if(id==='tabRef')loadRefs();if(id==='tabProf')loadProfile()}
+
+async function signUp(){msg();const{error}=await sb.auth.signUp({email:$('email').value,password:$('pass').value});msg(error?error.message:'تم إنشاء الحساب، لو طلب تأكيد افتح إيميلك ثم ادخل')}
+async function signIn(){msg();const{error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('pass').value});if(error)msg(error.message);else start()}
+async function signOut(){await sb.auth.signOut();location.reload()}
+
+async function start(){
+ const{data}=await sb.auth.getUser();
+ user=data.user;
+ if(!user)return;
+ $('authBox').classList.add('hidden');$('app').classList.remove('hidden');
+ loadProfile(true);
+}
+
+async function saveRepair(){
+ const insp={};
+ document.querySelectorAll('#inspect select').forEach(s=>{if(s.value)insp[s.dataset.n]=s.value});
+ const types=[...document.querySelectorAll('#types input:checked')].map(i=>i.value);
+ const{error}=await sb.from('repairs').insert({
+  family:$('family').value,model:$('model').value,tech_name:$('tech').value,
+  device_details:$('details').value,repair_types:types,priority:$('priority').value,
+  notes:$('notes').value,part_cost:+$('partCost').value||0,price:+$('price').value||0,inspection:insp
+ });
+ if(error){msg(error.message);return}
+ msg('');
+ $('details').value='';$('notes').value='';$('partCost').value=0;$('price').value=0;
+ document.querySelectorAll('#inspect select').forEach(s=>s.value='');
+ setFamily();calc();show('tabList');
+}
+
+async function loadRepairs(){
+ const{data,error}=await sb.from('repairs').select('*').order('created_at',{ascending:false});
+ if(error){msg(error.message);return}
+ let total=0;
+ $('list').innerHTML=(data||[]).map(x=>{
+  total+=x.profit||0;
+  const insp=Object.entries(x.inspection||{}).map(([k,v])=>`${k}: ${v}`).join('، ');
+  return `<div class="card ${x.priority==='مستعجل'?'urgent':''}">
+  <b>${x.family||''} ${x.model||''}</b> - ${new Date(x.created_at).toLocaleDateString('ar-EG')}<br>
+  الفني: ${x.tech_name||'-'}<br>
+  الصيانة: ${(x.repair_types||[]).join('، ')||'-'}<br>
+  الأهمية: ${x.priority}<br>
+  التفاصيل: ${x.device_details||'-'}<br>
+  الفحص: ${insp||'-'}<br>
+  ملاحظات: ${x.notes||'-'}<br>
+  تكلفة القطعة: ${x.part_cost} | السعر: ${x.price} | <b>الربح: ${x.profit}</b>
+  <button class="del" onclick="delRepair(${x.id})">مسح</button></div>`;
+ }).join('')+(data&&data.length?`<div class="card profit">إجمالي الربح: ${total} جنيه</div>`:'<div class="card">مفيش أجهزة لسه</div>');
+}
+async function delRepair(id){if(!confirm('تمسح الجهاز ده؟'))return;await sb.from('repairs').delete().eq('id',id);loadRepairs()}
+
+async function sendRef(){
+ const{error}=await sb.from('referrals').insert({
+  from_tech_name:$('rTech').value,family:$('rFamily').value,model:$('rModel').value,
+  service_needed:$('rService').value,device_details:$('rDetails').value,notes:$('rNotes').value
+ });
+ if(error){msg(error.message);return}
+ msg('');$('rDetails').value='';$('rNotes').value='';loadRefs();
+}
+async function loadRefs(){
+ const{data}=await sb.from('referrals').select('*').order('created_at',{ascending:false});
+ $('refList').innerHTML=(data||[]).map(r=>`<div class="card"><b>${r.family||''} ${r.model||''}</b><br>الخدمة: ${r.service_needed}<br>الحالة: ${r.status}</div>`).join('')||'مفيش طلبات';
+}
+
+async function loadProfile(top){
+ const{data}=await sb.from('profiles').select('*').eq('user_id',user.id).maybeSingle();
+ const p=data||{};
+ if(!top){
+  $('pShop').value=p.shop_name||'';$('pLogo').value=p.logo_url||'';$('pWa').value=p.whatsapp_url||'';
+  $('pFb').value=p.facebook_url||'';$('pIg').value=p.instagram_url||'';$('pTt').value=p.tiktok_url||'';
+  $('pYt').value=p.youtube_url||'';$('pSn').value=p.snapchat_url||'';$('pTw').value=p.twitter_url||'';$('pLi').value=p.linkedin_url||'';
+ }
+ if(p.logo_url){$('logo').src=p.logo_url;$('logo').classList.remove('hidden')}
+ const L=[['واتساب',p.whatsapp_url],['فيسبوك',p.facebook_url],['إنستجرام',p.instagram_url],['تيك توك',p.tiktok_url],['يوتيوب',p.youtube_url],['سناب',p.snapchat_url],['تويتر',p.twitter_url],['لينكدإن',p.linkedin_url]];
+ $('links').innerHTML=L.filter(x=>x[1]).map(x=>`<a href="${x[1]}" target="_blank" rel="noopener">${x[0]}</a>`).join('');
+}
+async function saveProfile(){
+ const{error}=await sb.from('profiles').upsert({
+  user_id:user.id,shop_name:$('pShop').value,logo_url:$('pLogo').value,whatsapp_url:$('pWa').value,
+  facebook_url:$('pFb').value,instagram_url:$('pIg').value,tiktok_url:$('pTt').value,
+  youtube_url:$('pYt').value,snapchat_url:$('pSn').value,twitter_url:$('pTw').value,linkedin_url:$('pLi').value
+ });
+ if(error)msg(error.message);else{msg('');loadProfile(true);alert('اتحفظ')}
+}
+
+sb.auth.getSession().then(({data})=>{if(data.session)start()});
+calc();
+</script>
+</body>
+</html>
