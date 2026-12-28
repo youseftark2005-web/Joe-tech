@@ -108,6 +108,9 @@ body:has(#app.hidden) #profBtn { display:none; }
 .wait-row:last-child { border:0; padding-bottom:0; }
 .wait-row:first-child { padding-top:0; }
 .wait-row b { display:block; }
+.tabs button { position:relative; }
+#storeBadge { position:absolute; top:3px; left:calc(50% - 24px); min-width:20px; height:20px; padding:0 5px; border-radius:99px; background:var(--bad); color:#fff; font-size:12px; line-height:20px; font-weight:800; text-align:center; }
+#storeBadge:empty { display:none; }
 .order-reply { margin:10px 0 0; padding:10px 14px; border-radius:14px; background:#ecfdf5; color:#065f46; }
 .order-top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
 .order-top h3 { margin:0; font-size:18px; line-height:1.5; font-weight:800; }

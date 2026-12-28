@@ -183,8 +183,7 @@ create table if not exists public.store_orders (
   reply_price    numeric check (reply_price >= 0),
   reply_delivery text,
   reply_note     text,
-  replied_at     timestamptz,
-  notified       boolean not null default false
+  replied_at     timestamptz
 );
 alter table public.store_orders enable row level security;
 
@@ -203,32 +202,6 @@ revoke all on public.store_orders from anon, authenticated;
 grant select on public.store_orders to authenticated;
 grant insert (user_id, tech_name, shop_name, phone, model, part, qty, urgent) on public.store_orders to authenticated;
 grant update (reply_price, reply_delivery, reply_note, replied_at) on public.store_orders to authenticated;
-
--- بتسلّم الطلب لدالة الواتساب مرة واحدة بس، وبحد 20 رسالة في اليوم لكل فني
-create or replace function public.claim_order(order_id bigint) returns jsonb
-language plpgsql security definer set search_path = '' as $$
-declare o public.store_orders;
-begin
-  if (select count(*) from public.store_orders where user_id = auth.uid() and notified and created_at > now() - interval '1 day') >= 20 then
-    return null;
-  end if;
-  update public.store_orders set notified = true
-    where id = order_id and user_id = auth.uid() and not notified and created_at > now() - interval '1 hour'
-    returning * into o;
-  if o.id is null then return null; end if;
-  return to_jsonb(o);
-end $$;
-revoke all on function public.claim_order(bigint) from public, anon;
-grant execute on function public.claim_order(bigint) to authenticated;
-
--- محادثة Telegram اللي الطلبات بتروحلها. السيرفر بس اللي بيقرا ويكتب هنا
-create table if not exists public.store_notify (
-  id int primary key default 1 check (id = 1),
-  telegram_chat bigint not null
-);
-alter table public.store_notify enable row level security;
-revoke all on public.store_notify from anon, authenticated;
-grant select, insert, update on public.store_notify to service_role;
 
 -- ---------- الصور: باكيت خاص، كل واحد في فولدر باسم حسابه ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
