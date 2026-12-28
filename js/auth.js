@@ -57,7 +57,7 @@ function showLogin() {
   // المقدمة مرة واحدة في كل فتحة للتطبيق
   let seen = false;
   try { seen = sessionStorage.getItem('joe-intro'); sessionStorage.setItem('joe-intro', '1'); } catch (e) { /* من غير تخزين */ }
-  if (!seen && !recovering && !linkFailed) intro.play();
+  if (!seen && !recovering && !linkFailed) intro.play(); else intro.greet(true);
 }
 
 async function start() {
@@ -66,6 +66,7 @@ async function start() {
   user = data.user;
   if (!user) return showLogin();
   $('authBox').classList.add('hidden');
+  intro.buddy.clear();
   $('profBtn').classList.remove('hidden');
   $('myEmail').textContent = user.email || '';
   if (!await checkSub()) return;
