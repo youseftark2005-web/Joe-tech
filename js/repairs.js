@@ -38,13 +38,15 @@ function loadScript(src, ready, integrity) {
   });
 }
 
-function scanSay(text, state = '') {
-  $('scanMsg').textContent = text;
-  $('scanMsg').className = `scan-msg ${state}`;
+function scanSay(text, state = '', where = 'scanMsg') {
+  $(where).textContent = text;
+  $(where).className = `scan-msg ${state}`;
 }
 
-async function scanPhoto(file) {
-  scanSay('بنقرا الباركود...');
+// field = الخانة اللي الرقم هيتكتب فيها، where = مكان الرسالة
+async function scanPhoto(file, field = 'imei', where = 'scanMsg') {
+  const say = (text, state) => scanSay(text, state, where);
+  say('بنقرا الباركود...');
   let text;
   try {
     await loadScript(SCAN_LIB, () => window.Html5Qrcode, SCAN_HASH);
@@ -57,13 +59,13 @@ async function scanPhoto(file) {
     text = await scanner.scanFile(file, false);
     scanner.clear();
   } catch (e) {
-    return scanSay(e && e.message === 'lib' ? 'قراءة الباركود محتاجة إنترنت. اتأكد من النت وصوّر تاني.'
+    return say(e && e.message === 'lib' ? 'قراءة الباركود محتاجة إنترنت. اتأكد من النت وصوّر تاني.'
       : 'مالقيناش باركود في الصورة. صوّر باركود واحد بس من قريب، وفي نور كويس.', 'bad');
   }
   const found = readCode(text);
-  if (!found) return scanSay('ده باركود تاني. صوّر باركود الـ IMEI أو الـ Serial بس.', 'bad');
-  $('imei').value = found.value;
-  scanSay(`اتقرا ${found.kind}، راجعه مع الجهاز`, 'ok');
+  if (!found) return say('ده باركود تاني. صوّر باركود الـ IMEI أو الـ Serial بس.', 'bad');
+  $(field).value = found.value;
+  say(`اتقرا ${found.kind}، راجعه مع الجهاز`, 'ok');
 }
 
 function setFamily() {

@@ -123,6 +123,12 @@ $('scanFile').addEventListener('change', e => {
   e.target.value = '';
   if (file) scanPhoto(file);
 });
+$('checkScan').addEventListener('change', e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (file) scanPhoto(file, 'checkSerial', 'checkScanMsg');
+});
+$('checkSerial').addEventListener('input', () => scanSay('', '', 'checkScanMsg'));
 $('panicModel').innerHTML = '<option value="">اعرفه من الصورة</option>' + [...iphones].reverse().map(m => `<option>${m}</option>`).join('');
 $('panicFiles').addEventListener('change', e => {
   const files = [...e.target.files];

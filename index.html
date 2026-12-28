@@ -235,6 +235,9 @@
         <div class="pick"><select id="checkModel" required></select><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
         <label for="checkSerial">سيريال الجهاز أو IMEI</label>
         <input id="checkSerial" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <label class="btn scan-btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 012-2h3M16 3h3a2 2 0 012 2v3M21 16v3a2 2 0 01-2 2h-3M8 21H5a2 2 0 01-2-2v-3M7 8v8M10.5 8v8M13.5 8v8M17 8v8"/></svg>صوّر الباركود<input type="file" id="checkScan" accept="image/*" capture="environment"></label>
+        <p id="checkScanMsg" class="scan-msg" role="status"></p>
+        <p class="hint">صوّر الباركود من علبة الجهاز، أو اطلب <bdi dir="ltr">*#06#</bdi> على الأيفون وصوّر باركود الـ IMEI من الشاشة.</p>
         <div class="sheet-bar"><b>مكونات الجهاز</b><button type="button" id="checkAll">الكل سليم</button></div>
         <p id="checkCount" class="check-count" role="status"></p>
         <div id="checkParts"></div>
