@@ -361,5 +361,49 @@ const intro = (() => {
     return true;
   }
 
-  return { play, finish, greet, buddy, seek: t => { timeline.pause(); timeline.time(t); }, get on() { return Boolean(root); } };
+  // ---------- في خانة JOE TECH: طالع من ورا الكارت، ماسك المفك والموبايل ----------
+  const host = (() => {
+    let layer, q, p, tl;
+    const K = .25;
+    function draw() {
+      if (!layer || !layer.isConnected) return;
+      const box = layer.parentNode;
+      layer.style.transform = `translate(${box.clientWidth / 2 - 505 * K}px,${box.clientHeight - 890 * K + p.down}px) scale(${K})`;
+      q.body.style.transform = `translate(0,${p.breath * -4}px) rotate(${p.tilt}deg)`;
+      q.head.style.transform = `translate(0,${p.breath * -3}px) rotate(${p.head}deg)`;
+      q.armL.style.transform = `rotate(${p.wave}deg)`;
+      q.rightArm.style.transform = `rotate(${p.show + p.breath * 2}deg)`;
+    }
+    function open(box) {
+      if (tl && tl.kill) tl.kill();
+      if (p && window.gsap) gsap.killTweensOf(p);
+      box.innerHTML = '';
+      layer = document.createElement('div');
+      layer.className = 'in-stage buddy';
+      const { x, y, w, h, rot } = PHONE;
+      const phone = `<div class="in-phone" style="left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px;padding:7px;border-radius:22px;transform:rotate(${rot}deg)"><div class="in-screen" style="width:100%;height:100%;border-radius:16px"><i></i>${appLogo('#fff', '#0a50dc', '#a9d5ff')}</div></div>`;
+      layer.innerHTML = group('body', [490, 900], `${part('torso', [490, 900])}${part('head', [490, 668])}${part('armL', [408, 706])}
+        ${group('rightArm', SHOULDER, `${part('armR', SHOULDER)}${part('palm', [672, 748])}${phone}${part('fingers', [672, 748])}`)}`);
+      box.append(layer);
+      q = Object.fromEntries([...layer.querySelectorAll('[data-p]')].map(n => [n.dataset.p, n]));
+      const move = window.gsap && !calmMotion();
+      p = { down: move ? 230 : 0, tilt: 0, head: 0, wave: 0, show: 0, breath: 0 };
+      draw();
+      if (!move) return;
+      const go = (vars, at) => tl.to(p, { overwrite: false, ...vars, onUpdate: draw }, at);
+      tl = gsap.timeline({ paused: true, onComplete: () => gsap.to(p, { breath: 1, duration: 1.7, ease: 'sine.inOut', repeat: -1, yoyo: true, onUpdate: draw }) });
+      go({ down: 0, duration: .65, ease: 'back.out(1.5)' }, .1);
+      go({ tilt: -3, head: 4, duration: .3, ease: 'power2.out' }, .55);
+      go({ show: -14, duration: .25, ease: 'power2.out' }, .7);       // يرفع الموبايل
+      go({ show: 0, duration: .7, ease: 'elastic.out(1,0.45)' }, .95);
+      go({ wave: 14, duration: .2, ease: 'power2.out' }, 1.0);        // ويهز المفك
+      go({ wave: -8, duration: .2, ease: 'power2.out' }, 1.2);
+      go({ wave: 0, duration: .4, ease: 'back.out(2.5)' }, 1.4);
+      go({ tilt: 0, head: 0, duration: .4, ease: 'power2.out' }, 1.35);
+      tl.play();
+    }
+    return { open: box => { try { open(box); } catch (e) { console.warn('host', e); box.innerHTML = ''; } }, seek: t => { tl.pause(); tl.time(t); } };
+  })();
+
+  return { host, play, finish, greet, buddy, seek: t => { timeline.pause(); timeline.time(t); }, get on() { return Boolean(root); } };
 })();
