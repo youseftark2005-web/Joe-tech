@@ -22,7 +22,7 @@
     <div class="brandmark" id="brandIcon"></div>
     <img id="logo" class="hidden" alt="لوجو المحل">
     <div class="grow"><h1 id="shopTitle">JOE Tech</h1><small id="who">إدارة محل الصيانة</small></div>
-    <button type="button" id="profBtn" class="hidden" data-tab="tabProf" data-icon="user">حسابي<b id="askBadge" aria-label="طلبات تجديد"></b></button>
+    <button type="button" id="profBtn" class="hidden" data-tab="tabProf" data-icon="user">حسابي</button>
   </header>
   <main>
   <div id="msg" role="alert"></div>
@@ -313,6 +313,19 @@
       </div>
     </section>
 
+    <section id="tabSubs" class="hidden">
+      <h2 class="sec">الاشتراكات</h2>
+      <div class="card">
+        <p id="subState" class="sub-state"></p>
+        <div id="subPlans" class="plans"></div>
+        <p id="subHint" class="hint"></p>
+      </div>
+      <div id="subsBox" class="hidden">
+        <h2 class="sec">اشتراكات الفنيين</h2>
+        <div id="subsList"></div>
+      </div>
+    </section>
+
     <section id="tabProf" class="hidden">
       <h2 class="sec">حسابي</h2>
       <div class="card">
@@ -329,10 +342,6 @@
       <button id="saveProfileBtn" class="btn">حفظ</button>
       <button id="signOutBtn" class="btn soft">خروج</button>
       </div>
-      <div id="subsBox" class="hidden">
-        <h2 class="sec">اشتراكات الفنيين</h2>
-        <div id="subsList"></div>
-      </div>
     </section>
 
     <nav class="tabs">
@@ -342,6 +351,7 @@
       <button data-tab="tabCheck" data-icon="check">كشف جهاز</button>
       <button data-tab="tabStore" data-icon="store">المتجر<b id="storeBadge" aria-label="طلبات جديدة"></b></button>
       <button data-tab="tabJoe" data-icon="tool">JOE TECH</button>
+      <button data-tab="tabSubs" data-icon="tag">الاشتراكات<b id="askBadge" aria-label="طلبات تجديد"></b></button>
     </nav>
   </div>
   </main>

@@ -151,14 +151,33 @@ async function showLock() {
 }
 
 let planPrices = {};
+// شكل الباقة: المدة، والسعر قبل وبعد، والتوفير
+function planFace(prices, m, name) {
+  const save = prices[1] != null && prices[m] != null ? prices[1] * m - prices[m] : 0;
+  return `<span>${name}${prices[m] != null ? `${save > 0 ? `<s>${priceText(prices[1] * m)} جنيه</s>` : ''}<b>${priceText(prices[m])} جنيه</b>` : ''}${save > 0 ? `<small>بتوفّر ${priceText(save)} جنيه</small>` : ''}</span>`;
+}
+
+// خانة «الاشتراكات»: الفني يشوف باقيله قد إيه ويختار باقة، وصاحب التطبيق يشوف الفنيين
+let wantPlan = 0;
+async function openSubs() {
+  const { data, error } = await sb.from('store_settings').select('*').eq('id', 1).maybeSingle();
+  if (error) return msg(error.message);
+  const prices = (data && data.sub_plans) || {}, list = PLANS.filter(([m]) => prices[m] != null);
+  $('subState').textContent = storeOwner ? 'أسعار الاشتراك' : mySub ? $('mySub').textContent : '';
+  $('subPlans').innerHTML = list.map(([m, name]) => storeOwner
+    ? `<div class="plan" style="cursor:default">${planFace(prices, m, name)}</div>`
+    : `<button type="button" class="plan" data-plan="${m}">${planFace(prices, m, name)}</button>`).join('');
+  $('subHint').textContent = !list.length ? 'الأسعار لسه ماتحددتش.' : storeOwner ? 'تقدر تغيّر الأسعار من المتجر، من «بيانات المتجر».' : mySub && mySub.asked_at ? 'طلب التجديد بتاعك عند يوسف، مستني يأكد التحويل.' : 'اختار الباقة علشان تجدّد. المدة الجديدة بتتضاف على الأيام الباقية.';
+  await loadSubs();
+}
+
 function renderPlans(prices) {
   planPrices = prices;
-  const picked = pickedPlan(), list = PLANS.filter(([m]) => prices[m] != null);
+  const picked = wantPlan || pickedPlan(), list = PLANS.filter(([m]) => prices[m] != null);
   const chosen = list.some(([m]) => m === picked) ? picked : list.length ? list[0][0] : 1;
-  $('payPlans').innerHTML = '<legend>1. اختار مدة الاشتراك</legend>' + (list.length ? list : PLANS).map(([m, name]) => {
-    const save = prices[1] != null && prices[m] != null ? prices[1] * m - prices[m] : 0;
-    return `<label class="plan"><input type="radio" name="plan" value="${m}" ${m === chosen ? 'checked' : ''}><span>${name}${prices[m] != null ? `${save > 0 ? `<s>${priceText(prices[1] * m)} جنيه</s>` : ''}<b>${priceText(prices[m])} جنيه</b>` : ''}${save > 0 ? `<small>بتوفّر ${priceText(save)} جنيه</small>` : ''}</span></label>`;
-  }).join('');
+  $('payPlans').innerHTML = '<legend>1. اختار مدة الاشتراك</legend>' + (list.length ? list : PLANS).map(([m, name]) =>
+    `<label class="plan"><input type="radio" name="plan" value="${m}" ${m === chosen ? 'checked' : ''}>${planFace(prices, m, name)}</label>`).join('');
+  wantPlan = 0;
   payText();
 }
 const pickedPlan = () => +(($('payPlans').querySelector('input:checked') || {}).value || 0);
