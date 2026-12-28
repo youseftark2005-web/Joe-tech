@@ -221,6 +221,15 @@ end $$;
 revoke all on function public.claim_order(bigint) from public, anon;
 grant execute on function public.claim_order(bigint) to authenticated;
 
+-- محادثة Telegram اللي الطلبات بتروحلها. السيرفر بس اللي بيقرا ويكتب هنا
+create table if not exists public.store_notify (
+  id int primary key default 1 check (id = 1),
+  telegram_chat bigint not null
+);
+alter table public.store_notify enable row level security;
+revoke all on public.store_notify from anon, authenticated;
+grant select, insert, update on public.store_notify to service_role;
+
 -- ---------- الصور: باكيت خاص، كل واحد في فولدر باسم حسابه ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('photos', 'photos', false, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
