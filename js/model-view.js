@@ -175,7 +175,8 @@ function showModel() {
   const model = $('model').value;
   const color = phoneColor;
 
-  const parts = isPhone && color && (builtInPhotos[`${slug(model)}--${color[0]}`] || builtInPhotos[`${sameAs[slug(model)] || slug(model)}--${color[0]}`]);
+  const own = `${slug(model)}--${color ? color[0] : ''}`, photoName = builtInPhotos[own] ? own : `${sameAs[slug(model)] || slug(model)}--${color ? color[0] : ''}`;
+  const parts = isPhone && color && builtInPhotos[photoName];
   const img = src => `<img src="${src}" alt="${model}" draggable="false">`;
   const picture = !isPhone ? device3d.html(family, model, color)
     : parts ? spinner(...parts.map(img))
@@ -189,8 +190,8 @@ function showModel() {
   stage.querySelector('.mock').classList.toggle('large', isPhone && /Max|Plus/.test(model));
   makeSpinnable(stage.querySelector('.spin'));
   phone3d.stop();
-  if (parts && color) {
-    phone3d.show(stage.querySelector('.mock'), parts, model, color).then(ok => {
+  if (color && (parts || !isPhone)) {
+    phone3d.show(stage.querySelector('.mock'), family, model, color, parts || [], photoName.split('--')[0].slice(7)).then(ok => {
       const hint = stage.querySelector('small');
       if (ok && hint) hint.textContent = 'اسحب في أي اتجاه علشان تلفه، ودوس مرتين يرجع للوش';
     });
