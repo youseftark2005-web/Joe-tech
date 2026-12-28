@@ -183,8 +183,12 @@ create table if not exists public.store_orders (
   reply_price    numeric check (reply_price >= 0),
   reply_delivery text,
   reply_note     text,
-  replied_at     timestamptz
+  replied_at     timestamptz,
+  shipped_at     timestamptz,
+  delivered_at   timestamptz
 );
+alter table public.store_orders add column if not exists shipped_at timestamptz;
+alter table public.store_orders add column if not exists delivered_at timestamptz;
 alter table public.store_orders enable row level security;
 
 drop policy if exists "see orders" on public.store_orders;
@@ -201,7 +205,7 @@ create policy "owner replies" on public.store_orders for update to authenticated
 revoke all on public.store_orders from anon, authenticated;
 grant select on public.store_orders to authenticated;
 grant insert (user_id, tech_name, shop_name, phone, model, part, qty, urgent) on public.store_orders to authenticated;
-grant update (reply_price, reply_delivery, reply_note, replied_at) on public.store_orders to authenticated;
+grant update (reply_price, reply_delivery, reply_note, replied_at, shipped_at, delivered_at) on public.store_orders to authenticated;
 
 -- ---------- الصور: باكيت خاص، كل واحد في فولدر باسم حسابه ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

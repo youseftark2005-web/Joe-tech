@@ -116,6 +116,19 @@ $('storeDeal').addEventListener('click', e => {
   button.setAttribute('aria-pressed', orderUrgent);
   button.textContent = orderUrgent ? 'مستعجل ✓' : 'مستعجل';
 });
+$('tabStore').addEventListener('click', e => {
+  const page = e.target.closest('[data-store-page]'), show = e.target.closest('[data-mine]');
+  if (show) { mineShow = show.dataset.mine; renderWaiting(); }
+  if (!page) return;
+  storePage = page.dataset.storePage;
+  if (storePage === 'mine') { mineShow = 'all'; storePart = ''; loadOrders(); }
+  renderStore();
+  scrollTo({ top: 0 });
+});
+$('orderInbox').addEventListener('click', e => {
+  const b = e.target.closest('[data-step]');
+  if (b) busy(b, () => stepOrder(b.closest('form').dataset.order, b.dataset.step));
+});
 $('orderInbox').addEventListener('submit', e => {
   e.preventDefault();
   busy(e.target.querySelector('[type=submit]'), () => replyOrder(e.target));
