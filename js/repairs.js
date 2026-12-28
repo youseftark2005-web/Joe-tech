@@ -175,7 +175,7 @@ function editForm(x) {
     <input type="hidden" name="color" value="${esc(color)}">
     <label>عطل الجهاز<textarea name="fault" rows="2">${esc(fault)}</textarea></label>
     <div class="chips">${chips}</div>
-    <label>اسم الفني<input name="tech_name" value="${esc(x.tech_name)}"></label>
+    <label>اسم الفني<input name="tech_name" readonly value="${esc(x.tech_name)}"></label>
     <label>تشخيص الفني لعطل الجهاز<textarea name="diagnosis" rows="3">${esc(x.diagnosis)}</textarea></label>
     <label>ملاحظات الفني<textarea name="notes" rows="3">${esc(x.notes)}</textarea></label>
     <label>وقت إصلاح الجهاز<input name="repair_at" type="datetime-local" value="${toInput(x.repair_at)}"></label>

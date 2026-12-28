@@ -53,11 +53,9 @@ calc();
 
 $('authForm').addEventListener('submit', e => {
   e.preventDefault();
-  busy(e.submitter || $('authForm').querySelector('button'), signIn);
+  busy($('authGo'), newAccount ? signUp : signIn);
 });
-$('signUpBtn').addEventListener('click', e => {
-  if ($('authForm').reportValidity()) busy(e.target, signUp);
-});
+$('signUpBtn').addEventListener('click', () => setAuthMode(!newAccount));
 $('signOutBtn').addEventListener('click', signOut);
 $('forgotBtn').addEventListener('click', e => busy(e.target, forgotPassword));
 $('resetForm').addEventListener('submit', e => {
@@ -190,6 +188,7 @@ sb.auth.getSession().then(({ data }) => {
   if (!data.session) {
     if (recovering || linkFailed) msg('الرابط انتهى أو مش صالح، اطلب رابط جديد');
     recovering = false;
+    showLogin();
     return;
   }
   if (recovering) showReset();
