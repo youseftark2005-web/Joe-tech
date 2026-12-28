@@ -24,7 +24,7 @@ function showWho() {
   $('who').textContent = me.tech_name ? `${me.tech_name}، ${role}` : role;
   $('myRole').textContent = role;
   $('pPhone').readOnly = Boolean(me.phone);
-  ['tech', 'rTech', 'checkTech'].forEach(id => { $(id).value = me.tech_name || ''; });
+  ['tech', 'checkTech'].forEach(id => { $(id).value = me.tech_name || ''; });
 }
 
 // headerOnly = حدّث اللوجو والروابط بس
