@@ -16,7 +16,7 @@ def package(name, version, wanted):
 html = open(f'{ROOT}/index.html', encoding='utf8').read()
 for url, sri in re.findall(r'<script src="(https://[^"]+)" integrity="([^"]+)"', re.sub(r'<script>.*?</script>', '', html, flags=re.S)):
     name = url.rsplit('/', 1)[1]; open(f'{OUT}/lib/{name}', 'wb').write(checked(url, sri)); html = html.replace(url, f'lib/{name}', 1)
-html = html.replace(' crossorigin="anonymous"', '')
+html = re.sub(r'(<script src="lib/[^>]*?) crossorigin="anonymous"', r'\1', html) # السكريبتات الداخلية مابتتغيرش علشان بصمتها
 html = re.sub(r'\n  <link rel="(manifest|apple-touch-icon|icon)"[^>]*>', '', html)
 open(f'{OUT}/index.html', 'w', encoding='utf8').write(html)
 
