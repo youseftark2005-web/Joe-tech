@@ -1,250 +1,310 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JOE Tech</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-*{box-sizing:border-box}
-body{font-family:Arial,sans-serif;margin:0;padding:12px;background:#e8f4fd;color:#0d2a4a}
-h1,h2{text-align:center;color:#0a58ca}
-h1{font-size:22px}h2{font-size:18px}
-.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(10,88,202,.15);border:1px solid #cfe6fa}
-label{display:block;margin:10px 0 4px;font-weight:bold;font-size:14px}
-input,select,textarea{width:100%;padding:10px;border:1px solid #9ec9f5;border-radius:8px;background:#fff;font-size:16px}
-.checks label{font-weight:normal;display:inline-block;margin:4px 10px 4px 0}
-.checks input{width:auto}
-button{width:100%;padding:12px;border:0;border-radius:8px;background:#0a58ca;color:#fff;font-size:17px;margin-top:12px}
-button.sec{background:#6c9fd8}
-button.del{background:#ff3b30;padding:8px;font-size:14px}
-.reminder{background:#d6ebff;border-radius:8px;padding:10px;margin-top:10px;font-size:14px}
-.profit{font-size:18px;font-weight:bold;text-align:center;margin-top:10px}
-.urgent{border-right:5px solid #ff3b30}
-.hidden{display:none}
-.tabs{display:flex;gap:6px;margin-bottom:12px}
-.tabs button{margin:0;padding:10px;font-size:14px}
-.insp{display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eef5fc}
-.insp select{width:auto}
-#logo{display:block;margin:0 auto 8px;max-height:70px;max-width:60%}
-.links a{display:inline-block;margin:4px 6px;color:#0a58ca;font-weight:bold}
-#msg{text-align:center;color:#c00;font-size:14px;min-height:18px}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JOE Tech</title>
+  <meta name="theme-color" content="#0a50dc">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<div id="bench" aria-hidden="true"></div>
+<img id="printSheet" alt="">
+  <header class="topbar">
+    <div class="brandmark" id="brandIcon"></div>
+    <img id="logo" class="hidden" alt="لوجو المحل">
+    <div class="grow"><h1 id="shopTitle">JOE Tech</h1><small>إدارة محل الصيانة</small></div>
+    <button type="button" id="profBtn" data-tab="tabProf" data-icon="user">حسابي</button>
+  </header>
+  <main>
+  <div id="links" class="links"></div>
+  <div id="msg" role="alert"></div>
 
-<img id="logo" class="hidden">
-<h1>JOE Tech</h1>
-<div id="links" class="links" style="text-align:center"></div>
-<div id="msg"></div>
+  <div id="authBox">
+    <div class="hero" id="hero"></div>
+    <h2 class="sec">تسجيل الدخول</h2>
+      <div class="card">
+      <form id="authForm">
+        <label for="email">الإيميل</label>
+        <input id="email" type="email" autocomplete="email" required>
+        <label for="pass">كلمة السر</label>
+        <input id="pass" type="password" autocomplete="current-password" required>
+        <button type="submit" class="btn">دخول</button>
+        <button type="button" id="signUpBtn" class="btn soft">حساب جديد</button>
+        <button type="button" id="forgotBtn" class="link">نسيت كلمة السر؟</button>
+      </form>
+    </div>
+  </div>
 
-<!-- تسجيل الدخول -->
-<div id="authBox" class="card">
-<h2>تسجيل الدخول</h2>
-<label>الإيميل</label>
-<input id="email" type="email" autocomplete="email">
-<label>كلمة السر</label>
-<input id="pass" type="password" autocomplete="current-password">
-<button onclick="signIn()">دخول</button>
-<button class="sec" onclick="signUp()">حساب جديد</button>
-</div>
+  <div id="resetBox" class="card hidden">
+    <h2>كلمة سر جديدة</h2>
+    <form id="resetForm">
+      <label for="newPass">كلمة السر الجديدة</label>
+      <input id="newPass" type="password" autocomplete="new-password" minlength="6" required>
+      <button type="submit" class="btn">حفظ كلمة السر</button>
+    </form>
+  </div>
 
-<!-- التطبيق -->
-<div id="app" class="hidden">
-<div class="tabs">
-<button onclick="show('tabNew')">جهاز جديد</button>
-<button onclick="show('tabList')">الأجهزة</button>
-<button onclick="show('tabRef')">طلب للمتخصص</button>
-<button onclick="show('tabProf')">حسابي</button>
-</div>
+  <div id="app" class="hidden">
+    <section id="tabNew">
+      <h2 class="sec">نوع الجهاز</h2>
+      <div class="devices" id="devices"></div>
+      <select id="family" class="hidden"></select>
+      <div id="stage" class="stage" aria-live="polite"></div>
+      <div class="model-box">
+        <label for="model">الموديل</label>
+        <select id="model" dir="ltr"></select>
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div id="colorBox"><div class="swatches" id="colors"></div><label>اللون: <span id="colorName"></span></label></div>
+      <h2 class="sec">بيانات العميل</h2>
+      <div class="card">
+        <label for="custName">اسم العميل</label>
+        <input id="custName" autocomplete="off">
+        <label for="custPhone">رقم التليفون</label>
+        <input id="custPhone" type="tel" dir="ltr" autocomplete="off">
+      </div>
+      <h2 class="sec">بيانات الجهاز</h2>
+      <div class="card">
+        <label for="imei">رقم IMEI أو الرقم التسلسلي</label>
+        <input id="imei" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <label class="btn scan-btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 012-2h3M16 3h3a2 2 0 012 2v3M21 16v3a2 2 0 01-2 2h-3M8 21H5a2 2 0 01-2-2v-3M7 8v8M10.5 8v8M13.5 8v8M17 8v8"/></svg>صوّر الباركود<input type="file" id="scanFile" accept="image/*" capture="environment"></label>
+        <p id="scanMsg" class="scan-msg" role="status"></p>
+        <div id="scanStill" class="hidden"></div>
+        <label for="passcode">باسورد الجهاز</label>
+        <input id="passcode" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <label for="details">عطل الجهاز</label>
+        <textarea id="details" rows="3" placeholder="مثلاً: الشاشة مكسورة، مش بيشحن، بيفصل لوحده"></textarea>
+      </div>
+      <h2 class="sec">صور الاستلام</h2>
+      <div class="card">
+        <p class="muted">صوّر الجهاز أول ما تستلمه من العميل (لحد 4 صور)</p>
+        <div id="intakePhotos"></div>
+      </div>
+      <h2 class="sec">فحص الجهاز عند الاستلام</h2>
+      <div class="card">
+        <div id="inspect"></div>
+      </div>
+      <h2 class="sec">أنواع الصيانة</h2>
+      <div class="card">
+        <div class="chips" id="types"></div>
+      </div>
+      <h2 class="sec">تشخيص الفني</h2>
+      <div class="card">
+        <label for="tech">اسم الفني</label>
+        <input id="tech">
+        <label for="diagnosis">تشخيص الفني لعطل الجهاز</label>
+        <textarea id="diagnosis" rows="3"></textarea>
+        <label for="notes">ملاحظات الفني</label>
+        <textarea id="notes" rows="3"></textarea>
+        <label for="repairAt">وقت إصلاح الجهاز</label>
+        <input id="repairAt" type="datetime-local">
+      </div>
+      <h2 class="sec">الحساب</h2>
+      <div class="card">
+        <label for="partType">نوع القطعة</label>
+        <div class="pick"><select id="partType"></select><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+        <div class="two">
+          <div><label for="partCost">تكلفة القطعة</label><input id="partCost" type="number" inputmode="decimal" min="0" value="0"></div>
+          <div><label for="price">سعر الشغل</label><input id="price" type="number" inputmode="decimal" min="0" value="0"></div>
+        </div>
+        <div class="profit"><small>الربح</small><b><span id="profit">0</span> جنيه</b></div>
+        <button id="saveRepairBtn" class="btn">حفظ الجهاز</button>
+      </div>
+    </section>
 
-<!-- جهاز جديد -->
-<div id="tabNew" class="card">
-<div class="reminder">📸 صوّر الجهاز أول ما تستلمه من العميل، وصوّره تاني وقت التسليم.</div>
-<label>اسم الفني</label>
-<input id="tech">
-<label>نوع الجهاز</label>
-<select id="family" onchange="setFamily()"></select>
-<label>الموديل</label>
-<select id="model"></select>
-<label>تفاصيل الجهاز</label>
-<textarea id="details" rows="2" placeholder="اللون، السعة، الحالة، الخدوش..."></textarea>
-<label>فحص الجهاز عند الاستلام</label>
-<div id="inspect"></div>
-<label>أنواع الصيانة</label>
-<div class="checks" id="types"></div>
-<label>أهمية المشكلة</label>
-<select id="priority"><option>عادي</option><option>مستعجل</option></select>
-<label>ملاحظات عن المشكلة</label>
-<textarea id="notes" rows="3"></textarea>
-<label>تكلفة القطعة</label>
-<input id="partCost" type="number" inputmode="decimal" value="0">
-<label>سعر الشغل</label>
-<input id="price" type="number" inputmode="decimal" value="0">
-<div class="profit">الربح: <span id="profit">0</span> جنيه</div>
-<button onclick="saveRepair()">حفظ الجهاز</button>
-</div>
+    <section id="tabList" class="hidden">
+      <div class="stats">
+        <div><small>الأجهزة</small><b id="statCount">0</b></div>
+        <div><small>إجمالي الربح</small><b id="statProfit">0</b></div>
+      </div>
+      <input id="search" type="search" placeholder="دوّر بالعميل أو الرقم أو IMEI أو الموديل" aria-label="بحث">
+      <div id="list"></div>
+    </section>
 
-<!-- الأجهزة -->
-<div id="tabList" class="hidden"><div id="list"></div></div>
+    <section id="tabPanic" class="hidden">
+      <h2 class="sec">كشف Panic</h2>
+      <div class="card" id="panicCard">
+        <p class="panic-how">صوّر ملف الـ panic من الجهاز، من أول كلمة <bdi>panicString</bdi>. لو الكلام على أكتر من شاشة، اختار أكتر من صورة.</p>
+        <div id="panicShot" class="shot hidden">
+          <div id="shotPics"></div>
+          <div class="shot-load" role="status">
+            <span class="shot-spin" aria-hidden="true"></span>
+            <div><b id="shotStep"></b><small id="shotTime" aria-hidden="true"></small></div>
+            <button type="button" id="shotStop">إلغاء</button>
+          </div>
+        </div>
+        <label id="panicPick" class="btn"><span id="panicFilesText">صورة الـ Panic</span><input type="file" id="panicFiles" accept="image/*" multiple></label>
+        <p id="panicMsg" class="scan-msg" role="status"></p>
+        <label for="panicModel">الموديل</label>
+        <div class="pick"><select id="panicModel"></select><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+        <details>
+          <summary>مكان ملف الـ panic في الجهاز</summary>
+          <p>الإعدادات، الخصوصية والأمن، التحليلات والتحسينات، بيانات التحليلات. افتح أحدث ملف اسمه بيبدأ بـ <bdi>panic-full</bdi>.</p>
+        </details>
+      </div>
+      <div id="panicResult"></div>
+      <div id="aiBox" class="card hidden">
+        <h3>مساعد الـ Panic</h3>
+        <div id="aiLog" aria-live="polite"></div>
+        <form id="aiForm">
+          <input id="aiAsk" placeholder="اسأله عن العطل" aria-label="اسأل المساعد" autocomplete="off" enterkeyhint="send">
+          <button type="submit" id="aiSend" class="btn">اسأل</button>
+        </form>
+      </div>
+      <div class="card">
+        <label for="panicText">النص اللي اتقرا، أو الصقه هنا</label>
+        <textarea id="panicText" rows="6" dir="ltr" spellcheck="false" autocapitalize="off"></textarea>
+        <button type="button" id="panicBtn" class="btn soft">حلّل النص</button>
+      </div>
+    </section>
 
-<!-- طلب للمتخصص -->
-<div id="tabRef" class="card hidden">
-<h2>طلب صيانة من متخصص</h2>
-<label>اسمك</label>
-<input id="rTech">
-<label>نوع الجهاز</label>
-<select id="rFamily"></select>
-<label>الموديل</label>
-<input id="rModel">
-<label>الخدمة اللي محتاجها</label>
-<select id="rService"><option>صيانة إيربودز</option><option>صيانة بوردة</option><option>Face ID</option><option>أخرى</option></select>
-<label>تفاصيل الجهاز</label>
-<textarea id="rDetails" rows="2"></textarea>
-<label>ملاحظات</label>
-<textarea id="rNotes" rows="2"></textarea>
-<button onclick="sendRef()">إرسال الطلب</button>
-<h2>طلباتي المرسلة</h2>
-<div id="refList"></div>
-</div>
+    <section id="tabCheck" class="hidden">
+      <form id="checkForm" class="card sheet-form">
+        <header class="sheet-top">
+          <h2 id="checkShop">JOE Tech</h2>
+          <p>كشف جهاز</p>
+        </header>
+        <label for="checkTech">اسم الفني</label>
+        <input id="checkTech" autocomplete="off">
+        <label for="checkModel">الجهاز</label>
+        <div class="pick"><select id="checkModel" required></select><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+        <label for="checkSerial">سيريال الجهاز أو IMEI</label>
+        <input id="checkSerial" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <div class="sheet-bar"><b>مكونات الجهاز</b><button type="button" id="checkAll">الكل سليم</button></div>
+        <div id="checkParts"></div>
+        <label for="checkBattery">صحة البطارية %</label>
+        <input id="checkBattery" type="number" inputmode="numeric" min="1" max="100" step="1">
+        <label>حالة الجهاز</label>
+        <div class="kinds four" id="checkState" role="group" aria-label="حالة الجهاز"></div>
+        <label for="checkNotes">ملاحظات</label>
+        <textarea id="checkNotes" rows="2"></textarea>
+        <button type="submit" id="checkSave" class="btn">احفظ الكشف</button>
+        <button type="button" id="checkCancel" class="btn soft hidden">إلغاء التعديل</button>
+        <footer class="sheet-end"><span id="checkDate"></span><span id="checkTime"></span></footer>
+      </form>
+      <h2 class="sec">الكشوفات المحفوظة</h2>
+      <p id="checkSaid" class="check-said" role="status"></p>
+      <div id="checkList"></div>
+    </section>
 
-<!-- حسابي -->
-<div id="tabProf" class="card hidden">
-<h2>بيانات المحل</h2>
-<label>اسم المحل</label><input id="pShop">
-<label>رابط اللوجو (رابط صورة)</label><input id="pLogo">
-<label>واتساب (رابط)</label><input id="pWa">
-<label>فيسبوك</label><input id="pFb">
-<label>إنستجرام</label><input id="pIg">
-<label>تيك توك</label><input id="pTt">
-<label>يوتيوب</label><input id="pYt">
-<label>سناب شات</label><input id="pSn">
-<label>تويتر</label><input id="pTw">
-<label>لينكدإن</label><input id="pLi">
-<button onclick="saveProfile()">حفظ</button>
-<button class="sec" onclick="signOut()">خروج</button>
-</div>
-</div>
+    <section id="tabStore" class="hidden">
+      <div class="store-head"><h2 class="sec">متجر قطع الغيار</h2><button type="button" id="storeView" class="hidden"></button></div>
+      <div class="card">
+        <label for="storeModel">الجهاز</label>
+        <div class="pick"><select id="storeModel"></select><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+      </div>
 
-<script>
-const SUPABASE_URL https://wdtrmganassusghrafyw.supabase.co/rest/v1/ ="";
-const SUPABASE_KEY sb_publishable_3tyjGYBLedvifflWTh073Q_V2Fmsa1- ="";
-const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const $=id=>document.getElementById(id);
-let user=null;
+      <div id="storeShop">
+        <div id="storeDeal" class="card deal hidden"></div>
+        <div id="storeWaiting"></div>
+        <h2 class="sec">اختار القطعة</h2>
+        <div id="storeParts" class="store-parts"></div>
+      </div>
 
-const iphones=["iPhone 6","iPhone 6 Plus","iPhone 6s","iPhone 6s Plus","iPhone SE 1","iPhone 7","iPhone 7 Plus","iPhone 8","iPhone 8 Plus","iPhone X","iPhone XR","iPhone XS","iPhone XS Max","iPhone 11","iPhone 11 Pro","iPhone 11 Pro Max","iPhone SE 2","iPhone 12 mini","iPhone 12","iPhone 12 Pro","iPhone 12 Pro Max","iPhone 13 mini","iPhone 13","iPhone 13 Pro","iPhone 13 Pro Max","iPhone SE 3","iPhone 14","iPhone 14 Plus","iPhone 14 Pro","iPhone 14 Pro Max","iPhone 15","iPhone 15 Plus","iPhone 15 Pro","iPhone 15 Pro Max","iPhone 16e","iPhone 16","iPhone 16 Plus","iPhone 16 Pro","iPhone 16 Pro Max","iPhone 17","iPhone Air","iPhone 17 Pro","iPhone 17 Pro Max"];
-const phoneTypes=["بطارية","شاشة","ضهر","فيشة الشحن","كاميرا","Face ID","صيانة بوردة","سماعة","مايك","سبيكر","زراير","أخرى"];
-const families={
-"أيفون":{models:iphones,types:phoneTypes},
-"آيباد":{models:["iPad","iPad mini","iPad Air","iPad Pro 11","iPad Pro 12.9","iPad Pro 13"],types:["بطارية","شاشة","ضهر","فيشة الشحن","كاميرا","صيانة بوردة","سبيكر","زراير","أخرى"]},
-"ماك بوك / ماك":{models:["MacBook Air 11","MacBook Air 13","MacBook Air 15","MacBook Pro 13","MacBook Pro 14","MacBook Pro 15","MacBook Pro 16","MacBook 12","iMac","Mac mini","Mac Studio","Mac Pro"],types:["بطارية","شاشة","كيبورد","تراك باد","صيانة بوردة","SSD","سبيكر","كاميرا","منفذ شحن","ضهر","مروحة","أخرى"]},
-"ساعة أبل":{models:["Series 1","Series 2","Series 3","Series 4","Series 5","SE","Series 6","Series 7","Series 8","Series 9","Series 10","Ultra","Ultra 2"],types:["بطارية","شاشة","ضهر","كراون","صيانة بوردة","سبيكر","أخرى"]},
-"إيربودز":{models:["AirPods 1","AirPods 2","AirPods 3","AirPods 4","AirPods Pro 1","AirPods Pro 2","AirPods Max"],types:["بطارية السماعة","بطارية العلبة","سماعة يمين","سماعة شمال","علبة الشحن","مايك","سبيكر","تنضيف","أخرى"]}
-};
-const inspItems=["الشاشة","البطارية","الكاميرات","Face ID","الشحن","السماعة والمايك","الواي فاي","الزراير","آثار مياه"];
+      <div id="storeOwner" class="hidden">
+        <h2 class="sec">طلبات الفنيين</h2>
+        <div id="orderInbox"></div>
+        <form id="priceForm">
+          <h2 class="sec">أسعار <bdi id="priceModel"></bdi></h2>
+          <div class="card">
+            <div class="price-row price-head"><span>القطعة</span><span>السعر</span><span>التوصيل</span></div>
+            <div id="priceRows"></div>
+            <div class="price-add"><input id="newPart" placeholder="قطعة تانية، مثلاً: شاشة كوبي" aria-label="اسم قطعة جديدة" autocomplete="off"><button type="button" id="addPart">ضيف</button></div>
+            <button type="submit" id="priceSave" class="btn">احفظ الأسعار</button>
+            <p id="priceMsg" class="scan-msg" role="status"></p>
+          </div>
+        </form>
+        <form id="storeForm">
+          <h2 class="sec">بيانات المتجر</h2>
+          <div class="card">
+            <label for="storeDelivery">مدة التوصيل المعتادة</label>
+            <input id="storeDelivery" placeholder="مثلاً: من يومين لـ 3 أيام" autocomplete="off">
+            <button type="submit" id="storeSave" class="btn">احفظ البيانات</button>
+            <p id="storeMsg" class="scan-msg" role="status"></p>
+          </div>
+        </form>
+      </div>
+    </section>
 
-function setFamily(){
- const f=families[$('family').value];
- $('model').innerHTML=f.models.map(m=>`<option>${m}</option>`).join('');
- $('types').innerHTML=f.types.map(t=>`<label><input type="checkbox" value="${t}"> ${t}</label>`).join('');
-}
-$('family').innerHTML=Object.keys(families).map(k=>`<option>${k}</option>`).join('');
-$('rFamily').innerHTML=$('family').innerHTML;
-setFamily();
-$('inspect').innerHTML=inspItems.map((n,i)=>`<div class="insp"><span>${n}</span><select data-n="${n}"><option value="">-</option><option value="سليم">سليم</option><option value="عطلان">عطلان</option></select></div>`).join('');
+    <section id="tabRef" class="hidden">
+      <h2 class="sec">طلب صيانة من متخصص</h2>
+      <div class="card">
+      <label for="rTech">اسمك</label>
+      <input id="rTech">
+      <label for="rFamily">نوع الجهاز</label>
+      <select id="rFamily"></select>
+      <label for="rModel">الموديل</label>
+      <input id="rModel">
+      <label for="rService">الخدمة اللي محتاجها</label>
+      <select id="rService"><option>صيانة إيربودز</option><option>صيانة بوردة</option><option>Face ID</option><option>أخرى</option></select>
+      <label for="rDetails">عطل الجهاز</label>
+      <textarea id="rDetails" rows="2"></textarea>
+      <label for="rNotes">ملاحظات</label>
+      <textarea id="rNotes" rows="2"></textarea>
+      <label>صور الجهاز</label>
+      <div id="refPhotos"></div>
+      <button id="sendRefBtn" class="btn">إرسال الطلب</button>
+      </div>
+      <h2 id="refTitle" class="sec">طلباتي المرسلة</h2>
+      <div id="refList"></div>
+    </section>
 
-function calc(){$('profit').textContent=(+$('price').value||0)-(+$('partCost').value||0)}
-$('price').oninput=calc;$('partCost').oninput=calc;
+    <section id="tabProf" class="hidden">
+      <h2 class="sec">بيانات المحل</h2>
+      <div class="card">
+      <div class="logo-edit">
+        <div class="avatar big" id="logoPreview"></div>
+        <label class="btn soft">اختار صورة اللوجو<input type="file" id="logoFile" accept="image/*"></label>
+      </div>
+      <input type="hidden" id="pLogo">
+<label for="pShop">اسم المحل</label><input id="pShop">
+      <label for="pWa">واتساب (رابط)</label><input id="pWa">
+      <label for="pFb">فيسبوك</label><input id="pFb">
+      <label for="pIg">إنستجرام</label><input id="pIg">
+      <label for="pTt">تيك توك</label><input id="pTt">
+      <label for="pYt">يوتيوب</label><input id="pYt">
+      <label for="pSn">سناب شات</label><input id="pSn">
+      <label for="pTw">تويتر</label><input id="pTw">
+      <label for="pLi">لينكدإن</label><input id="pLi">
+      <button id="saveProfileBtn" class="btn">حفظ</button>
+      <button id="signOutBtn" class="btn soft">خروج</button>
+      </div>
+    </section>
 
-function msg(t){$('msg').textContent=t||''}
-function show(id){['tabNew','tabList','tabRef','tabProf'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='tabList')loadRepairs();if(id==='tabRef')loadRefs();if(id==='tabProf')loadProfile()}
+    <nav class="tabs">
+      <button data-tab="tabNew" data-icon="plus" class="active">جهاز جديد</button>
+      <button data-tab="tabList" data-icon="list">الأجهزة</button>
+      <button data-tab="tabPanic" data-icon="panic">Panic</button>
+      <button data-tab="tabCheck" data-icon="check">كشف جهاز</button>
+      <button data-tab="tabStore" data-icon="store">المتجر</button>
+      <button data-tab="tabRef" data-icon="send">للمتخصص</button>
+    </nav>
+  </div>
+  </main>
 
-async function signUp(){msg();const{error}=await sb.auth.signUp({email:$('email').value,password:$('pass').value});msg(error?error.message:'تم إنشاء الحساب، لو طلب تأكيد افتح إيميلك ثم ادخل')}
-async function signIn(){msg();const{error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('pass').value});if(error)msg(error.message);else start()}
-async function signOut(){await sb.auth.signOut();location.reload()}
-
-async function start(){
- const{data}=await sb.auth.getUser();
- user=data.user;
- if(!user)return;
- $('authBox').classList.add('hidden');$('app').classList.remove('hidden');
- loadProfile(true);
-}
-
-async function saveRepair(){
- const insp={};
- document.querySelectorAll('#inspect select').forEach(s=>{if(s.value)insp[s.dataset.n]=s.value});
- const types=[...document.querySelectorAll('#types input:checked')].map(i=>i.value);
- const{error}=await sb.from('repairs').insert({
-  family:$('family').value,model:$('model').value,tech_name:$('tech').value,
-  device_details:$('details').value,repair_types:types,priority:$('priority').value,
-  notes:$('notes').value,part_cost:+$('partCost').value||0,price:+$('price').value||0,inspection:insp
- });
- if(error){msg(error.message);return}
- msg('');
- $('details').value='';$('notes').value='';$('partCost').value=0;$('price').value=0;
- document.querySelectorAll('#inspect select').forEach(s=>s.value='');
- setFamily();calc();show('tabList');
-}
-
-async function loadRepairs(){
- const{data,error}=await sb.from('repairs').select('*').order('created_at',{ascending:false});
- if(error){msg(error.message);return}
- let total=0;
- $('list').innerHTML=(data||[]).map(x=>{
-  total+=x.profit||0;
-  const insp=Object.entries(x.inspection||{}).map(([k,v])=>`${k}: ${v}`).join('، ');
-  return `<div class="card ${x.priority==='مستعجل'?'urgent':''}">
-  <b>${x.family||''} ${x.model||''}</b> - ${new Date(x.created_at).toLocaleDateString('ar-EG')}<br>
-  الفني: ${x.tech_name||'-'}<br>
-  الصيانة: ${(x.repair_types||[]).join('، ')||'-'}<br>
-  الأهمية: ${x.priority}<br>
-  التفاصيل: ${x.device_details||'-'}<br>
-  الفحص: ${insp||'-'}<br>
-  ملاحظات: ${x.notes||'-'}<br>
-  تكلفة القطعة: ${x.part_cost} | السعر: ${x.price} | <b>الربح: ${x.profit}</b>
-  <button class="del" onclick="delRepair(${x.id})">مسح</button></div>`;
- }).join('')+(data&&data.length?`<div class="card profit">إجمالي الربح: ${total} جنيه</div>`:'<div class="card">مفيش أجهزة لسه</div>');
-}
-async function delRepair(id){if(!confirm('تمسح الجهاز ده؟'))return;await sb.from('repairs').delete().eq('id',id);loadRepairs()}
-
-async function sendRef(){
- const{error}=await sb.from('referrals').insert({
-  from_tech_name:$('rTech').value,family:$('rFamily').value,model:$('rModel').value,
-  service_needed:$('rService').value,device_details:$('rDetails').value,notes:$('rNotes').value
- });
- if(error){msg(error.message);return}
- msg('');$('rDetails').value='';$('rNotes').value='';loadRefs();
-}
-async function loadRefs(){
- const{data}=await sb.from('referrals').select('*').order('created_at',{ascending:false});
- $('refList').innerHTML=(data||[]).map(r=>`<div class="card"><b>${r.family||''} ${r.model||''}</b><br>الخدمة: ${r.service_needed}<br>الحالة: ${r.status}</div>`).join('')||'مفيش طلبات';
-}
-
-async function loadProfile(top){
- const{data}=await sb.from('profiles').select('*').eq('user_id',user.id).maybeSingle();
- const p=data||{};
- if(!top){
-  $('pShop').value=p.shop_name||'';$('pLogo').value=p.logo_url||'';$('pWa').value=p.whatsapp_url||'';
-  $('pFb').value=p.facebook_url||'';$('pIg').value=p.instagram_url||'';$('pTt').value=p.tiktok_url||'';
-  $('pYt').value=p.youtube_url||'';$('pSn').value=p.snapchat_url||'';$('pTw').value=p.twitter_url||'';$('pLi').value=p.linkedin_url||'';
- }
- if(p.logo_url){$('logo').src=p.logo_url;$('logo').classList.remove('hidden')}
- const L=[['واتساب',p.whatsapp_url],['فيسبوك',p.facebook_url],['إنستجرام',p.instagram_url],['تيك توك',p.tiktok_url],['يوتيوب',p.youtube_url],['سناب',p.snapchat_url],['تويتر',p.twitter_url],['لينكدإن',p.linkedin_url]];
- $('links').innerHTML=L.filter(x=>x[1]).map(x=>`<a href="${x[1]}" target="_blank" rel="noopener">${x[0]}</a>`).join('');
-}
-async function saveProfile(){
- const{error}=await sb.from('profiles').upsert({
-  user_id:user.id,shop_name:$('pShop').value,logo_url:$('pLogo').value,whatsapp_url:$('pWa').value,
-  facebook_url:$('pFb').value,instagram_url:$('pIg').value,tiktok_url:$('pTt').value,
-  youtube_url:$('pYt').value,snapchat_url:$('pSn').value,twitter_url:$('pTw').value,linkedin_url:$('pLi').value
- });
- if(error)msg(error.message);else{msg('');loadProfile(true);alert('اتحفظ')}
-}
-
-sb.auth.getSession().then(({data})=>{if(data.session)start()});
-calc();
-</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/Draggable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/photos.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/phone3d.js"></script>
+<script src="js/devices3d.js"></script>
+<script src="js/model-view.js"></script>
+<script src="js/repairs.js"></script>
+<script src="js/referrals.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/panic.js"></script>
+<script src="js/panic-ai.js"></script>
+<script src="js/device-check.js"></script>
+<script src="js/store.js"></script>
+<script src="js/background.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

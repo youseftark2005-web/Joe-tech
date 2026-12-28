@@ -1,0 +1,304 @@
+let intakePicker;
+let allRepairs = [];
+let allUrls = {};
+let editingId = null;
+
+// ---------- قراءة الـ IMEI أو الرقم التسلسلي من صورة الباركود ----------
+const SCAN_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js';
+// آخر رقم في الـ IMEI بيأكد إن الباقي مقروء صح
+function validImei(code) {
+  if (!/^\d{15}$/.test(code) || /^0+$/.test(code)) return false;
+  return [...code].reduce((sum, d, i) => { const n = i % 2 ? d * 2 : +d; return sum + (n > 9 ? n - 9 : n); }, 0) % 10 === 0;
+}
+
+// بيطلّع الـ IMEI أو السيريال من الباركود، ويتجاهل أي باركود تاني (EID، كود المنتج، الشريحة)
+function readCode(text) {
+  const raw = String(text).trim().toUpperCase();
+  const imei = (raw.match(/\d+/g) || []).find(validImei);
+  if (imei) return { kind: 'IMEI', value: imei };
+  let serial = raw;
+  // باركود العلبة بيبدأ بحرف S زيادة قبل السيريال
+  if (/^S/.test(serial) && (serial.length === 11 || serial.length === 13)) serial = serial.slice(1);
+  if (/^[A-Z0-9]{10,12}$/.test(serial) && /[A-Z]/.test(serial)) return { kind: 'الرقم التسلسلي', value: serial };
+  return null;
+}
+
+function loadScript(src, ready) {
+  if (ready()) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = resolve;
+    script.onerror = () => { script.remove(); reject(new Error('lib')); };
+    document.head.appendChild(script);
+  });
+}
+
+function scanSay(text, state = '') {
+  $('scanMsg').textContent = text;
+  $('scanMsg').className = `scan-msg ${state}`;
+}
+
+async function scanPhoto(file) {
+  scanSay('بنقرا الباركود...');
+  let text;
+  try {
+    await loadScript(SCAN_LIB, () => window.Html5Qrcode);
+    const f = Html5QrcodeSupportedFormats;
+    const scanner = new Html5Qrcode('scanStill', {
+      formatsToSupport: [f.CODE_128, f.CODE_39, f.DATA_MATRIX, f.QR_CODE],
+      experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+      verbose: false
+    });
+    text = await scanner.scanFile(file, false);
+    scanner.clear();
+  } catch (e) {
+    return scanSay(e && e.message === 'lib' ? 'قراءة الباركود محتاجة إنترنت. اتأكد من النت وصوّر تاني.'
+      : 'مالقيناش باركود في الصورة. صوّر باركود واحد بس من قريب، وفي نور كويس.', 'bad');
+  }
+  const found = readCode(text);
+  if (!found) return scanSay('ده باركود تاني. صوّر باركود الـ IMEI أو الـ Serial بس.', 'bad');
+  $('imei').value = found.value;
+  scanSay(`اتقرا ${found.kind}، راجعه مع الجهاز`, 'ok');
+}
+
+function setFamily() {
+  const name = $('family').value;
+  const f = families[name];
+  $('model').innerHTML = f.models.map(m => `<option>${m}</option>`).join('');
+  $('types').innerHTML = typeChips(f.types);
+  $('partType').innerHTML = partOptions(f.types);
+  document.querySelectorAll('.device').forEach(b => b.classList.toggle('active', b.dataset.family === name));
+  renderColors();
+  theme(null);
+}
+
+function calc() {
+  const profit = (+$('price').value || 0) - (+$('partCost').value || 0);
+  $('profit').textContent = Math.round(profit * 100) / 100;
+}
+
+// ٠١٢ بتتحول 012 علشان الاتصال والبحث يشتغلوا
+const digits = text => String(text ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
+const toTime = value => value ? new Date(value).toISOString() : null;
+// الوقت المحفوظ بالشكل اللي خانة الوقت بتفهمه
+function toInput(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+async function saveRepair() {
+  msg();
+  if (+$('price').value < 0 || +$('partCost').value < 0) return msg('السعر والتكلفة ماينفعش يكونوا بالسالب');
+  const inspection = {};
+  document.querySelectorAll('#inspect input:checked').forEach(i => { inspection[i.dataset.n] = i.value; });
+  const repairTypes = cleanTypes([...document.querySelectorAll('#types input:checked')].map(i => i.value));
+  const photos = await uploadPhotos(intakePicker.files());
+
+  const { error } = await sb.from('repairs').insert({
+    family: $('family').value,
+    model: $('model').value,
+    customer_name: $('custName').value.trim(),
+    customer_phone: digits($('custPhone').value),
+    imei: digits($('imei').value).toUpperCase(),
+    passcode: $('passcode').value,
+    diagnosis: $('diagnosis').value.trim(),
+    repair_at: toTime($('repairAt').value),
+    tech_name: $('tech').value,
+    device_details: joinDetails(phoneColor ? phoneColor[1] : '', $('details').value.trim()),
+    repair_types: repairTypes,
+    priority: 'عادي',
+    notes: $('notes').value,
+    part_type: $('partType').value,
+    part_cost: +$('partCost').value || 0,
+    price: +$('price').value || 0,
+    inspection,
+    intake_photos: photos
+  });
+  if (error) {
+    await removePhotos(photos);
+    return msg(error.message);
+  }
+
+  ['custName', 'custPhone', 'imei', 'passcode', 'details', 'diagnosis', 'notes', 'repairAt'].forEach(id => { $(id).value = ''; });
+  scanSay('');
+  $('partCost').value = 0;
+  $('price').value = 0;
+  document.querySelectorAll('#inspect input').forEach(i => { i.checked = false; });
+  intakePicker.clear();
+  setFamily();
+  calc();
+  show('tabList');
+}
+
+function gallery(paths, title, urls = allUrls) {
+  const images = (paths || []).filter(p => urls[p]).map(p =>
+    `<a href="${esc(urls[p])}" target="_blank" rel="noopener"><img src="${esc(urls[p])}" alt="${title}"></a>`).join('');
+  return images ? `<div class="gallery"><small>${title}</small><div>${images}</div></div>` : '';
+}
+
+// أنواع الصيانة، وتحتها أعطال البوردة لو البوردة متعلّم عليها
+function typeChips(types, chosen = []) {
+  const chip = (t, label = t) => `<label class="chip"><input type="checkbox" name="type" value="${esc(t)}" ${chosen.includes(t) ? 'checked' : ''}><span>${typeIcon(t)}${esc(label)}</span></label>`;
+  const all = [...new Set([...types, ...chosen])].filter(t => !boardFaults.includes(t));
+  return all.map(t => chip(t)).join('') + (all.includes(BOARD)
+    ? `<div class="board"><b>عطل البوردة</b><div class="chips">${boardFaults.map(t => chip(t, t.slice(7))).join('')}</div></div>` : '');
+}
+// اختيارات نوع القطعة = كل أنواع الصيانة للجهاز، ومعاها أعطال البوردة
+function partOptions(types, chosen = '') {
+  const all = types.includes(BOARD) ? [...types, ...boardFaults] : [...types];
+  if (chosen && !all.includes(chosen)) all.push(chosen);
+  return '<option value="">اختار القطعة</option>' + all.map(t => `<option value="${esc(t)}" ${t === chosen ? 'selected' : ''}>${esc(t)}</option>`).join('');
+}
+const pickArrow = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+
+// لو شال علامة البوردة، أعطالها ماتتحفظش
+const cleanTypes = list => list.includes(BOARD) ? list : list.filter(t => !boardFaults.includes(t));
+
+// اللون بيتحفظ في أول الخانة، والباقي هو العطل. هنا بنفصلهم
+function splitDetails(text) {
+  const m = /^اللون: ([^،]+)(?:، ?([\s\S]*))?$/.exec(text || '');
+  return m ? { color: m[1], fault: m[2] || '' } : { color: '', fault: text || '' };
+}
+const joinDetails = (color, fault) => [color ? `اللون: ${color}` : '', fault].filter(Boolean).join('، ');
+
+function editForm(x) {
+  const { color, fault } = splitDetails(x.device_details);
+  const chips = typeChips(families[x.family]?.types || [], x.repair_types || []);
+  return `<article class="card repair"><form data-edit="${esc(x.id)}">
+    <h2>تعديل <bdi>${esc(x.model)}</bdi></h2>
+    <label>اسم العميل<input name="customer_name" autocomplete="off" value="${esc(x.customer_name)}"></label>
+    <label>رقم التليفون<input name="customer_phone" type="tel" dir="ltr" autocomplete="off" value="${esc(x.customer_phone)}"></label>
+    <label>رقم IMEI أو الرقم التسلسلي<input name="imei" dir="ltr" autocomplete="off" value="${esc(x.imei)}"></label>
+    <label>باسورد الجهاز<input name="passcode" dir="ltr" autocomplete="off" autocapitalize="off" value="${esc(x.passcode)}"></label>
+    <input type="hidden" name="color" value="${esc(color)}">
+    <label>عطل الجهاز<textarea name="fault" rows="2">${esc(fault)}</textarea></label>
+    <div class="chips">${chips}</div>
+    <label>اسم الفني<input name="tech_name" value="${esc(x.tech_name)}"></label>
+    <label>تشخيص الفني لعطل الجهاز<textarea name="diagnosis" rows="3">${esc(x.diagnosis)}</textarea></label>
+    <label>ملاحظات الفني<textarea name="notes" rows="3">${esc(x.notes)}</textarea></label>
+    <label>وقت إصلاح الجهاز<input name="repair_at" type="datetime-local" value="${toInput(x.repair_at)}"></label>
+    <label>نوع القطعة<div class="pick"><select name="part_type">${partOptions(families[x.family]?.types || [], x.part_type || '')}</select>${pickArrow}</div></label>
+    <div class="two">
+      <label>تكلفة القطعة<input name="part_cost" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.part_cost)}"></label>
+      <label>سعر الشغل<input name="price" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.price)}"></label>
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn">حفظ التعديل</button>
+      <button type="button" class="btn soft" data-cancel>إلغاء</button>
+    </div>
+  </form></article>`;
+}
+
+async function saveEdit(form) {
+  msg();
+  const f = new FormData(form);
+  const { error } = await sb.from('repairs').update({
+    customer_name: f.get('customer_name').trim(),
+    customer_phone: digits(f.get('customer_phone')),
+    imei: digits(f.get('imei')).toUpperCase(),
+    passcode: f.get('passcode'),
+    diagnosis: f.get('diagnosis').trim(),
+    repair_at: toTime(f.get('repair_at')),
+    tech_name: f.get('tech_name'),
+    device_details: joinDetails(f.get('color'), f.get('fault').trim()),
+    notes: f.get('notes'),
+    repair_types: cleanTypes(f.getAll('type')),
+    part_type: f.get('part_type'),
+    part_cost: +f.get('part_cost') || 0,
+    price: +f.get('price') || 0
+  }).eq('id', form.dataset.edit);
+  if (error) return msg(error.message);
+  editingId = null;
+  await loadRepairs();
+}
+
+function repairCard(x) {
+  if (String(x.id) === editingId) return editForm(x);
+  const insp = Object.entries(x.inspection || {}).map(([k, v]) =>
+    `<span class="tag ${v === 'عطلان' ? 'bad' : 'good'}">${esc(k)}: ${esc(v)}</span>`).join('');
+  const types = (x.repair_types || []).map(t =>
+    `<span class="tag">${typeIcon(t)}${esc(t)}</span>`).join('');
+  const { color, fault } = splitDetails(x.device_details);
+  const cover = allUrls[(x.intake_photos || [])[0]];
+  const facts = [
+    ['العميل', esc(x.customer_name)],
+    ['التليفون', x.customer_phone && `<a href="tel:${esc(x.customer_phone.replace(/[^\d+]/g, ''))}"><bdi dir="ltr">${esc(x.customer_phone)}</bdi></a>`],
+    ['IMEI / تسلسلي', x.imei && `<bdi dir="ltr">${esc(x.imei)}</bdi>`],
+    ['الباسورد', x.passcode && `<bdi dir="ltr">••••••</bdi><button type="button" class="reveal" data-code="${esc(x.id)}">إظهار</button>`],
+    ['نوع القطعة', esc(x.part_type)],
+    ['وقت الإصلاح', x.repair_at && new Date(x.repair_at).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })]
+  ].filter(([, value]) => value).map(([name, value]) => `<dt>${name}</dt><dd>${value}</dd>`).join('');
+  return `<article class="card repair">
+    <header>
+      <div class="avatar">${cover ? `<img src="${esc(cover)}" alt="">` : icon(familyIcons[x.family])}</div>
+      <div class="grow">
+        <b><bdi>${esc(x.model)}</bdi>${color ? `، ${esc(color)}` : ''}</b>
+        <small>${esc(x.family)} · ${new Date(x.created_at).toLocaleDateString('ar-EG')} · ${esc(x.tech_name) || '-'}</small>
+      </div>
+    </header>
+    ${fault ? `<p class="fault"><small>العطل</small>${esc(fault)}</p>` : ''}
+    ${x.diagnosis ? `<p class="fault"><small>تشخيص الفني</small>${esc(x.diagnosis)}</p>` : ''}
+    <div class="tags">${types}${insp}</div>
+    ${x.notes ? `<p><small>ملاحظات الفني</small>${esc(x.notes)}</p>` : ''}
+    ${facts ? `<dl class="facts">${facts}</dl>` : ''}
+    ${gallery(x.intake_photos, 'عند الاستلام')}
+    ${gallery(x.delivery_photos, 'عند التسليم')}
+    <div class="money">
+      <div><small>تكلفة القطعة</small>${esc(x.part_cost)}</div>
+      <div><small>السعر</small>${esc(x.price)}</div>
+      <div class="gain"><small>الربح</small>${esc(x.profit)}</div>
+    </div>
+    <div class="actions">
+      <label class="btn soft">${icon('camera')}صورة التسليم<input type="file" accept="image/*" multiple data-deliver="${esc(x.id)}"></label>
+      <button class="btn soft" data-edit-btn="${esc(x.id)}">تعديل</button>
+      <button class="btn danger" data-delete="${esc(x.id)}">مسح</button>
+    </div>
+  </article>`;
+}
+
+function renderRepairs() {
+  const q = digits($('search').value).toLowerCase();
+  const shown = allRepairs.filter(x =>
+    [x.customer_name, x.customer_phone, x.imei, x.model, x.family, x.tech_name, x.device_details, x.diagnosis, x.notes].join(' ').toLowerCase().includes(q));
+  $('list').innerHTML = shown.map(repairCard).join('') ||
+    `<div class="card empty">${icon('phone')}<p>مفيش أجهزة</p></div>`;
+}
+
+async function loadRepairs() {
+  const { data, error } = await fetchAll('repairs');
+  if (error) return msg(error.message);
+  allRepairs = data;
+  allUrls = await photoUrls(data.flatMap(x => [...(x.intake_photos || []), ...(x.delivery_photos || [])]));
+
+  const total = data.reduce((sum, x) => sum + (Number(x.profit) || 0), 0);
+  $('statCount').textContent = data.length;
+  $('statProfit').textContent = Math.round(total * 100) / 100;
+  renderRepairs();
+}
+
+async function addDeliveryPhotos(id, files) {
+  msg();
+  const repair = allRepairs.find(x => String(x.id) === String(id));
+  const old = repair.delivery_photos || [];
+  const room = Math.max(0, MAX_PHOTOS - old.length);
+  const added = await uploadPhotos(files.slice(0, room));
+  if (!added.length) return msg('أقصى عدد ' + MAX_PHOTOS + ' صور');
+  const { error } = await sb.from('repairs').update({ delivery_photos: [...old, ...added] }).eq('id', id);
+  if (error) {
+    await removePhotos(added);
+    return msg(error.message);
+  }
+  await loadRepairs();
+  if (files.length > room) msg(`اترفع ${added.length} بس، أقصى عدد ${MAX_PHOTOS} صور`);
+}
+
+async function delRepair(id) {
+  if (!confirm('تمسح الجهاز ده؟')) return;
+  const repair = allRepairs.find(x => String(x.id) === String(id));
+  const { error } = await sb.from('repairs').delete().eq('id', id);
+  if (error) return msg(error.message);
+  await removePhotos([...(repair.intake_photos || []), ...(repair.delivery_photos || [])]);
+  await loadRepairs();
+}

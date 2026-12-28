@@ -1,0 +1,242 @@
+-- JOE Tech: قاعدة البيانات كاملة (متشغّلة بالفعل على مشروع Joe tech)
+-- لو عملت مشروع Supabase جديد، شغّل الملف ده مرة واحدة من SQL Editor
+-- وبعد ما صاحب التطبيق يعمل حسابه على الموقع، خليه المالك بالسطر ده:
+--   insert into public.specialists select id from auth.users where email = 'الإيميل';
+
+-- ---------- صاحب التطبيق ----------
+create table if not exists public.specialists (
+  user_id uuid primary key references auth.users (id) on delete cascade
+);
+alter table public.specialists enable row level security;
+revoke all on public.specialists from anon, authenticated;
+
+create or replace function public.is_specialist() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.specialists where user_id = (select auth.uid()));
+$$;
+revoke all on function public.is_specialist() from public, anon;
+grant execute on function public.is_specialist() to authenticated;
+
+-- ---------- الأجهزة ----------
+create table if not exists public.repairs (
+  id              bigint generated always as identity primary key,
+  created_at      timestamptz default now(),
+  user_id         uuid default auth.uid() references auth.users (id) on delete cascade,
+  family          text,
+  model           text,
+  tech_name       text,
+  customer_name   text,
+  customer_phone  text,
+  imei            text,
+  passcode        text,
+  device_details  text,
+  diagnosis       text,
+  repair_types    text[],
+  priority        text default 'عادي',
+  notes           text,
+  repair_at       timestamptz,
+  part_type       text,
+  part_cost       numeric default 0,
+  price           numeric default 0,
+  profit          numeric generated always as (price - part_cost) stored,
+  status          text default 'جديد',
+  inspection      jsonb default '{}',
+  intake_photos   text[] not null default '{}',
+  delivery_photos text[] not null default '{}'
+);
+alter table public.repairs enable row level security;
+drop policy if exists "own repairs" on public.repairs;
+create policy "own repairs" on public.repairs for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.repairs from anon, authenticated;
+grant select, insert, update, delete on public.repairs to authenticated;
+
+-- ---------- بيانات المحل ----------
+create table if not exists public.profiles (
+  user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  shop_name text, logo_url text, facebook_url text, tiktok_url text, whatsapp_url text,
+  instagram_url text, youtube_url text, snapchat_url text, twitter_url text, linkedin_url text
+);
+alter table public.profiles enable row level security;
+drop policy if exists "own profile" on public.profiles;
+create policy "own profile" on public.profiles for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.profiles from anon, authenticated;
+grant select, insert, update on public.profiles to authenticated;
+
+-- ---------- طلبات المتخصص ----------
+create table if not exists public.referrals (
+  id             bigint generated always as identity primary key,
+  created_at     timestamptz default now(),
+  from_user      uuid default auth.uid() references auth.users (id) on delete cascade,
+  from_tech_name text, family text, model text, service_needed text, device_details text, notes text,
+  photos         text[] not null default '{}',
+  status         text default 'جديد'
+);
+alter table public.referrals enable row level security;
+drop policy if exists "see referrals" on public.referrals;
+create policy "see referrals" on public.referrals for select to authenticated
+  using (from_user = (select auth.uid()) or (select public.is_specialist()));
+drop policy if exists "send referral" on public.referrals;
+create policy "send referral" on public.referrals for insert to authenticated with check (from_user = (select auth.uid()));
+drop policy if exists "specialist updates referrals" on public.referrals;
+create policy "specialist updates referrals" on public.referrals for update to authenticated
+  using ((select public.is_specialist())) with check ((select public.is_specialist()));
+revoke all on public.referrals from anon, authenticated;
+grant select on public.referrals to authenticated;
+grant insert (from_tech_name, family, model, service_needed, device_details, notes, photos) on public.referrals to authenticated;
+grant update (status) on public.referrals to authenticated;
+
+-- ---------- كشف الجهاز ----------
+-- كل فني بيشوف ويعدّل كشوفاته هو بس
+create table if not exists public.device_checks (
+  id             bigint generated always as identity primary key,
+  user_id        uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  created_at     timestamptz not null default now(),
+  shop_name      text,
+  tech_name      text,
+  model          text not null,
+  serial         text,
+  battery_health integer check (battery_health between 1 and 100),
+  parts          jsonb not null default '{}',
+  condition      text,
+  notes          text
+);
+create index if not exists checks_user_date on public.device_checks (user_id, created_at desc);
+
+alter table public.device_checks enable row level security;
+drop policy if exists "checks are private" on public.device_checks;
+create policy "checks are private" on public.device_checks for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.device_checks from anon, authenticated;
+grant select, insert, update, delete on public.device_checks to authenticated;
+
+-- ---------- مساعد الـ Panic ----------
+-- حد يومي لمساعد الـ Panic، علشان محدش يصرف رصيد الـ AI بتاعك
+create table if not exists public.ai_usage (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  day     date not null default current_date,
+  calls   int  not null default 0,
+  primary key (user_id, day)
+);
+alter table public.ai_usage enable row level security; -- من غير سياسات: محدش يقرا أو يعدّل مباشرة
+revoke all on public.ai_usage from anon, authenticated;
+
+-- بترجع true لو لسه فيه رصيد النهارده. غيّر رقم 40 لو عايز
+create or replace function public.use_ai() returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare used int;
+begin
+  if auth.uid() is null then return false; end if;
+  insert into public.ai_usage as u (user_id, day, calls) values (auth.uid(), current_date, 1)
+  on conflict (user_id, day) do update set calls = u.calls + 1
+  returning u.calls into used;
+  return used <= 40;
+end $$;
+revoke all on function public.use_ai() from public, anon;
+grant execute on function public.use_ai() to authenticated;
+
+-- ---------- المتجر والطلبات ----------
+-- كل الفنيين بيشوفوا الأسعار، وصاحب التطبيق بس اللي يعدّلها
+create table if not exists public.store_prices (
+  model    text not null,
+  part     text not null,
+  price    numeric check (price >= 0),
+  delivery text,
+  primary key (model, part)
+);
+create table if not exists public.store_settings (
+  id       int primary key default 1 check (id = 1),
+  delivery text
+);
+
+alter table public.store_prices enable row level security;
+alter table public.store_settings enable row level security;
+
+drop policy if exists "read prices" on public.store_prices;
+create policy "read prices" on public.store_prices for select to authenticated using (true);
+drop policy if exists "owner edits prices" on public.store_prices;
+create policy "owner edits prices" on public.store_prices for all to authenticated
+  using ((select public.is_specialist())) with check ((select public.is_specialist()));
+
+drop policy if exists "read store" on public.store_settings;
+create policy "read store" on public.store_settings for select to authenticated using (true);
+drop policy if exists "owner edits store" on public.store_settings;
+create policy "owner edits store" on public.store_settings for all to authenticated
+  using ((select public.is_specialist())) with check ((select public.is_specialist()));
+
+revoke all on public.store_prices, public.store_settings from anon;
+grant select, insert, update, delete on public.store_prices, public.store_settings to authenticated;
+
+-- الطلبات: الفني بيشوف طلباته بس، وصاحب التطبيق بيشوف كله ويرد
+create table if not exists public.store_orders (
+  id             bigint generated always as identity primary key,
+  user_id        uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  created_at     timestamptz not null default now(),
+  tech_name      text not null check (length(tech_name) between 1 and 80),
+  shop_name      text not null check (length(shop_name) between 1 and 80),
+  phone          text not null check (length(phone) between 8 and 20),
+  model          text not null check (length(model) <= 60),
+  part           text not null check (length(part) <= 80),
+  qty            int  not null default 1 check (qty between 1 and 999),
+  urgent         boolean not null default false,
+  reply_price    numeric check (reply_price >= 0),
+  reply_delivery text,
+  reply_note     text,
+  replied_at     timestamptz,
+  notified       boolean not null default false
+);
+alter table public.store_orders enable row level security;
+
+drop policy if exists "see orders" on public.store_orders;
+create policy "see orders" on public.store_orders for select to authenticated
+  using (user_id = (select auth.uid()) or (select public.is_specialist()));
+drop policy if exists "make orders" on public.store_orders;
+create policy "make orders" on public.store_orders for insert to authenticated
+  with check (user_id = (select auth.uid()));
+drop policy if exists "owner replies" on public.store_orders;
+create policy "owner replies" on public.store_orders for update to authenticated
+  using ((select public.is_specialist())) with check ((select public.is_specialist()));
+
+-- الفني مايقدرش يكتب في خانات الرد
+revoke all on public.store_orders from anon, authenticated;
+grant select on public.store_orders to authenticated;
+grant insert (user_id, tech_name, shop_name, phone, model, part, qty, urgent) on public.store_orders to authenticated;
+grant update (reply_price, reply_delivery, reply_note, replied_at) on public.store_orders to authenticated;
+
+-- بتسلّم الطلب لدالة الواتساب مرة واحدة بس، وبحد 20 رسالة في اليوم لكل فني
+create or replace function public.claim_order(order_id bigint) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare o public.store_orders;
+begin
+  if (select count(*) from public.store_orders where user_id = auth.uid() and notified and created_at > now() - interval '1 day') >= 20 then
+    return null;
+  end if;
+  update public.store_orders set notified = true
+    where id = order_id and user_id = auth.uid() and not notified and created_at > now() - interval '1 hour'
+    returning * into o;
+  if o.id is null then return null; end if;
+  return to_jsonb(o);
+end $$;
+revoke all on function public.claim_order(bigint) from public, anon;
+grant execute on function public.claim_order(bigint) to authenticated;
+
+-- ---------- الصور: باكيت خاص، كل واحد في فولدر باسم حسابه ----------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('photos', 'photos', false, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
+drop policy if exists "own photos read" on storage.objects;
+create policy "own photos read" on storage.objects for select to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "own photos add" on storage.objects;
+create policy "own photos add" on storage.objects for insert to authenticated
+  with check (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "own photos delete" on storage.objects;
+create policy "own photos delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "specialist sees referral photos" on storage.objects;
+create policy "specialist sees referral photos" on storage.objects for select to authenticated
+  using (bucket_id = 'photos' and (select public.is_specialist())
+    and exists (select 1 from public.referrals r where storage.objects.name = any (r.photos)));
+
+notify pgrst, 'reload schema';
