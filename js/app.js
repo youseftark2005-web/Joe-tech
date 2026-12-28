@@ -62,6 +62,7 @@ $('subPlans').addEventListener('click', e => {
   const b = e.target.closest('[data-plan]');
   if (!b) return;
   wantPlan = +b.dataset.plan;
+  scrollTo(0, 0);
   showLock();
 });
 $('subNote').addEventListener('click', showLock);
@@ -69,7 +70,8 @@ $('payCopy').addEventListener('click', copyPay);
 $('payOpen').addEventListener('click', () => { if (!$('payOpen').href) copyPay(); });
 $('payOpen').addEventListener('keydown', e => { if (e.key === 'Enter' && !$('payOpen').href) copyPay(); });
 $('payForm').addEventListener('submit', e => { e.preventDefault(); busy($('paySend'), sendPay); });
-$('payPlans').addEventListener('change', payText);
+$('payPlans').addEventListener('change', () => { payText(); $('payTo').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+$('payChange').addEventListener('click', () => { payPicked(false); payText(); });
 $('subsList').addEventListener('change', e => {
   const pick = e.target.closest('[data-sub-months]');
   if (!pick) return;
