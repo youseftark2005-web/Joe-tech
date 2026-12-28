@@ -38,7 +38,9 @@ async function openStore() {
   storeInfo = data || {};
   $('storeDelivery').value = storeInfo.delivery || '';
   $('storeWa').value = storeInfo.whatsapp || '';
-  $('subPrice').value = storeInfo.sub_price ?? '';
+  PLANS.forEach(([m]) => { $(`plan${m}`).value = (storeInfo.sub_plans || {})[m] ?? ''; });
+  $('storeInsta').value = storeInfo.instapay || '';
+  $('storeInstaLink').value = storeInfo.instapay_link || '';
   await loadPrices();
   await loadOrders();
 }
@@ -92,9 +94,10 @@ function setStoreView() {
 async function startOrders() {
   const { data } = await sb.rpc('is_specialist');
   storeOwner = storeEditing = Boolean(data);
-  if (storeOwner) await loadOrders();
+  if (storeOwner) await Promise.all([loadOrders(), loadSubs()]);
   clearInterval(orderTimer);
   orderTimer = setInterval(() => {
+    if (!document.hidden && storeOwner) loadSubs();
     if (!document.hidden && (storeOwner || !$('tabStore').classList.contains('hidden'))) loadOrders();
   }, 30000);
 }
@@ -252,7 +255,15 @@ async function openJoe() {
 }
 
 async function saveStore() {
-  const row = { id: 1, delivery: $('storeDelivery').value.trim(), whatsapp: digits($('storeWa').value).trim() || null, sub_price: $('subPrice').value === '' ? null : +$('subPrice').value };
+  const row = { id: 1, delivery: $('storeDelivery').value.trim(), whatsapp: digits($('storeWa').value).trim() || null, sub_plans: Object.fromEntries(PLANS.filter(([m]) => $(`plan${m}`).value !== '').map(([m]) => [m, +$(`plan${m}`).value])), instapay: $('storeInsta').value.trim() || null, instapay_link: null };
+  const link = $('storeInstaLink').value.trim();
+  if (link) {
+    // إنستا باي بينسخ كلام مع اللينك أحياناً، فبناخد اللينك بس، ونتأكد إنه بتاع نفس العنوان
+    row.instapay_link = instaLink(link);
+    if (!row.instapay_link) return storeSay('storeMsg', 'ده مش لينك إنستا باي. لازم يبدأ بـ https://ipn.eg/', 'bad');
+    const owner = (row.instapay_link.match(/ipn\.eg\/S\/([^/]+)\//i) || [])[1];
+    if (owner && row.instapay && owner.toLowerCase() !== row.instapay.split('@')[0].toLowerCase()) return storeSay('storeMsg', 'اللينك ده بتاع عنوان تاني، راجعه', 'bad');
+  }
   if (row.whatsapp && !waLink(row.whatsapp, '')) return storeSay('storeMsg', 'رقم الواتساب مش مظبوط', 'bad');
   const { error } = await sb.from('store_settings').upsert(row);
   if (error) return storeSay('storeMsg', error.message, 'bad');
