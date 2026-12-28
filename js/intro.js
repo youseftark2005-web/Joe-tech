@@ -405,5 +405,8 @@ const intro = (() => {
     return { open: box => { try { open(box); } catch (e) { console.warn('host', e); box.innerHTML = ''; } }, seek: t => { tl.pause(); tl.time(t); } };
   })();
 
-  return { host, play, finish, greet, buddy, seek: t => { timeline.pause(); timeline.time(t); }, get on() { return Boolean(root); } };
+  // راس الشخصية بدل الأيقونة في الشريط
+  const face = () => `<img class="joe-face" src="${ART.head}" alt="">`;
+
+  return { face, host, play, finish, greet, buddy, seek: t => { timeline.pause(); timeline.time(t); }, get on() { return Boolean(root); } };
 })();

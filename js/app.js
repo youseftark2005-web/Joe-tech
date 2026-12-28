@@ -21,6 +21,7 @@ $('inspect').innerHTML = inspItems.map((n, i) => `<div class="insp">
     <label class="bad"><input type="radio" name="insp${i}" data-n="${n}" value="عطلان"><span>عطلان</span></label>
   </div></div>`).join('');
 document.querySelectorAll('[data-icon]').forEach(b => b.insertAdjacentHTML('afterbegin', icon(b.dataset.icon)));
+$('joeTab').insertAdjacentHTML('afterbegin', intro.face());
 $('brandIcon').innerHTML = appLogo('var(--page)', 'var(--on)', 'var(--sky)');
 $('hero').innerHTML = appLogo('var(--on)', 'var(--page)', 'var(--sky)');
 showLogoPreview('');
