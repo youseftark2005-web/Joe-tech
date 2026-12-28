@@ -147,6 +147,11 @@ button.plan > span { box-sizing:border-box; }
 .pay-to bdi { display:block; overflow-wrap:anywhere; font-size:20px; font-weight:800; }
 .pay-to a small { display:block; color:#fff; font-size:13px; }
 .pay-to button { display:block; min-height:44px; margin:2px auto 0; padding:0 18px; border:0; background:none; color:var(--brand); font-weight:700; }
+.pay-to a b { display:block; margin:10px 0 8px; padding:11px; border-radius:12px; background:#fff; color:#5b2a86; font-size:17px; }
+.pay-to a small { overflow-wrap:anywhere; }
+.pay-pick { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:14px 0 6px; padding:12px 14px; border:2px solid var(--brand); border-radius:16px; background:var(--soft); }
+.pay-pick b { display:block; font-size:20px; font-weight:800; }
+.pay-pick button { flex:none; min-height:44px; padding:0 14px; border:0; border-radius:12px; background:#fff; color:var(--brand); font-weight:700; }
 .pay-refused { padding:10px 14px; border-radius:14px; background:#fff1f2; color:var(--bad); font-weight:700; }
 .sub-note { display:block; width:100%; margin-bottom:14px; padding:12px 16px; border:0; border-radius:16px; background:#fff; color:var(--bad); font-weight:800; text-align:start; }
 .sub-row { display:flex; gap:8px; margin-top:12px; }

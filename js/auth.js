@@ -145,7 +145,9 @@ async function showLock() {
   if (pay) $('payOpen').href = pay; else $('payOpen').removeAttribute('href');
   $('payOpen').setAttribute('role', pay ? 'link' : 'button');
   $('payOpen').tabIndex = 0;
-  $('payHint').textContent = pay ? 'دوس هنا يفتح إنستا باي، واكتب المبلغ وحوّل' : 'دوس هنا يتنسخ، وبعدها افتح إنستا باي والصقه';
+  $('payGo').textContent = pay ? 'افتح إنستا باي وحوّل' : 'انسخ العنوان';
+  $('payHint').textContent = pay ? pay.replace('https://', '') : 'وبعدها افتح إنستا باي والصقه';
+  $('payHint').dir = pay ? 'ltr' : 'rtl';
   if (link) $('lockChat').href = link;
   $('lockChat').classList.toggle('hidden', !link);
 }
@@ -177,16 +179,25 @@ function renderPlans(prices) {
   const chosen = list.some(([m]) => m === picked) ? picked : list.length ? list[0][0] : 1;
   $('payPlans').innerHTML = '<legend>1. اختار مدة الاشتراك</legend>' + (list.length ? list : PLANS).map(([m, name]) =>
     `<label class="plan"><input type="radio" name="plan" value="${m}" ${m === chosen ? 'checked' : ''}>${planFace(prices, m, name)}</label>`).join('');
+  payPicked(Boolean(wantPlan) && chosen === wantPlan);
   wantPlan = 0;
   payText();
 }
 const pickedPlan = () => +(($('payPlans').querySelector('input:checked') || {}).value || 0);
+function payPicked(yes) {
+  $('payPick').classList.toggle('hidden', !yes);
+  $('payPlans').classList.toggle('hidden', yes);
+}
 function payText() {
   const months = pickedPlan(), price = planPrices[months], full = planPrices[1] * months;
   const saving = price != null && full > price;
   $('paySave').textContent = saving ? `هتدفع ${priceText(price)} جنيه بدل ${priceText(full)}، يعني بتوفّر ${priceText(full - price)} جنيه` : '';
   $('paySave').classList.toggle('hidden', !saving);
-  $('payStep').textContent = price != null ? `2. حوّل ${priceText(price)} جنيه على إنستا باي` : '2. حوّل على إنستا باي';
+  // لو جاي من خانة الاشتراكات يبقى الباقة متختارة، فالخطوات بتبدأ من التحويل
+  const step = $('payPlans').classList.contains('hidden') ? 1 : 2;
+  $('payStep').textContent = price != null ? `${step}. حوّل ${priceText(price)} جنيه على إنستا باي` : `${step}. حوّل على إنستا باي`;
+  $('payNoteStep').textContent = step + 1;
+  $('payPickText').textContent = `${planName(months)}${price != null ? `، ${priceText(price)} جنيه` : ''}`;
 }
 
 function payState() {
