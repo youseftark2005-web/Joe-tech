@@ -130,7 +130,9 @@ input[readonly] { color:var(--muted) !important; }
 .plan input { position:absolute; inset:0; opacity:0; }
 .plan > span { display:block; height:100%; padding:12px; border:2px solid var(--line); border-radius:16px; text-align:center; line-height:1.6; }
 .plan b { display:block; font-size:20px; font-weight:800; }
-.plan small { display:block; color:var(--good); font-weight:700; }
+.plan s { display:block; color:var(--muted); font-size:14px; }
+.plan small { display:block; margin-top:6px; padding:4px 6px; border-radius:10px; background:#0b7a43; color:#fff; font-size:13px; font-weight:800; }
+.pay-save { margin:0 0 16px; padding:12px 14px; border-radius:14px; background:#ecfdf5; color:#065f46; font-weight:700; }
 .plan input:checked + span { border-color:var(--brand); background:var(--soft); }
 .plan input:focus-visible + span { outline:3px solid var(--brand); outline-offset:2px; }
 .plan-title { margin:18px 0 0; font-weight:800; }

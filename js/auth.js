@@ -151,13 +151,16 @@ function renderPlans(prices) {
   const chosen = list.some(([m]) => m === picked) ? picked : list.length ? list[0][0] : 1;
   $('payPlans').innerHTML = '<legend>1. اختار مدة الاشتراك</legend>' + (list.length ? list : PLANS).map(([m, name]) => {
     const save = prices[1] != null && prices[m] != null ? prices[1] * m - prices[m] : 0;
-    return `<label class="plan"><input type="radio" name="plan" value="${m}" ${m === chosen ? 'checked' : ''}><span>${name}${prices[m] != null ? `<b>${priceText(prices[m])} جنيه</b>` : ''}${save > 0 ? `<small>توفّر ${priceText(save)}</small>` : ''}</span></label>`;
+    return `<label class="plan"><input type="radio" name="plan" value="${m}" ${m === chosen ? 'checked' : ''}><span>${name}${prices[m] != null ? `${save > 0 ? `<s>${priceText(prices[1] * m)} جنيه</s>` : ''}<b>${priceText(prices[m])} جنيه</b>` : ''}${save > 0 ? `<small>بتوفّر ${priceText(save)} جنيه</small>` : ''}</span></label>`;
   }).join('');
   payText();
 }
 const pickedPlan = () => +(($('payPlans').querySelector('input:checked') || {}).value || 0);
 function payText() {
-  const price = planPrices[pickedPlan()];
+  const months = pickedPlan(), price = planPrices[months], full = planPrices[1] * months;
+  const saving = price != null && full > price;
+  $('paySave').textContent = saving ? `هتدفع ${priceText(price)} جنيه بدل ${priceText(full)}، يعني بتوفّر ${priceText(full - price)} جنيه` : '';
+  $('paySave').classList.toggle('hidden', !saving);
   $('payStep').textContent = price != null ? `2. حوّل ${priceText(price)} جنيه على إنستا باي` : '2. حوّل على إنستا باي';
 }
 
