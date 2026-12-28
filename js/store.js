@@ -55,7 +55,12 @@ function renderStore() {
   $('storeView').classList.toggle('hidden', !storeOwner);
   setStoreView();
   $('storeOwner').classList.toggle('hidden', !storeEditing);
-  $('storeShop').classList.toggle('hidden', storeEditing);
+  const mine = storePage === 'mine';
+  $('storeNav').classList.toggle('hidden', storeEditing);
+  $('storeModelCard').classList.toggle('hidden', !storeEditing && mine);
+  $('storeShop').classList.toggle('hidden', storeEditing || mine);
+  $('storeMine').classList.toggle('hidden', storeEditing || !mine);
+  $('storeNav').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.storePage === storePage));
   if (storeEditing) { renderInbox(true); return renderPrices(); }
   $('storeParts').innerHTML = storeNames().map(name => {
     const row = storeRows[name];
@@ -67,7 +72,11 @@ function renderStore() {
 
 // ---------- الطلبات ----------
 // الطلب بيتسجل في store_orders، وبيظهر لصاحب المتجر بس جوه التطبيق
-let allOrders = [], orderTimer = null, orderUrgent = false;
+let allOrders = [], orderTimer = null, orderUrgent = false, storePage = 'shop', mineShow = 'all';
+const orderState = o => o.delivered_at ? 'وصلت' : o.shipped_at ? 'بتتوصل' : !o.replied_at ? 'مستني الرد' : o.reply_price != null ? 'بتتجهز' : 'اترد عليه';
+const shortDay = iso => new Date(iso).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+const orderSteps = o => `<ol class="steps">${[['اتطلب', o.created_at], ['الرد', o.replied_at], ['بتتوصل', o.shipped_at], ['وصلت', o.delivered_at]]
+  .map(([name, at]) => `<li class="${at ? 'on' : ''}">${name}${at ? `<small>${shortDay(at)}</small>` : ''}</li>`).join('')}</ol>`;
 const pendingOrders = () => allOrders.filter(o => !o.replied_at).sort((a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || new Date(a.created_at) - new Date(b.created_at));
 const orderWhen = iso => new Date(iso).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
 
@@ -89,7 +98,7 @@ async function startOrders() {
 }
 
 async function loadOrders() {
-  const { data, error } = await sb.from('store_orders').select('*').order('created_at', { ascending: false }).range(0, 299);
+  const { data, error } = await sb.from('store_orders').select('*').order('created_at', { ascending: false }).range(0, 999);
   if (error) return msg(error.message);
   allOrders = [...data].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   setStoreView();
@@ -97,32 +106,39 @@ async function loadOrders() {
   renderInbox();
 }
 
-// طلبات الفني نفسه، وحالة كل طلب
+// كل طلبات الفني نفسه، وحالة كل طلب من أول ما اتطلب لحد ما وصل
 function renderWaiting() {
-  const mine = allOrders.filter(o => o.user_id === user.id).slice(0, 20);
-  $('storeWaiting').innerHTML = mine.length ? `<h2 class="sec">طلباتي</h2><div class="card">${mine.map(o => `<div class="wait-row"><div class="grow">
-      <b>${esc(o.part)} <bdi>${esc(o.model)}</bdi>${o.qty > 1 ? ` × ${esc(o.qty)}` : ''}</b>
+  const mine = allOrders.filter(o => o.user_id === user.id), open = mine.filter(o => !o.delivered_at);
+  const list = mineShow === 'open' ? open : mineShow === 'done' ? mine.filter(o => o.delivered_at) : mine;
+  $('mineCount').textContent = open.length ? `(${open.length})` : '';
+  $('mineFilter').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mine === mineShow));
+  $('storeWaiting').innerHTML = list.map(o => `<div class="card">
+      <div class="order-top"><h3>${esc(o.part)} <bdi>${esc(o.model)}</bdi>${o.qty > 1 ? ` × ${esc(o.qty)}` : ''}</h3><span class="state${o.delivered_at ? ' done' : ''}">${orderState(o)}</span></div>
       <small>${orderWhen(o.created_at)}${o.urgent ? '، <span class="urgent-tag">مستعجل</span>' : ''}</small>
-      ${o.replied_at ? `<p class="order-reply">${o.reply_price != null ? `السعر: <strong>${priceText(o.reply_price)} جنيه</strong>` : ''}${o.reply_delivery ? `<br>التوصيل: ${esc(o.reply_delivery)}` : ''}${o.reply_note ? `<br>${esc(o.reply_note)}` : ''}</p>` : '<span class="wait-tag">مستني الرد بالسعر</span>'}</div></div>`).join('')}</div>` : '';
+      ${orderSteps(o)}
+      ${o.replied_at ? `<p class="order-reply">${[o.reply_price != null && `السعر: <strong>${priceText(o.reply_price)} جنيه</strong>`, o.reply_delivery && `التوصيل: ${esc(o.reply_delivery)}`, esc(o.reply_note)].filter(Boolean).join('<br>')}</p>` : ''}
+    </div>`).join('') || `<div class="card empty"><p>${mineShow === 'done' ? 'مفيش طلبات وصلت لسه' : mineShow === 'open' ? 'مفيش طلبات شغالة دلوقتي' : 'ماطلبتش حاجة لسه'}</p></div>`;
 }
 
 // صندوق الطلبات عند صاحب المتجر: المستعجل الأول
 function renderInbox(force) {
   if (!storeOwner) return;
-  const typing = [...$('orderInbox').querySelectorAll('input')].some(i => i.value);
+  const typing = [...$('orderInbox').querySelectorAll('input')].some(i => i.value !== i.defaultValue);
   if (typing && !force) return; // مانمسحش رد بيتكتب
-  const list = [...pendingOrders(), ...allOrders.filter(o => o.replied_at).slice(0, 15)];
+  const list = [...pendingOrders(), ...allOrders.filter(o => o.replied_at && !o.delivered_at), ...allOrders.filter(o => o.delivered_at).slice(0, 30)];
   $('orderInbox').innerHTML = list.map(o => {
     const chat = waLink(o.phone, `السلام عليكم ${o.tech_name}، بخصوص طلب ${o.part} ${o.model}`);
     return `<form class="card" data-order="${esc(o.id)}">
-      <div class="order-top"><h3>${esc(o.part)} <bdi>${esc(o.model)}</bdi>${o.qty > 1 ? ` × ${esc(o.qty)}` : ''}</h3>${o.urgent ? '<span class="badge">مستعجل</span>' : ''}</div>
+      <div class="order-top"><h3>${esc(o.part)} <bdi>${esc(o.model)}</bdi>${o.qty > 1 ? ` × ${esc(o.qty)}` : ''}</h3>${o.urgent && !o.delivered_at ? '<span class="badge">مستعجل</span>' : ''}${o.replied_at ? `<span class="state${o.delivered_at ? ' done' : ''}">${orderState(o)}</span>` : ''}</div>
       <dl class="facts"><dt>الفني</dt><dd>${esc(o.tech_name)}</dd><dt>المحل</dt><dd>${esc(o.shop_name)}</dd>
         <dt>التليفون</dt><dd><a href="tel:${esc(o.phone.replace(/[^\d+]/g, ''))}"><bdi dir="ltr">${esc(o.phone)}</bdi></a>${chat ? ` <a href="${esc(chat)}" target="_blank" rel="noopener">واتساب</a>` : ''}</dd>
         <dt>الوقت</dt><dd>${orderWhen(o.created_at)}</dd></dl>
-      ${o.replied_at ? `<p class="order-reply">رديت: ${o.reply_price != null ? `<strong>${priceText(o.reply_price)} جنيه</strong>` : ''} ${esc(o.reply_delivery)} ${esc(o.reply_note)}</p>` : `
-      <div class="two"><label>السعر الكلي<input name="price" type="number" inputmode="decimal" min="0" step="any"></label>
-        <label>التوصيل<input name="delivery" placeholder="${esc(storeInfo.delivery) || 'مثلاً: بكرة'}" autocomplete="off"></label></div>
-      <label>ملاحظة<input name="note" placeholder="مثلاً: مش متوفرة دلوقتي" autocomplete="off"></label>
+      ${o.replied_at ? `<p class="order-reply">رديت: ${o.reply_price != null ? `<strong>${priceText(o.reply_price)} جنيه</strong>` : ''} ${esc(o.reply_delivery)} ${esc(o.reply_note)}</p>
+      ${o.delivered_at || o.reply_price == null ? '' : o.shipped_at ? '<button type="button" class="btn" data-step="delivered_at">وصلت للفني</button>' : '<button type="button" class="btn" data-step="shipped_at">خرجت للتوصيل</button>'}
+      <button type="button" class="step-back" data-step="back">${o.shipped_at || o.delivered_at ? 'رجّع خطوة' : 'عدّل الرد'}</button>` : `
+      <div class="two"><label>السعر الكلي<input name="price" type="number" inputmode="decimal" min="0" step="any" value="${esc(o.reply_price)}"></label>
+        <label>التوصيل<input name="delivery" placeholder="${esc(storeInfo.delivery) || 'مثلاً: بكرة'}" autocomplete="off" value="${esc(o.reply_delivery)}"></label></div>
+      <label>ملاحظة<input name="note" value="${esc(o.reply_note)}" placeholder="مثلاً: مش متوفرة دلوقتي" autocomplete="off"></label>
       <button type="submit" class="btn">ابعت الرد للفني</button>`}
     </form>`;
   }).join('') || '<div class="card empty"><p>مفيش طلبات لسه</p></div>';
@@ -139,7 +155,19 @@ async function replyOrder(form) {
   }).eq('id', form.dataset.order);
   if (error) return msg(error.message);
   msg();
-  form.querySelectorAll('input').forEach(i => { i.value = ''; });
+  form.querySelectorAll('input').forEach(i => { i.value = i.defaultValue; });
+  await loadOrders();
+}
+
+// صاحب المتجر بينقل الطلب: خرج للتوصيل، وصل، أو يرجّعه خطوة لو داس غلط
+async function stepOrder(id, step) {
+  const o = allOrders.find(x => String(x.id) === id);
+  if (!o) return;
+  const change = step !== 'back' ? { [step]: new Date().toISOString() }
+    : o.delivered_at ? { delivered_at: null } : o.shipped_at ? { shipped_at: null } : { replied_at: null };
+  const { error } = await sb.from('store_orders').update(change).eq('id', id);
+  if (error) return msg(error.message);
+  msg();
   await loadOrders();
 }
 
@@ -158,7 +186,7 @@ function renderDeal(done = false) {
   const when = row.delivery || storeInfo.delivery, info = techInfo();
   const head = `<h3>${esc(storePart)} <bdi>${esc(model)}</bdi></h3>`;
   if (done) {
-    $('storeDeal').innerHTML = `${head}<p class="order-reply"><strong>طلبك اتسجل</strong><br>استنى الرد بالسعر، هيظهرلك هنا في «طلباتي».</p>`;
+    $('storeDeal').innerHTML = `${head}<p class="order-reply"><strong>طلبك اتسجل</strong><br>الرد بالسعر وحالة التوصيل هيظهروا في «طلباتي».</p><button type="button" class="btn" data-store-page="mine">شوف طلباتي</button>`;
     return;
   }
   orderUrgent = false;
