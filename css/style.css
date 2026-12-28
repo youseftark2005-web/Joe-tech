@@ -247,9 +247,9 @@ button.plan > span { box-sizing:border-box; }
 .insp:last-child { border:0; }
 .insp > span { display:flex; align-items:center; gap:9px; font-weight:600; font-size:14px; }
 .insp > span .ic { color:var(--brand); }
-.seg { display:flex; gap:4px; background:var(--bg); padding:3px; border-radius:12px; }
+.seg { flex:none; max-width:100%; display:flex; gap:4px; background:var(--bg); padding:3px; border-radius:12px; }
 .seg label { margin:0; cursor:pointer; }
-.seg span { display:block; padding:4px 13px; border-radius:9px; color:var(--muted); }
+.seg span { white-space:nowrap; display:block; padding:4px 13px; border-radius:9px; color:var(--muted); }
 .seg .good input:checked + span { background:var(--good); color:#fff; }
 .seg .bad input:checked + span { background:var(--bad); color:#fff; }
 
