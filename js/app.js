@@ -58,6 +58,18 @@ $('signUpBtn').addEventListener('click', () => setAuthMode(!newAccount));
 $('signOutBtn').addEventListener('click', signOut);
 $('lockOut').addEventListener('click', signOut);
 $('lockBack').addEventListener('click', closeLock);
+document.querySelectorAll('[data-del-open]').forEach(b => b.addEventListener('click', openDelete));
+$('delBack').addEventListener('click', closeDelete);
+$('delWord').addEventListener('input', () => { $('delGo').disabled = $('delWord').value.trim() !== 'مسح'; });
+$('delForm').addEventListener('submit', e => { e.preventDefault(); if (!$('delGo').disabled) busy($('delGo'), deleteAccount); });
+if (inClaude) document.querySelectorAll('.privacy').forEach(a => a.classList.add('hidden')); // المعاينة صفحة واحدة
+// زرار الرجوع في أندرويد
+window.androidBack = () => {
+  if (!$('delBox').classList.contains('hidden')) { closeDelete(); return true; }
+  if ($('app').classList.contains('hidden') || !$('tabNew').classList.contains('hidden')) return false;
+  show('tabNew');
+  return true;
+};
 $('renewBtn').addEventListener('click', showLock);
 $('subPlans').addEventListener('click', e => {
   const b = e.target.closest('[data-plan]');

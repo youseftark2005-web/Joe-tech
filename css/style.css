@@ -369,7 +369,10 @@ button.plan > span { box-sizing:border-box; }
 
 .parts { display:flex; align-items:center; justify-content:center; gap:10px; height:100%; }
 .mock .parts img { height:100%; width:auto; max-width:none; }
+html.store .pay-only, html.store #subNote { display:none !important; }
+a.link { text-align:center; text-decoration:none; }
 .link { display:block; margin:12px auto 0; border:0; background:none; color:var(--brand); font-weight:600; font-size:13px; }
+.link.danger-link { color:#b91c1c; }
 .actions .btn[data-edit-btn] { width:auto; flex:none; padding-inline:18px; }
 form .chips { margin-top:12px; }
 .mock.small .turn { scale:.9; }

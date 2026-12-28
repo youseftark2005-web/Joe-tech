@@ -48,7 +48,7 @@
           <input id="newShop" autocomplete="organization" maxlength="80" required disabled>
           <label for="newPhone">رقم التليفون</label>
           <input id="newPhone" type="tel" dir="ltr" autocomplete="tel" maxlength="20" required disabled>
-          <p class="hint"><b>أول أسبوع تجربة مجاني</b>، وبعده التطبيق بيشتغل باشتراك.</p>
+          <p class="hint"><b>أول أسبوع مجاني</b><span class="pay-only">، وبعده التطبيق بيشتغل باشتراك</span>.</p>
           <p class="hint">كل فني ليه حساب واحد برقمه. احفظ الإيميل وكلمة السر علشان تدخل بيهم كل مرة.</p>
         </div>
         <label for="email">الإيميل</label>
@@ -58,6 +58,7 @@
         <button type="submit" id="authGo" class="btn">دخول</button>
         <button type="button" id="signUpBtn" class="btn soft">حساب فني جديد</button>
         <button type="button" id="forgotBtn" class="link">نسيت كلمة السر؟</button>
+        <a class="link privacy" href="privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a>
       </form>
     </div>
   </div>
@@ -74,8 +75,8 @@
   <div id="lockBox" class="card lock hidden">
     <h2 id="lockTitle"></h2>
     <p id="lockText"></p>
-    <div id="payWait" class="order-reply hidden"><strong>طلبك وصل ليوسف</strong><br>استنى يأكد التحويل، والتطبيق هيفتح لوحده أول ما يجدّدلك.</div>
-    <form id="payForm">
+    <div id="payWait" class="order-reply pay-only hidden"><strong>طلبك وصل ليوسف</strong><br>استنى يأكد التحويل، والتطبيق هيفتح لوحده أول ما يجدّدلك.</div>
+    <form id="payForm" class="pay-only">
       <p id="payRefused" class="pay-refused hidden">يوسف قال إن التحويل ماوصلش. راجعه وابعت تاني.</p>
       <div id="payPick" class="pay-pick hidden"><div><small>اخترت</small><b id="payPickText"></b></div><button type="button" id="payChange">غيّر الباقة</button></div>
       <fieldset id="payPlans" class="plans"></fieldset>
@@ -87,9 +88,22 @@
       <input id="payNote" maxlength="60" autocomplete="off" required>
       <button type="submit" id="paySend" class="btn">حوّلت، ابعت ليوسف</button>
     </form>
-    <a id="lockChat" class="btn joe-chat hidden" target="_blank" rel="noopener"><span data-icon="send"></span>كلّم يوسف على واتساب</a>
+    <a id="lockChat" class="btn joe-chat pay-only hidden" target="_blank" rel="noopener"><span data-icon="send"></span>كلّم يوسف على واتساب</a>
     <button type="button" id="lockBack" class="btn soft hidden">رجوع</button>
     <button type="button" id="lockOut" class="link">خروج</button>
+    <button type="button" class="link danger-link" data-del-open>مسح حسابي نهائيًا</button>
+  </div>
+
+  <div id="delBox" class="card hidden">
+    <h2>مسح الحساب نهائيًا</h2>
+    <p>هيتمسح حسابك وكل اللي فيه: الأجهزة، وبيانات العملاء، والصور، والكشوفات، والطلبات. لو فاضلك أيام في اشتراكك هتروح.</p>
+    <p><b>مفيش رجوع بعد المسح.</b></p>
+    <form id="delForm">
+      <label for="delWord">اكتب كلمة «مسح» للتأكيد</label>
+      <input id="delWord" autocomplete="off" required>
+      <button type="submit" id="delGo" class="btn danger" disabled>امسح حسابي</button>
+      <button type="button" id="delBack" class="btn soft">رجوع</button>
+    </form>
   </div>
 
   <div id="app" class="hidden">
@@ -326,7 +340,7 @@
 
     <section id="tabSubs" class="hidden">
       <h2 class="sec">الاشتراكات</h2>
-      <div class="card">
+      <div class="card pay-only">
         <p id="subState" class="sub-state"></p>
         <div id="subPlans" class="plans"></div>
         <p id="subHint" class="hint"></p>
@@ -341,7 +355,7 @@
       <h2 class="sec">حسابي</h2>
       <div class="card">
       <p class="account"><span id="myRole" class="state"></span> <bdi id="myEmail"></bdi><br><span id="mySub" class="muted"></span></p>
-      <button type="button" id="renewBtn" class="btn hidden">جدّد الاشتراك</button>
+      <button type="button" id="renewBtn" class="btn pay-only hidden">جدّد الاشتراك</button>
       <div class="logo-edit">
         <div class="avatar big" id="logoPreview"></div>
         <label class="btn soft">اختار صورة اللوجو<input type="file" id="logoFile" accept="image/*"></label>
@@ -352,6 +366,8 @@
       <label for="pPhone">رقم التليفون</label><input id="pPhone" type="tel" dir="ltr" autocomplete="tel" maxlength="20"><small>الرقم ثابت مع الحساب، ولو عايز تغيّره كلّم صاحب المتجر.</small>
       <button id="saveProfileBtn" class="btn">حفظ</button>
       <button id="signOutBtn" class="btn soft">خروج</button>
+      <a class="link privacy" href="privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a>
+      <button type="button" id="delOpen" class="link danger-link" data-del-open>مسح حسابي نهائيًا</button>
       </div>
     </section>
 

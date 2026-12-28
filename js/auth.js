@@ -106,6 +106,9 @@ async function checkSub() {
   $('subNote').classList.add('hidden');
   $('mySub').textContent = '';
   $('renewBtn').classList.toggle('hidden', Boolean(owner));
+  $('delOpen').classList.toggle('hidden', Boolean(owner));
+  // في نسخة المتجر خانة الاشتراكات لصاحب التطبيق بس
+  document.querySelector('[data-tab=tabSubs]').classList.toggle('hidden', STORE_APP && !owner);
   mySub = null;
   if (owner) return true;
   const { data, error } = await sb.from('subscriptions').select('*').eq('user_id', user.id).maybeSingle();
@@ -139,7 +142,12 @@ async function showLock() {
   $('lockBox').classList.remove('hidden');
   payState();
   clearInterval(renewTimer);
-  renewTimer = setInterval(() => { if (!document.hidden && mySub && mySub.asked_at) recheckSub(); }, 15000);
+  renewTimer = setInterval(() => { if (!document.hidden && mySub && (STORE_APP || mySub.asked_at)) recheckSub(); }, 15000);
+  if (STORE_APP) {
+    $('lockTitle').textContent = 'الحساب مش مفعّل دلوقتي';
+    $('lockText').textContent = 'بياناتك وأجهزتك محفوظة، وهترجعلك أول ما الحساب يتفعّل.';
+    return;
+  }
   const [{ data: info }, { data: mine }] = await Promise.all([
     sb.from('store_settings').select('*').eq('id', 1).maybeSingle(),
     sb.from('profiles').select('*').eq('user_id', user.id).maybeSingle()]);
@@ -290,10 +298,44 @@ async function changeSub(id, what) {
   await loadSubs();
 }
 
+// ---------- مسح الحساب ----------
+let delFrom = '';
+function openDelete() {
+  delFrom = $('lockBox').classList.contains('hidden') ? 'app' : 'lockBox';
+  msg();
+  $(delFrom).classList.add('hidden');
+  $('delWord').value = '';
+  $('delGo').disabled = true;
+  $('delBox').classList.remove('hidden');
+  scrollTo(0, 0);
+}
+function closeDelete() {
+  $('delBox').classList.add('hidden');
+  $(delFrom).classList.remove('hidden');
+}
+async function deleteAccount() {
+  msg();
+  clearInterval(renewTimer);
+  // الصور الأول، لأنها مش بتتمسح مع الحساب لوحدها
+  for (let round = 0; round < 200; round++) {
+    const { data, error } = await sb.storage.from('photos').list(user.id, { limit: 100 });
+    if (error) return msg(error.message);
+    if (!data.length) break;
+    const { error: failed } = await sb.storage.from('photos').remove(data.map(f => `${user.id}/${f.name}`));
+    if (failed) return msg(failed.message);
+  }
+  const { error } = await sb.rpc('delete_my_account');
+  if (error) return msg(error.message);
+  user = null;
+  await sb.auth.signOut({ scope: 'local' }).catch(() => {});
+  alert('حسابك وكل بياناتك اتمسحوا');
+  location.reload();
+}
+
 async function forgotPassword() {
   msg();
   if (!$('email').value || !$('email').checkValidity()) return msg('اكتب إيميلك الأول');
-  const { error } = await sb.auth.resetPasswordForEmail($('email').value, { redirectTo: location.origin + location.pathname });
+  const { error } = await sb.auth.resetPasswordForEmail($('email').value, { redirectTo: SITE });
   msg(error ? error.message : 'لو الإيميل مسجّل، هيوصلك رابط تغيير كلمة السر');
 }
 

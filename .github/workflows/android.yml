@@ -1,0 +1,29 @@
+name: android
+on:
+  workflow_dispatch:
+  push:
+    branches: [joe-android]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 android/assets.py
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.13' }
+      - run: gradle -p android --no-daemon lintRelease assembleDebug bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: joe-tech-android
+          retention-days: 14
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+      - if: always()
+        run: cat android/app/build/reports/lint-results-release.txt 2>/dev/null | tail -60 || true

@@ -365,10 +365,13 @@ revoke all on function public.keep_phone() from public, anon, authenticated;
 drop trigger if exists keep_phone_new on public.profiles;
 create trigger keep_phone_new before insert on public.profiles for each row execute function public.keep_phone();
 
--- أسبوع التجربة للي مسجّل برقم صحيح بس، علشان محدش يعمل حسابات كتير من غير رقم
+-- أسبوع التجربة مرة واحدة لكل رقم صحيح، حتى لو الحساب اتمسح واتعمل تاني
+create table if not exists public.trial_phones (phone_hash text primary key);
+alter table public.trial_phones enable row level security;
+revoke all on public.trial_phones from anon, authenticated;
 create or replace function public.new_account() returns trigger
 language plpgsql security definer set search_path = '' as $$
-declare tel text := public.clean_phone(new.raw_user_meta_data ->> 'phone');
+declare tel text := public.clean_phone(new.raw_user_meta_data ->> 'phone'); fresh int := 0;
 begin
   insert into public.profiles (user_id, tech_name, shop_name, phone) values (
     new.id,
@@ -376,11 +379,26 @@ begin
     nullif(left(trim(new.raw_user_meta_data ->> 'shop_name'), 80), ''),
     tel)
   on conflict (user_id) do nothing;
-  insert into public.subscriptions (user_id, ends_at) values (new.id, case when tel is null then now() else now() + interval '7 days' end)
+  if tel is not null then
+    insert into public.trial_phones values (encode(sha256(convert_to(tel, 'UTF8')), 'hex')) on conflict do nothing;
+    get diagnostics fresh = row_count;
+  end if;
+  insert into public.subscriptions (user_id, ends_at) values (new.id, case when fresh = 1 then now() + interval '7 days' else now() end)
   on conflict (user_id) do nothing;
   return new;
 end $$;
 revoke all on function public.new_account() from public, anon, authenticated;
+
+-- الفني يمسح حسابه وكل بياناته بنفسه. الصور بتتمسح من التطبيق قبلها
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'سجّل دخولك الأول'; end if;
+  if public.is_specialist() then raise exception 'حساب صاحب التطبيق مابيتمسحش من هنا'; end if;
+  delete from auth.users where id = auth.uid();
+end $$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
 
 -- حدود للأحجام، علشان محدش يملا قاعدة البيانات
 alter table public.profiles drop constraint if exists profiles_sizes;
