@@ -291,4 +291,60 @@ create policy "specialist sees referral photos" on storage.objects for select to
   using (bucket_id = 'photos' and (select public.is_specialist())
     and exists (select 1 from public.referrals r where storage.objects.name = any (r.photos)));
 
+-- ---------- الاشتراك: أسبوع تجربة، وبعده صاحب التطبيق بيجدّد ----------
+create table if not exists public.subscriptions (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  ends_at timestamptz not null default now() + interval '7 days',
+  trial   boolean not null default true
+);
+alter table public.subscriptions enable row level security;
+revoke all on public.subscriptions from anon, authenticated;
+grant select on public.subscriptions to authenticated;
+grant update (ends_at, trial) on public.subscriptions to authenticated;
+drop policy if exists "see subscription" on public.subscriptions;
+create policy "see subscription" on public.subscriptions for select to authenticated
+  using (user_id = (select auth.uid()) or (select public.is_specialist()));
+drop policy if exists "owner renews" on public.subscriptions;
+create policy "owner renews" on public.subscriptions for update to authenticated
+  using ((select public.is_specialist())) with check ((select public.is_specialist()));
+
+alter table public.store_settings add column if not exists sub_price numeric check (sub_price >= 0);
+drop policy if exists "owner sees accounts" on public.profiles;
+create policy "owner sees accounts" on public.profiles for select to authenticated using ((select public.is_specialist()));
+
+create or replace function public.is_active() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public.is_specialist() or exists (select 1 from public.subscriptions where user_id = (select auth.uid()) and ends_at > now());
+$$;
+revoke all on function public.is_active() from public, anon;
+grant execute on function public.is_active() to authenticated;
+
+-- اللي اشتراكه خلص مايقدرش يضيف أو يعدّل. بياناته القديمة بتفضل محفوظة
+drop policy if exists "active adds repairs" on public.repairs;
+create policy "active adds repairs" on public.repairs as restrictive for insert to authenticated with check ((select public.is_active()));
+drop policy if exists "active edits repairs" on public.repairs;
+create policy "active edits repairs" on public.repairs as restrictive for update to authenticated using ((select public.is_active()));
+drop policy if exists "active adds checks" on public.device_checks;
+create policy "active adds checks" on public.device_checks as restrictive for insert to authenticated with check ((select public.is_active()));
+drop policy if exists "active edits checks" on public.device_checks;
+create policy "active edits checks" on public.device_checks as restrictive for update to authenticated using ((select public.is_active()));
+drop policy if exists "active orders" on public.store_orders;
+create policy "active orders" on public.store_orders as restrictive for insert to authenticated with check ((select public.is_active()));
+drop policy if exists "active adds photos" on storage.objects;
+create policy "active adds photos" on storage.objects as restrictive for insert to authenticated with check (bucket_id <> 'photos' or (select public.is_active()));
+
+create or replace function public.new_account() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.profiles (user_id, tech_name, shop_name, phone) values (
+    new.id,
+    nullif(left(trim(new.raw_user_meta_data ->> 'tech_name'), 80), ''),
+    nullif(left(trim(new.raw_user_meta_data ->> 'shop_name'), 80), ''),
+    nullif(left(trim(new.raw_user_meta_data ->> 'phone'), 20), ''))
+  on conflict (user_id) do nothing;
+  insert into public.subscriptions (user_id) values (new.id) on conflict (user_id) do nothing;
+  return new;
+end $$;
+
+
 notify pgrst, 'reload schema';

@@ -46,6 +46,7 @@
           <input id="newShop" autocomplete="organization" maxlength="80" required disabled>
           <label for="newPhone">رقم التليفون</label>
           <input id="newPhone" type="tel" dir="ltr" autocomplete="tel" maxlength="20" required disabled>
+          <p class="hint"><b>أول أسبوع تجربة مجاني</b>، وبعده التطبيق بيشتغل باشتراك شهري.</p>
           <p class="hint">كل فني ليه حساب واحد برقمه. احفظ الإيميل وكلمة السر علشان تدخل بيهم كل مرة.</p>
         </div>
         <label for="email">الإيميل</label>
@@ -68,7 +69,17 @@
     </form>
   </div>
 
+  <div id="lockBox" class="card lock hidden">
+    <h2 id="lockTitle"></h2>
+    <p>بياناتك وأجهزتك محفوظة، وهترجعلك أول ما الاشتراك يتجدد.</p>
+    <p id="lockPrice" class="lock-price"></p>
+    <a id="lockChat" class="btn joe-chat hidden" target="_blank" rel="noopener"><span data-icon="send"></span>جدّد مع يوسف على واتساب</a>
+    <button type="button" id="lockCheck" class="btn soft">جدّدت، افتح التطبيق</button>
+    <button type="button" id="lockOut" class="link">خروج</button>
+  </div>
+
   <div id="app" class="hidden">
+    <button type="button" id="subNote" class="sub-note hidden" data-tab="tabJoe"></button>
     <section id="tabNew">
       <h2 class="sec">نوع الجهاز</h2>
       <div class="devices" id="devices"></div>
@@ -257,6 +268,8 @@
             <input id="storeDelivery" placeholder="مثلاً: من يومين لـ 3 أيام" autocomplete="off">
             <label for="storeWa">رقم الواتساب بتاعك (بيظهر في JOE TECH)</label>
             <input id="storeWa" type="tel" dir="ltr" autocomplete="tel" maxlength="60">
+            <label for="subPrice">سعر الاشتراك في الشهر (بيظهر للفني)</label>
+            <input id="subPrice" type="number" inputmode="decimal" min="0" step="any">
             <button type="submit" id="storeSave" class="btn">احفظ البيانات</button>
             <p id="storeMsg" class="scan-msg" role="status"></p>
           </div>
@@ -281,7 +294,7 @@
     <section id="tabProf" class="hidden">
       <h2 class="sec">حسابي</h2>
       <div class="card">
-      <p class="account"><span id="myRole" class="state"></span> <bdi id="myEmail"></bdi></p>
+      <p class="account"><span id="myRole" class="state"></span> <bdi id="myEmail"></bdi><br><span id="mySub" class="muted"></span></p>
       <div class="logo-edit">
         <div class="avatar big" id="logoPreview"></div>
         <label class="btn soft">اختار صورة اللوجو<input type="file" id="logoFile" accept="image/*"></label>
@@ -300,6 +313,10 @@
       <label for="pLi">لينكدإن</label><input id="pLi">
       <button id="saveProfileBtn" class="btn">حفظ</button>
       <button id="signOutBtn" class="btn soft">خروج</button>
+      </div>
+      <div id="subsBox" class="hidden">
+        <h2 class="sec">اشتراكات الفنيين</h2>
+        <div id="subsList"></div>
       </div>
     </section>
 

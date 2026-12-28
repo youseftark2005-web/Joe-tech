@@ -38,6 +38,7 @@ async function openStore() {
   storeInfo = data || {};
   $('storeDelivery').value = storeInfo.delivery || '';
   $('storeWa').value = storeInfo.whatsapp || '';
+  $('subPrice').value = storeInfo.sub_price ?? '';
   await loadPrices();
   await loadOrders();
 }
@@ -251,7 +252,7 @@ async function openJoe() {
 }
 
 async function saveStore() {
-  const row = { id: 1, delivery: $('storeDelivery').value.trim(), whatsapp: digits($('storeWa').value).trim() || null };
+  const row = { id: 1, delivery: $('storeDelivery').value.trim(), whatsapp: digits($('storeWa').value).trim() || null, sub_price: $('subPrice').value === '' ? null : +$('subPrice').value };
   if (row.whatsapp && !waLink(row.whatsapp, '')) return storeSay('storeMsg', 'رقم الواتساب مش مظبوط', 'bad');
   const { error } = await sb.from('store_settings').upsert(row);
   if (error) return storeSay('storeMsg', error.message, 'bad');
