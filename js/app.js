@@ -1,5 +1,5 @@
 // تشغيل التطبيق وربط الأزرار
-const tabs = { tabNew: null, tabPanic: null, tabList: loadRepairs, tabCheck: openChecks, tabStore: openStore, tabRef: loadRefs, tabProf: () => loadProfile() };
+const tabs = { tabNew: null, tabPanic: null, tabList: loadRepairs, tabCheck: openChecks, tabStore: openStore, tabProf: () => loadProfile() };
 
 function show(id) {
   msg();
@@ -12,7 +12,6 @@ function show(id) {
 }
 
 $('family').innerHTML = Object.keys(families).map(k => `<option>${k}</option>`).join('');
-$('rFamily').innerHTML = $('family').innerHTML;
 $('devices').innerHTML = Object.keys(families).map(k =>
   `<button type="button" class="device" data-family="${k}">${icon(familyIcons[k])}<span>${k}</span></button>`).join('');
 $('inspect').innerHTML = inspItems.map((n, i) => `<div class="insp">
@@ -26,7 +25,6 @@ $('brandIcon').innerHTML = icon('tool');
 $('hero').innerHTML = Object.values(familyIcons).map(icon).join('');
 showLogoPreview('');
 intakePicker = photoPicker('intakePhotos', 'ضيف صورة');
-refPicker = photoPicker('refPhotos', 'ضيف صورة');
 // ضغطة تانية على نفس الاختيار بتلغيه
 let checkedBefore = null;
 const inspRadio = e => e.target.closest('.seg label')?.querySelector('input') || null;
@@ -67,7 +65,6 @@ $('family').addEventListener('change', setFamily);
 $('price').addEventListener('input', calc);
 $('partCost').addEventListener('input', calc);
 $('saveRepairBtn').addEventListener('click', e => busy(e.target, saveRepair));
-$('sendRefBtn').addEventListener('click', e => busy(e.target, sendRef));
 $('saveProfileBtn').addEventListener('click', e => busy(e.target, saveProfile));
 $('devices').addEventListener('click', e => {
   const tile = e.target.closest('.device');
@@ -175,10 +172,6 @@ $('list').addEventListener('change', e => {
   const input = e.target.closest('[data-deliver]');
   if (input) busy(input, () => addDeliveryPhotos(input.dataset.deliver, [...input.files]));
 });
-$('refList').addEventListener('change', e => {
-  const select = e.target.closest('[data-status]');
-  if (select) busy(select, () => setStatus(select.dataset.status, select.value));
-});
 $('logoFile').addEventListener('change', e => {
   if (e.target.files[0]) busy(e.target, () => pickLogo(e.target.files[0]));
 });
@@ -201,5 +194,4 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden || !user || Date.now() - shownAt < 50 * 60 * 1000 || editingId !== null) return;
   shownAt = Date.now();
   if (!$('tabList').classList.contains('hidden')) loadRepairs();
-  if (!$('tabRef').classList.contains('hidden')) loadRefs();
 });

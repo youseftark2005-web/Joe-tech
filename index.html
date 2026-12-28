@@ -262,29 +262,6 @@
       </div>
     </section>
 
-    <section id="tabRef" class="hidden">
-      <h2 class="sec">طلب صيانة من متخصص</h2>
-      <div class="card">
-      <label for="rTech">اسمك</label>
-      <input id="rTech" readonly>
-      <label for="rFamily">نوع الجهاز</label>
-      <select id="rFamily"></select>
-      <label for="rModel">الموديل</label>
-      <input id="rModel">
-      <label for="rService">الخدمة اللي محتاجها</label>
-      <select id="rService"><option>صيانة إيربودز</option><option>صيانة بوردة</option><option>Face ID</option><option>أخرى</option></select>
-      <label for="rDetails">عطل الجهاز</label>
-      <textarea id="rDetails" rows="2"></textarea>
-      <label for="rNotes">ملاحظات</label>
-      <textarea id="rNotes" rows="2"></textarea>
-      <label>صور الجهاز</label>
-      <div id="refPhotos"></div>
-      <button id="sendRefBtn" class="btn">إرسال الطلب</button>
-      </div>
-      <h2 id="refTitle" class="sec">طلباتي المرسلة</h2>
-      <div id="refList"></div>
-    </section>
-
     <section id="tabProf" class="hidden">
       <h2 class="sec">حسابي</h2>
       <div class="card">
@@ -316,7 +293,6 @@
       <button data-tab="tabPanic" data-icon="panic">Panic</button>
       <button data-tab="tabCheck" data-icon="check">كشف جهاز</button>
       <button data-tab="tabStore" data-icon="store">المتجر<b id="storeBadge" aria-label="طلبات جديدة"></b></button>
-      <button data-tab="tabRef" data-icon="send">للمتخصص</button>
     </nav>
   </div>
   </main>
@@ -338,7 +314,6 @@
 <script src="js/devices3d.js"></script>
 <script src="js/model-view.js"></script>
 <script src="js/repairs.js"></script>
-<script src="js/referrals.js"></script>
 <script src="js/profile.js"></script>
 <script src="js/panic.js"></script>
 <script src="js/panic-ai.js"></script>
