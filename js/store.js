@@ -245,6 +245,7 @@ async function savePrices() {
 
 // صفحة JOE TECH: زرار بيفتح شات يوسف، والرسالة فيها اسم الفني ومحله
 async function openJoe() {
+  intro.host.open($('joeHero'));
   const { data, error } = await sb.from('store_settings').select('*').eq('id', 1).maybeSingle();
   if (error) return msg(error.message);
   const from = [me.tech_name && `أنا ${me.tech_name}`, me.shop_name && `من ${me.shop_name}`].filter(Boolean).join(' ');
