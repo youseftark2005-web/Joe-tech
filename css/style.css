@@ -178,6 +178,9 @@ input[readonly] { color:var(--muted) !important; }
 .price-add button { padding:0 18px; border:0; border-radius:12px; background:var(--soft); color:var(--brand); font-weight:800; }
 .sheet-top label { margin-top:12px; text-align:start; }
 #app .sheet-top input { text-align:center; font-size:19px; font-weight:800; }
+.sheet-top .field-bad { margin:6px 0 0; color:var(--bad); font-size:15px; font-weight:800; }
+.field-bad:empty { display:none; }
+#app .bad-field { border-color:var(--bad); background:#fff1f2; }
 .check-count { margin:6px 0 4px; color:var(--bad); font-size:14px; font-weight:700; }
 .check-count.done { color:var(--good); }
 #checkParts .none { display:none; }

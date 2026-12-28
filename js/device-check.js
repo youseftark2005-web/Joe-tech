@@ -32,6 +32,7 @@ function checkStamp() {
 function checkReset(x) {
   checkEditing = x ? String(x.id) : null;
   const v = x || {}, parts = v.parts || {};
+  shopFine();
   $('checkShop').value = v.shop_name || ''; // فاضية في كل كشف جديد
   $('checkTech').value = x ? v.tech_name || '' : me.tech_name || '';
   const model = $('checkModel');
@@ -70,10 +71,21 @@ function checkDevice() {
   checkProgress();
 }
 
+function shopMissing() {
+  $('checkShopMsg').textContent = 'اكتب اسم المكان';
+  $('checkShop').classList.add('bad-field');
+  $('checkShop').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  $('checkShop').focus({ preventScroll: true });
+}
+function shopFine() {
+  $('checkShopMsg').textContent = '';
+  $('checkShop').classList.remove('bad-field');
+}
+
 async function saveCheck() {
   msg();
   const shop = $('checkShop').value.trim();
-  if (!shop) { msg('اكتب اسم المحل بتاعك الأول'); return $('checkShop').focus(); }
+  if (!shop) return shopMissing();
   if (!$('checkModel').value) return msg('اختار الجهاز الأول');
   const missing = checkMissing();
   if (missing.length) {

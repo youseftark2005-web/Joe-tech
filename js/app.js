@@ -162,6 +162,13 @@ $('checkForm').addEventListener('submit', e => {
 $('checkCancel').addEventListener('click', () => checkReset());
 $('checkAll').addEventListener('click', () => { $('checkParts').querySelectorAll('.good input').forEach(i => { if (!i.closest('.insp').querySelector('.none input:checked')) i.checked = true; }); checkProgress(); });
 $('checkModel').addEventListener('change', checkDevice);
+$('checkShop').addEventListener('input', () => { if ($('checkShop').value.trim()) shopFine(); });
+// اسم المكان الأول: الكلمة الحمرا بدل رسالة المتصفح
+$('checkForm').addEventListener('invalid', e => {
+  if ($('checkShop').value.trim()) return;
+  e.preventDefault();
+  shopMissing();
+}, true);
 $('checkParts').addEventListener('change', checkProgress);
 $('checkList').addEventListener('click', e => {
   const del = e.target.closest('[data-check-del]'), edit = e.target.closest('[data-check-edit]');

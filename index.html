@@ -208,8 +208,8 @@
         <header class="sheet-top">
           <h2>كشف جهاز</h2>
           <label for="checkShop">اسم المحل بتاعك</label>
-          <input id="checkShop" autocomplete="organization" maxlength="80" placeholder="اكتب اسم المحل" required>
-          <small>إجباري، وهو اللي هيتطبع فوق في الكشف.</small>
+          <input id="checkShop" autocomplete="organization" maxlength="80" placeholder="اكتب اسم المحل" aria-describedby="checkShopMsg" required>
+          <p id="checkShopMsg" class="field-bad" role="alert"></p>
         </header>
         <label for="checkTech">اسم الفني</label>
         <input id="checkTech" readonly>
