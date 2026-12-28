@@ -36,7 +36,6 @@ async function loadProfile(headerOnly) {
   $('logo').classList.toggle('hidden', !logo);
   $('brandIcon').classList.toggle('hidden', !!logo);
   $('shopTitle').textContent = p.shop_name || 'JOE Tech';
-  $('checkShop').textContent = p.shop_name || 'JOE Tech';
   showLogoPreview($('pLogo').value);
 }
 

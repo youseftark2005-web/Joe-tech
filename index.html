@@ -206,8 +206,10 @@
     <section id="tabCheck" class="hidden">
       <form id="checkForm" class="card sheet-form">
         <header class="sheet-top">
-          <h2 id="checkShop">JOE Tech</h2>
-          <p>كشف جهاز</p>
+          <h2>كشف جهاز</h2>
+          <label for="checkShop">اسم المحل بتاعك</label>
+          <input id="checkShop" autocomplete="organization" maxlength="80" placeholder="اكتب اسم المحل" required>
+          <small>إجباري، وهو اللي هيتطبع فوق في الكشف.</small>
         </header>
         <label for="checkTech">اسم الفني</label>
         <input id="checkTech" readonly>
