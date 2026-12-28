@@ -1,10 +1,9 @@
-// [id الخانة, اسم العمود في الداتابيز, اسم الرابط اللي بيظهر فوق]
+// [id الخانة, اسم العمود في الداتابيز]
 const profileFields = [
   ['pTech', 'tech_name'],
   ['pPhone', 'phone'],
   ['pShop', 'shop_name'],
-  ['pLogo', 'logo_url'],
-  ['pTt', 'tiktok_url', 'تيك توك']
+  ['pLogo', 'logo_url']
 ];
 
 // مانحفظش قبل ما البيانات القديمة تتحمّل، علشان مانمسحهاش
@@ -39,11 +38,6 @@ async function loadProfile(headerOnly) {
   $('shopTitle').textContent = p.shop_name || 'JOE Tech';
   $('checkShop').textContent = p.shop_name || 'JOE Tech';
   showLogoPreview($('pLogo').value);
-
-  $('links').innerHTML = profileFields
-    .filter(([, column, label]) => label && safeUrl(p[column]))
-    .map(([, column, label]) => `<a href="${esc(safeUrl(p[column]))}" target="_blank" rel="noopener">${label}</a>`)
-    .join('');
 }
 
 function showLogoPreview(value) {
