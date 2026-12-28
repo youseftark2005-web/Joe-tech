@@ -72,6 +72,8 @@ window.androidBack = () => {
 };
 $('renewBtn').addEventListener('click', showLock);
 $('subPlans').addEventListener('click', e => {
+  const edit = e.target.closest('[data-edit-plan]');
+  if (edit) return editPlan(edit.dataset.editPlan);
   const b = e.target.closest('[data-plan]');
   if (!b) return;
   wantPlan = +b.dataset.plan;

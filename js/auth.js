@@ -166,6 +166,16 @@ async function showLock() {
   $('lockChat').classList.toggle('hidden', !link);
 }
 
+// صاحب التطبيق داس على باقة: يروح على خانة سعرها في بيانات المتجر
+async function editPlan(m) {
+  storeEditing = true;
+  show('tabStore');
+  await openStore();
+  $(`plan${m}`).scrollIntoView({ block: 'center' });
+  $(`plan${m}`).focus();
+  $(`plan${m}`).select();
+}
+
 let planPrices = {};
 // شكل الباقة: المدة، والسعر قبل وبعد، والتوفير
 function planFace(prices, m, name) {
@@ -181,9 +191,9 @@ async function openSubs() {
   const prices = (data && data.sub_plans) || {}, list = PLANS.filter(([m]) => prices[m] != null);
   $('subState').textContent = storeOwner ? 'أسعار الاشتراك' : mySub ? $('mySub').textContent : '';
   $('subPlans').innerHTML = list.map(([m, name]) => storeOwner
-    ? `<div class="plan" style="cursor:default">${planFace(prices, m, name)}</div>`
+    ? `<button type="button" class="plan" data-edit-plan="${m}">${planFace(prices, m, name)}<small class="plan-edit">غيّر السعر</small></button>`
     : `<button type="button" class="plan" data-plan="${m}">${planFace(prices, m, name)}</button>`).join('');
-  $('subHint').textContent = !list.length ? 'الأسعار لسه ماتحددتش.' : storeOwner ? 'تقدر تغيّر الأسعار من المتجر، من «بيانات المتجر».' : mySub && mySub.asked_at ? 'طلب التجديد بتاعك عند يوسف، مستني يأكد التحويل.' : 'اختار الباقة علشان تجدّد. المدة الجديدة بتتضاف على الأيام الباقية.';
+  $('subHint').textContent = !list.length ? 'الأسعار لسه ماتحددتش.' : storeOwner ? 'دي الأسعار اللي بتظهر للفنيين. دوس على أي باقة علشان تغيّر سعرها.' : mySub && mySub.asked_at ? 'طلب التجديد بتاعك عند يوسف، مستني يأكد التحويل.' : 'اختار الباقة علشان تجدّد. المدة الجديدة بتتضاف على الأيام الباقية.';
   await loadSubs();
 }
 
