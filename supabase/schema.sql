@@ -152,6 +152,7 @@ create table if not exists public.store_settings (
   whatsapp text
 );
 alter table public.store_settings add column if not exists whatsapp text;
+alter table public.store_settings add column if not exists facebook text check (facebook ~ '^https://([a-z]+\.)?(facebook\.com|fb\.com|m\.me)/');
 
 alter table public.store_prices enable row level security;
 alter table public.store_settings enable row level security;
