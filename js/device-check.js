@@ -29,7 +29,8 @@ function checkStamp() {
 function checkReset(x) {
   checkEditing = x ? String(x.id) : null;
   const v = x || {}, parts = v.parts || {};
-  if (x) $('checkTech').value = v.tech_name || '';
+  $('checkShop').value = v.shop_name || ''; // فاضية في كل كشف جديد
+  $('checkTech').value = x ? v.tech_name || '' : me.tech_name || '';
   const model = $('checkModel');
   model.value = v.model || '';
   $('checkSerial').value = v.serial || '';
@@ -44,12 +45,14 @@ function checkReset(x) {
 
 async function saveCheck() {
   msg();
+  const shop = $('checkShop').value.trim();
+  if (!shop) { msg('اكتب اسم المحل بتاعك الأول'); return $('checkShop').focus(); }
   if (!$('checkModel').value) return msg('اختار الجهاز الأول');
   const parts = {};
   $('checkParts').querySelectorAll('input:checked').forEach(i => { parts[i.dataset.n] = i.value; });
   const state = $('checkState').querySelector('input:checked');
   const row = {
-    shop_name: $('checkShop').textContent,
+    shop_name: shop,
     tech_name: $('checkTech').value.trim(),
     model: $('checkModel').value,
     serial: digits($('checkSerial').value).toUpperCase(),
@@ -58,7 +61,6 @@ async function saveCheck() {
     condition: state ? state.value : null,
     notes: $('checkNotes').value.trim()
   };
-  if (checkEditing) delete row.shop_name;
   const { error } = checkEditing ? await sb.from('device_checks').update(row).eq('id', checkEditing) : await sb.from('device_checks').insert(row);
   if (error) return msg(error.message);
   checkReset();
@@ -79,11 +81,12 @@ function checkCard(x) {
     ['صحة البطارية', x.battery_health && `${esc(x.battery_health)}%`]
   ].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   return `<article class="card">
-    <header class="sheet-top"><h2>${esc(x.shop_name) || 'JOE Tech'}</h2>${x.tech_name ? `<p>الفني: ${esc(x.tech_name)}</p>` : ''}</header>
+    <header class="sheet-top"><h2>${esc(x.shop_name)}</h2>${x.tech_name ? `<p>الفني: ${esc(x.tech_name)}</p>` : ''}</header>
     <dl class="facts">${facts}</dl>
     <div class="tags">${tags}</div>
     ${x.notes ? `<p>${esc(x.notes)}</p>` : ''}
     <footer class="sheet-end"><span>${checkDay(when)}</span><span>${checkHour(when)}</span></footer>
+    <p class="sheet-brand" dir="ltr">${appLogo('#0a50dc', '#fff', '#a9d5ff')}JOE Tech</p>
     <button type="button" class="btn" data-check-print="${esc(x.id)}">اطبع الكشف</button>
     <div class="actions"><button type="button" class="btn soft" data-check-edit="${esc(x.id)}">تعديل</button><button type="button" class="btn danger" data-check-del="${esc(x.id)}">مسح</button></div>
   </article>`;
@@ -130,7 +133,7 @@ async function checkSheet(x) {
   };
   const line = (y, width = 2, color = ink) => { c.fillStyle = color; c.fillRect(edge, y, W - 2 * edge, width); };
 
-  put(x.shop_name || 'JOE Tech', W / 2, 190, 78, 800, 'center', W - 2 * edge);
+  put(x.shop_name || '', W / 2, 190, 78, 800, 'center', W - 2 * edge);
   if (x.tech_name) put(`الفني: ${x.tech_name}`, W / 2, 262, 38, 600, 'center', W - 2 * edge);
   put('كشف جهاز', W / 2, x.tech_name ? 326 : 262, 38, 400, 'center');
   line(366, 5);
@@ -170,14 +173,28 @@ async function checkSheet(x) {
       }
       lines.push(text); text = '';
     }
-    const room = Math.max(1, Math.floor((H - 230 - y - 20) / 54));
+    const room = Math.max(1, Math.floor((H - 330 - y - 20) / 54));
     lines.slice(0, room).forEach((l, i) => put(i === room - 1 && lines.length > room ? `${l}…` : l, right, y + 60 + i * 54, 34, 400, 'right', W - 2 * edge));
   }
 
   const when = new Date(x.created_at);
-  line(H - 200, 5);
-  put(checkDay(when), right, H - 126, 38, 600);
-  put(checkHour(when), edge, H - 126, 38, 600, 'left');
+  line(H - 300, 5);
+  put(checkDay(when), right, H - 230, 38, 600);
+  put(checkHour(when), edge, H - 230, 38, 600, 'left');
+  // تحت خالص: لوجو JOE Tech واسمه
+  c.font = font(46, 800);
+  const name = c.measureText('JOE Tech').width, tall = 108, wide = tall * 220 / 388, from = (W - wide - 24 - name) / 2, k = tall / 388;
+  c.save();
+  c.translate(from - 146 * k, H - 172 - 62 * k);
+  c.scale(k, k);
+  const round = (px, py, w, h, rad, color) => { c.fillStyle = color; c.beginPath(); if (c.roundRect) c.roundRect(px, py, w, h, rad); else c.rect(px, py, w, h); c.fill(); };
+  round(146, 62, 220, 388, 56, '#0a50dc');
+  round(218, 90, 76, 20, 10, '#fff');
+  c.strokeStyle = '#fff'; c.lineWidth = 46; c.lineCap = 'round';
+  c.stroke(new Path2D('M302 178V320a50 50 0 01-100 0'));
+  c.fillStyle = '#a9d5ff'; c.beginPath(); c.arc(202, 178, 23, 0, 7); c.fill();
+  c.restore();
+  put('JOE Tech', from + wide + 24, H - 102, 46, 800, 'left');
   return canvas;
 }
 

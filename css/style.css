@@ -176,6 +176,10 @@ input[readonly] { color:var(--muted) !important; }
 .price-add { display:flex; gap:8px; margin-top:12px; }
 .price-add input { flex:1; min-width:0; }
 .price-add button { padding:0 18px; border:0; border-radius:12px; background:var(--soft); color:var(--brand); font-weight:800; }
+.sheet-top label { margin-top:12px; text-align:start; }
+#app .sheet-top input { text-align:center; font-size:19px; font-weight:800; }
+.sheet-brand { display:flex; align-items:center; justify-content:center; gap:8px; margin:14px 0 0; font-weight:800; }
+.sheet-brand .app-logo { height:30px; }
 .check-said { margin:0 6px 12px; color:var(--on); font-weight:600; }
 .check-said:empty { display:none; }
 #printSheet { display:none; }
