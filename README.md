@@ -8,3 +8,8 @@
 - `supabase/functions/panic-ai` مساعد الـ Panic (محتاج `ANTHROPIC_API_KEY`). من غيره الصورة بتتقرا على الجهاز وتتحلل من الجدول.
 
 المفاتيح السرية مكانها Supabase > Edge Functions > Secrets.
+
+## التنزيل على الموبايل
+
+التطبيق بيتنزّل من الرابط بتاعه على أيفون (Safari ← مشاركة ← إضافة إلى الشاشة الرئيسية) وأندرويد (زرار «نزّل التطبيق»).
+ملفاته: `manifest.webmanifest` و`sw.js` و`js/install.js` و`icons/`.

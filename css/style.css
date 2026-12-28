@@ -318,3 +318,10 @@ button:focus-visible, a:focus-visible, .spin:focus-visible, .phone3d:focus-visib
 #bench { position:fixed; inset:0; overflow:hidden; pointer-events:none; }
 .part { position:absolute; left:50%; top:50%; }
 .part svg { display:block; overflow:visible; fill:color-mix(in srgb, var(--art), transparent 87%); stroke:var(--art); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; opacity:.5; }
+
+/* لما يبقى تطبيق على الموبايل: نبعد عن النوتش والشريط اللي تحت */
+body { padding-top:env(safe-area-inset-top); }
+.tabs { bottom:calc(12px + env(safe-area-inset-bottom)); }
+main { padding-bottom:calc(120px + env(safe-area-inset-bottom)); }
+.install h2 { margin:0; }
+.install p { margin:8px 0 0; }
