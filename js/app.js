@@ -56,7 +56,21 @@ $('authForm').addEventListener('submit', e => {
 $('signUpBtn').addEventListener('click', () => setAuthMode(!newAccount));
 $('signOutBtn').addEventListener('click', signOut);
 $('lockOut').addEventListener('click', signOut);
-$('lockCheck').addEventListener('click', e => busy(e.target, recheckSub));
+$('lockBack').addEventListener('click', closeLock);
+$('renewBtn').addEventListener('click', showLock);
+$('subNote').addEventListener('click', showLock);
+$('payCopy').addEventListener('click', copyPay);
+$('payOpen').addEventListener('click', () => { if (!$('payOpen').href) copyPay(); });
+$('payOpen').addEventListener('keydown', e => { if (e.key === 'Enter' && !$('payOpen').href) copyPay(); });
+$('payForm').addEventListener('submit', e => { e.preventDefault(); busy($('paySend'), sendPay); });
+$('payPlans').addEventListener('change', payText);
+$('subsList').addEventListener('change', e => {
+  const pick = e.target.closest('[data-sub-months]');
+  if (!pick) return;
+  const box = pick.closest('[data-sub]');
+  subPick[box.dataset.sub] = +pick.value;
+  box.querySelector('[data-sub-do=renew]').textContent = `جدّد ${planName(+pick.value)}`;
+});
 $('subsList').addEventListener('click', e => {
   const b = e.target.closest('[data-sub-do]');
   if (b) busy(b, () => changeSub(b.closest('[data-sub]').dataset.sub, b.dataset.subDo));

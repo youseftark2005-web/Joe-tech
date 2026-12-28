@@ -347,4 +347,24 @@ begin
 end $$;
 
 
+-- طلب التجديد: الفني بيختار الباقة ويحوّل إنستا باي ويبعت، وصاحب التطبيق بيأكد
+alter table public.store_settings add column if not exists instapay text;
+alter table public.store_settings add column if not exists instapay_link text check (instapay_link like 'https://ipn.eg/%');
+alter table public.store_settings add column if not exists sub_plans jsonb;
+alter table public.subscriptions add column if not exists asked_at timestamptz;
+alter table public.subscriptions add column if not exists asked_note text check (length(asked_note) <= 100);
+alter table public.subscriptions add column if not exists asked_months int check (asked_months in (1, 3, 9, 12));
+alter table public.subscriptions add column if not exists refused boolean not null default false;
+grant update (asked_at, asked_note, asked_months, refused) on public.subscriptions to authenticated;
+
+create or replace function public.ask_renewal_plan(note text, months int) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if coalesce(trim(note), '') = '' then raise exception 'اكتب الاسم أو الرقم اللي حوّلت منه'; end if;
+  if months is null or months not in (1, 3, 9, 12) then raise exception 'اختار مدة الاشتراك'; end if;
+  update public.subscriptions set asked_at = now(), asked_note = left(trim(note), 100), asked_months = months, refused = false where user_id = auth.uid();
+end $$;
+revoke all on function public.ask_renewal_plan(text, int) from public, anon;
+grant execute on function public.ask_renewal_plan(text, int) to authenticated;
+
 notify pgrst, 'reload schema';

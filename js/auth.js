@@ -74,6 +74,15 @@ async function start() {
 // ---------- الاشتراك ----------
 // أسبوع تجربة من يوم التسجيل، وبعده صاحب التطبيق بيجدّد. السيرفر بيمنع الإضافة كمان، مش الشاشة بس
 let mySub = null;
+const PLANS = [[1, 'شهر'], [3, '3 شهور'], [9, '9 شهور'], [12, 'سنة']];
+const planName = m => (PLANS.find(([n]) => n === m) || PLANS[0])[1];
+// شهور حقيقية بالتقويم، و31 يناير + شهر = آخر فبراير
+function addMonths(from, months) {
+  const d = new Date(from), day = d.getDate();
+  d.setMonth(d.getMonth() + months);
+  if (d.getDate() !== day) d.setDate(0);
+  return d;
+}
 const DAY = 864e5;
 const daysLeft = sub => Math.ceil((new Date(sub.ends_at) - Date.now()) / DAY);
 const daysText = n => n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : n <= 10 ? `${n} أيام` : `${n} يوم`;
@@ -84,6 +93,7 @@ async function checkSub() {
   $('subsBox').classList.toggle('hidden', !owner);
   $('subNote').classList.add('hidden');
   $('mySub').textContent = '';
+  $('renewBtn').classList.toggle('hidden', Boolean(owner));
   mySub = null;
   if (owner) return true;
   const { data, error } = await sb.from('subscriptions').select('*').eq('user_id', user.id).maybeSingle();
@@ -95,48 +105,124 @@ async function checkSub() {
     $('profBtn').classList.remove('hidden');
     const text = `${data.trial ? 'التجربة المجانية' : 'اشتراكك'}: باقي ${daysText(left)}`;
     $('mySub').textContent = text;
-    $('subNote').textContent = `${text}. دوس هنا علشان تجدّد`;
+    $('subNote').textContent = data.asked_at ? `${text}. طلب التجديد عند يوسف` : `${text}. دوس هنا علشان تجدّد`;
     $('subNote').classList.toggle('hidden', left > 2);
     return true;
   }
-  await showLock(!data || data.trial);
+  await showLock();
   return false;
 }
 
-async function showLock(trial) {
+// شاشة التجديد: بتظهر لوحدها لما المدة تخلص، أو من زرار «جدّد الاشتراك» قبل كده
+let renewTimer = null;
+const instaLink = text => (String(text || '').match(/https:\/\/ipn\.eg\/[\w./-]+/i) || [''])[0];
+async function showLock() {
+  const active = Boolean(mySub) && daysLeft(mySub) > 0;
   $('app').classList.add('hidden');
   $('profBtn').classList.add('hidden');
-  $('lockTitle').textContent = trial ? 'أسبوع التجربة خلص' : 'اشتراكك خلص';
+  $('lockTitle').textContent = active ? 'تجديد الاشتراك' : !mySub || mySub.trial ? 'أسبوع التجربة خلص' : 'اشتراكك خلص';
+  $('lockText').textContent = active ? `لسه باقيلك ${daysText(daysLeft(mySub))}، والمدة الجديدة بتتضاف عليهم.` : 'بياناتك وأجهزتك محفوظة، وهترجعلك أول ما الاشتراك يتجدد.';
+  $('lockBack').classList.toggle('hidden', !active);
+  $('lockOut').classList.toggle('hidden', active);
   $('lockBox').classList.remove('hidden');
+  payState();
+  clearInterval(renewTimer);
+  renewTimer = setInterval(() => { if (!document.hidden && mySub && mySub.asked_at) recheckSub(); }, 15000);
   const [{ data: info }, { data: mine }] = await Promise.all([
     sb.from('store_settings').select('*').eq('id', 1).maybeSingle(),
     sb.from('profiles').select('*').eq('user_id', user.id).maybeSingle()]);
   const link = waLink(info && info.whatsapp, `السلام عليكم يا يوسف، أنا ${(mine && mine.tech_name) || 'فني'}${mine && mine.shop_name ? ` من ${mine.shop_name}` : ''}${mine && mine.phone ? `، رقمي ${mine.phone}` : ''}. عايز أجدّد اشتراك JOE Tech`);
-  $('lockPrice').textContent = info && info.sub_price != null ? `الاشتراك: ${priceText(info.sub_price)} جنيه في الشهر` : '';
+  renderPlans((info && info.sub_plans) || {});
+  $('payAddress').textContent = (info && info.instapay) || '';
+  $('payTo').classList.toggle('hidden', !(info && info.instapay));
+  const pay = instaLink(info && info.instapay_link);
+  if (pay) $('payOpen').href = pay; else $('payOpen').removeAttribute('href');
+  $('payOpen').setAttribute('role', pay ? 'link' : 'button');
+  $('payOpen').tabIndex = 0;
+  $('payHint').textContent = pay ? 'دوس هنا يفتح إنستا باي، واكتب المبلغ وحوّل' : 'دوس هنا يتنسخ، وبعدها افتح إنستا باي والصقه';
   if (link) $('lockChat').href = link;
   $('lockChat').classList.toggle('hidden', !link);
 }
 
+let planPrices = {};
+function renderPlans(prices) {
+  planPrices = prices;
+  const picked = pickedPlan(), list = PLANS.filter(([m]) => prices[m] != null);
+  const chosen = list.some(([m]) => m === picked) ? picked : list.length ? list[0][0] : 1;
+  $('payPlans').innerHTML = '<legend>1. اختار مدة الاشتراك</legend>' + (list.length ? list : PLANS).map(([m, name]) => {
+    const save = prices[1] != null && prices[m] != null ? prices[1] * m - prices[m] : 0;
+    return `<label class="plan"><input type="radio" name="plan" value="${m}" ${m === chosen ? 'checked' : ''}><span>${name}${prices[m] != null ? `<b>${priceText(prices[m])} جنيه</b>` : ''}${save > 0 ? `<small>توفّر ${priceText(save)}</small>` : ''}</span></label>`;
+  }).join('');
+  payText();
+}
+const pickedPlan = () => +(($('payPlans').querySelector('input:checked') || {}).value || 0);
+function payText() {
+  const price = planPrices[pickedPlan()];
+  $('payStep').textContent = price != null ? `2. حوّل ${priceText(price)} جنيه على إنستا باي` : '2. حوّل على إنستا باي';
+}
+
+function payState() {
+  const waiting = Boolean(mySub && mySub.asked_at);
+  $('payWait').classList.toggle('hidden', !waiting);
+  $('payForm').classList.toggle('hidden', waiting);
+  $('payRefused').classList.toggle('hidden', !(mySub && mySub.refused));
+}
+
+function closeLock() {
+  clearInterval(renewTimer);
+  $('lockBox').classList.add('hidden');
+  return start();
+}
+
+async function sendPay() {
+  msg();
+  const months = pickedPlan(), price = planPrices[months];
+  const { error } = await sb.rpc('ask_renewal_plan', { months, note: `${price != null ? `${priceText(price)} جنيه ` : ''}من ${$('payNote').value.trim()}` });
+  if (error) return msg(error.message);
+  $('payNote').value = '';
+  mySub = { ...mySub, asked_at: new Date().toISOString(), refused: false };
+  payState();
+}
+
+// بيسأل كل 15 ثانية: يوسف جدّد ولا لسه؟
 async function recheckSub() {
-  if (await checkSub()) return start();
-  msg('الاشتراك لسه ماتجدّدش. كلّم يوسف وبعدين جرّب تاني');
+  const { data } = await sb.from('subscriptions').select('*').eq('user_id', user.id).maybeSingle();
+  if (!data || $('lockBox').classList.contains('hidden')) return;
+  const renewed = new Date(data.ends_at) > new Date(mySub.ends_at) && daysLeft(data) > 0;
+  mySub = data;
+  if (renewed) return closeLock();
+  payState();
+}
+
+async function copyPay() {
+  try {
+    await navigator.clipboard.writeText($('payAddress').textContent);
+    $('payCopy').textContent = 'اتنسخ';
+  } catch (e) {
+    getSelection().selectAllChildren($('payAddress'));
+    $('payCopy').textContent = 'اتحدد، انسخه';
+  }
+  setTimeout(() => { $('payCopy').textContent = 'انسخ العنوان'; }, 2500);
 }
 
 // قايمة صاحب التطبيق: كل فني وباقيله قد إيه
-let allSubs = [], subBefore = {};
+let allSubs = [], subBefore = {}, subPick = {};
 async function loadSubs() {
   if (!storeOwner) return;
   const [subs, people] = await Promise.all([sb.from('subscriptions').select('*').range(0, 999), sb.from('profiles').select('*').range(0, 999)]);
   if (subs.error || people.error) return msg((subs.error || people.error).message);
-  allSubs = subs.data.filter(x => x.user_id !== user.id).sort((a, b) => new Date(a.ends_at) - new Date(b.ends_at));
+  allSubs = subs.data.filter(x => x.user_id !== user.id).sort((a, b) => (b.asked_at ? 1 : 0) - (a.asked_at ? 1 : 0) || new Date(a.ends_at) - new Date(b.ends_at));
+  $('askBadge').textContent = allSubs.filter(x => x.asked_at).length || '';
   $('subsList').innerHTML = allSubs.map(x => {
     const p = people.data.find(y => y.user_id === x.user_id) || {}, left = daysLeft(x), on = left > 0;
     return `<div class="card" data-sub="${esc(x.user_id)}">
       <div class="order-top"><h3>${esc(p.tech_name) || 'من غير اسم'}</h3><span class="state ${!on ? 'late' : x.trial ? '' : 'done'}">${!on ? 'خلص' : x.trial ? 'تجربة' : 'مشترك'}</span></div>
       <small>${esc(p.shop_name)}${p.phone ? `، <bdi dir="ltr">${esc(p.phone)}</bdi>` : ''}</small>
       <p>${on ? `باقي ${daysText(left)}، لحد ${shortDay(x.ends_at)}` : `خلص يوم ${shortDay(x.ends_at)}`}</p>
-      <div class="sub-row"><button type="button" class="btn" data-sub-do="month">جدّد شهر</button>
-        ${subBefore[x.user_id] ? '<button type="button" class="btn soft" data-sub-do="undo">تراجع</button>' : on ? '<button type="button" class="btn soft" data-sub-do="stop">وقّف</button>' : ''}</div>
+      ${x.asked_at ? `<p class="order-reply"><strong>اختار ${planName(x.asked_months)}، وبيقول إنه حوّل</strong> ${esc(x.asked_note)}<br><small>${orderWhen(x.asked_at)}</small></p>` : ''}
+      <select class="sub-pick" data-sub-months aria-label="مدة التجديد">${PLANS.map(([m, name]) => `<option value="${m}" ${m === (subPick[x.user_id] || x.asked_months || 1) ? 'selected' : ''}>${name}</option>`).join('')}</select>
+      <div class="sub-row"><button type="button" class="btn" data-sub-do="renew">جدّد ${planName(subPick[x.user_id] || x.asked_months || 1)}</button>
+        ${x.asked_at ? '<button type="button" class="btn soft" data-sub-do="refuse">ماوصلش</button>' : subBefore[x.user_id] ? '<button type="button" class="btn soft" data-sub-do="undo">تراجع</button>' : on ? '<button type="button" class="btn soft" data-sub-do="stop">وقّف</button>' : ''}</div>
     </div>`;
   }).join('') || '<div class="card empty"><p>مفيش فنيين سجّلوا لسه</p></div>';
 }
@@ -144,15 +230,18 @@ async function loadSubs() {
 async function changeSub(id, what) {
   const x = allSubs.find(y => y.user_id === id);
   if (!x) return;
-  const now = Date.now(), before = { ends_at: x.ends_at, trial: x.trial };
-  // الشهر بيتضاف على الباقي، علشان اللي يجدّد بدري مايخسرش أيامه
+  const now = Date.now(), before = { ends_at: x.ends_at, trial: x.trial, asked_at: x.asked_at, asked_note: x.asked_note, asked_months: x.asked_months, refused: x.refused };
+  const clear = { asked_at: null, asked_note: null, asked_months: null, refused: false };
+  // المدة بتتضاف على الباقي، علشان اللي يجدّد بدري مايخسرش أيامه
   const change = what === 'undo' ? subBefore[id]
     : what === 'stop' ? { ends_at: new Date(now - 1000).toISOString() }
-    : { ends_at: new Date(Math.max(now, +new Date(x.ends_at)) + 30 * DAY).toISOString(), trial: false };
+    : what === 'refuse' ? { ...clear, refused: true }
+    : { ...clear, ends_at: addMonths(Math.max(now, +new Date(x.ends_at)), subPick[id] || x.asked_months || 1).toISOString(), trial: false };
   const { error } = await sb.from('subscriptions').update(change).eq('user_id', id);
   if (error) return msg(error.message);
   msg();
   if (what === 'undo') delete subBefore[id]; else subBefore[id] = before;
+  delete subPick[id];
   await loadSubs();
 }
 
