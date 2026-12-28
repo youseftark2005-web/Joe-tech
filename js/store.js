@@ -40,6 +40,7 @@ async function openStore() {
   $('storeWa').value = storeInfo.whatsapp || '';
   PLANS.forEach(([m]) => { $(`plan${m}`).value = (storeInfo.sub_plans || {})[m] ?? ''; });
   $('storeInsta').value = storeInfo.instapay || '';
+  $('storeFb').value = storeInfo.facebook || '';
   $('storeInstaLink').value = storeInfo.instapay_link || '';
   await loadPrices();
   await loadOrders();
@@ -244,6 +245,7 @@ async function savePrices() {
 }
 
 // صفحة JOE TECH: زرار بيفتح شات يوسف، والرسالة فيها اسم الفني ومحله
+const fbLink = text => (String(text || '').match(/https:\/\/(?:[a-z]+\.)?(?:facebook\.com|fb\.com|m\.me)\/[^\s?#]+(?:\?id=\d+)?/i) || [''])[0];
 async function openJoe() {
   intro.host.open($('joeHero'));
   const { data, error } = await sb.from('store_settings').select('*').eq('id', 1).maybeSingle();
@@ -252,11 +254,15 @@ async function openJoe() {
   const link = waLink(data && data.whatsapp, `السلام عليكم يا يوسف${from ? `، ${from}` : ''}. محتاج صيانة: `);
   if (link) $('joeChat').href = link;
   $('joeChat').classList.toggle('hidden', !link);
-  $('joeWait').classList.toggle('hidden', Boolean(link));
+  const face = fbLink(data && data.facebook);
+  if (face) $('joeFace').href = face;
+  $('joeFace').classList.toggle('hidden', !face);
+  $('joeWait').classList.toggle('hidden', Boolean(link || face));
 }
 
 async function saveStore() {
-  const row = { id: 1, delivery: $('storeDelivery').value.trim(), whatsapp: digits($('storeWa').value).trim() || null, sub_plans: Object.fromEntries(PLANS.filter(([m]) => $(`plan${m}`).value !== '').map(([m]) => [m, +$(`plan${m}`).value])), instapay: $('storeInsta').value.trim() || null, instapay_link: null };
+  const row = { id: 1, delivery: $('storeDelivery').value.trim(), whatsapp: digits($('storeWa').value).trim() || null, sub_plans: Object.fromEntries(PLANS.filter(([m]) => $(`plan${m}`).value !== '').map(([m]) => [m, +$(`plan${m}`).value])), instapay: $('storeInsta').value.trim() || null, instapay_link: null, facebook: fbLink($('storeFb').value) || null };
+  if ($('storeFb').value.trim() && !row.facebook) return storeSay('storeMsg', 'لينك الفيسبوك مش مظبوط', 'bad');
   const link = $('storeInstaLink').value.trim();
   if (link) {
     // إنستا باي بينسخ كلام مع اللينك أحياناً، فبناخد اللينك بس، ونتأكد إنه بتاع نفس العنوان

@@ -120,11 +120,15 @@ input[readonly] { color:var(--muted) !important; }
 #joeHero { position:relative; height:188px; margin:-34px 0 0; pointer-events:none; clip-path:inset(-60px -40px 0 -40px); }
 #joeHero .in-phone { left:auto; }
 .joe-lead { margin:0; font-size:20px; line-height:1.8; font-weight:800; }
-.joe-list { margin:18px 0 0; padding:0; list-style:none; }
-.joe-list li { display:flex; align-items:center; gap:14px; padding:14px 0; border-top:1px solid var(--line); font-size:16px; }
+.joe-list { margin:14px 0 0; padding:0; list-style:none; }
+.joe-list li { display:flex; align-items:center; gap:14px; padding:9px 0; border-top:1px solid var(--line); font-size:16px; }
 .joe-list .ic { display:block; width:32px; height:32px; color:var(--brand); }
 .joe-chat { min-height:56px; background:#0b7a43; font-size:17px; text-decoration:none; }
-.joe-chat .ic { display:block; width:22px; height:22px; }
+.joe-talk { margin:6px 0 8px; font-weight:800; }
+.joe-links { display:flex; gap:10px; }
+.joe-links .btn { flex:1; margin:0; }
+.joe-fb { min-height:56px; background:#1560d4; font-size:17px; text-decoration:none; }
+.joe-chat .ic, .joe-fb .ic { display:block; width:22px; height:22px; }
 .lock { margin-top:24px; }
 .lock h2 { margin:0; font-size:22px; line-height:1.6; }
 .plans { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0 18px; padding:0; border:0; }

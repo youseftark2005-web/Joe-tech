@@ -289,6 +289,8 @@
             <p class="plan-title">أسعار الاشتراك (جنيه)</p>
             <div class="two"><label>شهر<input id="plan1" type="number" inputmode="decimal" min="0" step="any"></label><label>3 شهور<input id="plan3" type="number" inputmode="decimal" min="0" step="any"></label></div>
             <div class="two"><label>9 شهور<input id="plan9" type="number" inputmode="decimal" min="0" step="any"></label><label>سنة<input id="plan12" type="number" inputmode="decimal" min="0" step="any"></label></div>
+            <label for="storeFb">لينك الفيسبوك بتاعك (بيظهر في JOE TECH)</label>
+            <input id="storeFb" dir="ltr" inputmode="url" placeholder="https://www.facebook.com/..." autocomplete="off" autocapitalize="off" maxlength="300">
             <label for="storeInsta">عنوان إنستا باي (بيظهر للفني وقت التجديد)</label>
             <input id="storeInsta" dir="ltr" placeholder="name@instapay" autocomplete="off" autocapitalize="off" maxlength="80">
             <label for="storeInstaLink">لينك التحويل من إنستا باي (بيفتح التطبيق على عنوانك)</label>
@@ -310,7 +312,11 @@
           <li><span data-icon="glass"></span><b>تغيير الباغات</b></li>
           <li><span data-icon="tag"></span><b>سعر خاص للفنيين</b></li>
         </ul>
-        <a id="joeChat" class="btn joe-chat hidden" target="_blank" rel="noopener"><span data-icon="send"></span>كلّم يوسف على واتساب</a>
+        <p class="joe-talk">كلّم يوسف على:</p>
+        <div class="joe-links">
+          <a id="joeChat" class="btn joe-chat hidden" target="_blank" rel="noopener" aria-label="كلّم يوسف على واتساب"><span data-icon="send"></span>واتساب</a>
+          <a id="joeFace" class="btn joe-fb hidden" target="_blank" rel="noopener" aria-label="كلّم يوسف على فيسبوك"><span data-icon="user"></span>فيسبوك</a>
+        </div>
         <p id="joeWait" class="muted hidden">رقم الواتساب لسه مااتضافش.</p>
       </div>
     </section>
