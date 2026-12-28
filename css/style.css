@@ -115,6 +115,7 @@ body:has(#app.hidden) #profBtn { display:none; }
 .order-reply { margin:10px 0 0; padding:10px 14px; border-radius:14px; background:#ecfdf5; color:#065f46; }
 .hint { margin:8px 0 0; color:var(--muted); font-size:13px; }
 .account { margin:0 0 14px; }
+#renewBtn { margin:0 0 18px; }
 input[readonly] { color:var(--muted) !important; }
 .joe-lead { margin:0; font-size:20px; line-height:1.8; font-weight:800; }
 .joe-list { margin:18px 0 0; padding:0; list-style:none; }

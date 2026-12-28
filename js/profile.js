@@ -4,14 +4,7 @@ const profileFields = [
   ['pPhone', 'phone'],
   ['pShop', 'shop_name'],
   ['pLogo', 'logo_url'],
-  ['pWa', 'whatsapp_url', 'واتساب'],
-  ['pFb', 'facebook_url', 'فيسبوك'],
-  ['pIg', 'instagram_url', 'إنستجرام'],
-  ['pTt', 'tiktok_url', 'تيك توك'],
-  ['pYt', 'youtube_url', 'يوتيوب'],
-  ['pSn', 'snapchat_url', 'سناب'],
-  ['pTw', 'twitter_url', 'تويتر'],
-  ['pLi', 'linkedin_url', 'لينكدإن']
+  ['pTt', 'tiktok_url', 'تيك توك']
 ];
 
 // مانحفظش قبل ما البيانات القديمة تتحمّل، علشان مانمسحهاش
