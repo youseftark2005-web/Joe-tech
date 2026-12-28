@@ -102,6 +102,7 @@ create table if not exists public.device_checks (
   condition      text,
   notes          text
 );
+alter table public.device_checks add column if not exists battery_cycles integer check (battery_cycles between 0 and 9999);
 create index if not exists checks_user_date on public.device_checks (user_id, created_at desc);
 
 alter table public.device_checks enable row level security;
