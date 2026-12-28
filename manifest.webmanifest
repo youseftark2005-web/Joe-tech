@@ -1,0 +1,19 @@
+{
+  "name": "JOE Tech",
+  "short_name": "JOE Tech",
+  "description": "إدارة محل الصيانة: الأجهزة، كشف Panic، كشف جهاز، ومتجر قطع الغيار",
+  "lang": "ar",
+  "dir": "rtl",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a50dc",
+  "theme_color": "#0a50dc",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
