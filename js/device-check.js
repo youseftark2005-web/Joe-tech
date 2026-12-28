@@ -1,0 +1,208 @@
+// ---------- كشف الجهاز ----------
+// كل مكوّن: [الاسم, الأيقونة, الاختيارات]. الاختيار الأول سليم، والأخير مشكلة
+const usual = ['سليم', 'عطلان'], swapped = ['سليم', 'متغيّر', 'عطلان'];
+const checkItems = [
+  ['الشاشة', 'screen', swapped], ['البطارية', 'battery', swapped], ['الضهر', 'back', swapped], ['الخرابيش', 'glass', ['مفيش', 'بسيطة', 'كتير']],
+  ['الكاميرا الخلفية', 'camera', swapped], ['الكاميرا الأمامية', 'selfie', usual], ['الفلاش', 'flash', usual], ['Face ID / البصمة', 'face', usual], ['حساس المكالمة', 'sensor', usual],
+  ['السماعة', 'speaker', usual], ['السبيكر', 'speaker', usual], ['المايك', 'mic', usual], ['الهزاز', 'phone', usual], ['الزراير', 'buttons', usual], ['الشحن', 'plug', usual],
+  ['الشبكة', 'signal', usual], ['لوكد الشبكة', 'signal', ['مفتوح', 'لوكد']], ['الواي فاي', 'wifi', usual], ['البلوتوث', 'bluetooth', usual], ['iCloud', 'user', ['مفتوح', 'مقفول']], ['آثار مياه', 'water', ['مفيش', 'فيه']]
+];
+const checkStates = ['ممتاز', 'جيد جدًا', 'جيد', 'ضعيف'];
+let allChecks = [], checkEditing = null, checkClock = null;
+
+$('checkParts').innerHTML = checkItems.map(([name, shape, options], i) => `<div class="insp"><span>${icon(shape)}${name}</span>
+  <div class="seg">${options.map((o, n) => `<label class="${n === 0 ? 'good' : n === options.length - 1 ? 'bad' : 'mid'}"><input type="radio" name="check${i}" data-n="${name}" value="${o}"><span>${o}</span></label>`).join('')}</div></div>`).join('');
+$('checkState').innerHTML = checkStates.map(o => `<label><input type="radio" name="checkState" value="${o}"><span>${o}</span></label>`).join('');
+$('checkModel').innerHTML = '<option value="">اختار الجهاز</option>' + Object.entries(families).map(([family, f]) =>
+  `<optgroup label="${family}">${f.models.map(m => `<option value="${family === 'ساعة أبل' ? 'Apple Watch ' : ''}${m}">${m}</option>`).join('')}</optgroup>`).join('');
+
+const checkDay = d => d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const checkHour = d => d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
+// التاريخ والوقت تحت الكشف بيمشوا لوحدهم، وبيثبتوا على وقت الحفظ لو بتعدّل كشف قديم
+function checkStamp() {
+  const old = checkEditing && allChecks.find(x => String(x.id) === checkEditing);
+  const d = old ? new Date(old.created_at) : new Date();
+  $('checkDate').textContent = checkDay(d);
+  $('checkTime').textContent = checkHour(d);
+}
+
+function checkReset(x) {
+  checkEditing = x ? String(x.id) : null;
+  const v = x || {}, parts = v.parts || {};
+  if (x) $('checkTech').value = v.tech_name || '';
+  const model = $('checkModel');
+  model.value = v.model || '';
+  $('checkSerial').value = v.serial || '';
+  $('checkBattery').value = v.battery_health || '';
+  $('checkNotes').value = v.notes || '';
+  $('checkParts').querySelectorAll('input').forEach(i => { i.checked = parts[i.dataset.n] === i.value; });
+  $('checkState').querySelectorAll('input').forEach(i => { i.checked = i.value === v.condition; });
+  $('checkSave').textContent = x ? 'حفظ التعديل' : 'احفظ الكشف';
+  $('checkCancel').classList.toggle('hidden', !x);
+  checkStamp();
+}
+
+async function saveCheck() {
+  msg();
+  if (!$('checkModel').value) return msg('اختار الجهاز الأول');
+  const parts = {};
+  $('checkParts').querySelectorAll('input:checked').forEach(i => { parts[i.dataset.n] = i.value; });
+  const state = $('checkState').querySelector('input:checked');
+  const row = {
+    shop_name: $('checkShop').textContent,
+    tech_name: $('checkTech').value.trim(),
+    model: $('checkModel').value,
+    serial: digits($('checkSerial').value).toUpperCase(),
+    battery_health: +$('checkBattery').value || null,
+    parts,
+    condition: state ? state.value : null,
+    notes: $('checkNotes').value.trim()
+  };
+  if (checkEditing) delete row.shop_name;
+  const { error } = checkEditing ? await sb.from('device_checks').update(row).eq('id', checkEditing) : await sb.from('device_checks').insert(row);
+  if (error) return msg(error.message);
+  checkReset();
+  await loadChecks();
+  $('checkList').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function checkCard(x) {
+  const when = new Date(x.created_at);
+  const tags = checkItems.filter(([name]) => (x.parts || {})[name]).map(([name, , options]) => {
+    const value = x.parts[name], n = options.indexOf(value);
+    return `<span class="tag ${n === 0 ? 'good' : n > 0 && n < options.length - 1 ? 'mid' : 'bad'}">${esc(name)}: ${esc(value)}</span>`;
+  }).join('');
+  const facts = [
+    ['الجهاز', `<bdi>${esc(x.model)}</bdi>`],
+    ['السيريال', x.serial && `<bdi dir="ltr">${esc(x.serial)}</bdi>`],
+    ['حالة الجهاز', esc(x.condition)],
+    ['صحة البطارية', x.battery_health && `${esc(x.battery_health)}%`]
+  ].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  return `<article class="card">
+    <header class="sheet-top"><h2>${esc(x.shop_name) || 'JOE Tech'}</h2>${x.tech_name ? `<p>الفني: ${esc(x.tech_name)}</p>` : ''}</header>
+    <dl class="facts">${facts}</dl>
+    <div class="tags">${tags}</div>
+    ${x.notes ? `<p>${esc(x.notes)}</p>` : ''}
+    <footer class="sheet-end"><span>${checkDay(when)}</span><span>${checkHour(when)}</span></footer>
+    <button type="button" class="btn" data-check-print="${esc(x.id)}">اطبع الكشف</button>
+    <div class="actions"><button type="button" class="btn soft" data-check-edit="${esc(x.id)}">تعديل</button><button type="button" class="btn danger" data-check-del="${esc(x.id)}">مسح</button></div>
+  </article>`;
+}
+
+async function loadChecks() {
+  const { data, error } = await fetchAll('device_checks');
+  if (error) return msg(error.message);
+  allChecks = data;
+  $('checkSaid').textContent = '';
+  $('checkList').innerHTML = data.map(checkCard).join('') || '<div class="card empty"><p>مفيش كشوفات لسه. املا الكشف اللي فوق واحفظه.</p></div>';
+}
+
+function openChecks() {
+  checkStamp();
+  clearInterval(checkClock);
+  checkClock = setInterval(checkStamp, 15000);
+  return loadChecks();
+}
+
+async function delCheck(id) {
+  if (!confirm('تمسح الكشف ده؟')) return;
+  const { error } = await sb.from('device_checks').delete().eq('id', id);
+  if (error) return msg(error.message);
+  if (checkEditing === String(id)) checkReset();
+  await loadChecks();
+}
+
+// ---------- طباعة الكشف: بيترسم ورقة A4 واحدة ----------
+async function checkSheet(x) {
+  const W = 1654, H = 2339, edge = 120, right = W - edge, ink = '#111827';
+  const font = (size, weight = 400) => `${weight} ${size}px Alexandria, Cairo, system-ui, sans-serif`;
+  await Promise.all([400, 600, 800].map(w => document.fonts.load(font(40, w), 'كشف A1').catch(() => {})));
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const c = canvas.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+  c.direction = 'rtl';
+  // نص بيصغر لو أطول من مكانه
+  const put = (text, px, y, size, weight = 400, align = 'right', max = 9999, color = ink) => {
+    c.textAlign = align; c.fillStyle = color; c.font = font(size, weight);
+    while (size > 18 && c.measureText(text).width > max) c.font = font(--size, weight);
+    c.fillText(text, px, y);
+  };
+  const line = (y, width = 2, color = ink) => { c.fillStyle = color; c.fillRect(edge, y, W - 2 * edge, width); };
+
+  put(x.shop_name || 'JOE Tech', W / 2, 190, 78, 800, 'center', W - 2 * edge);
+  if (x.tech_name) put(`الفني: ${x.tech_name}`, W / 2, 262, 38, 600, 'center', W - 2 * edge);
+  put('كشف جهاز', W / 2, x.tech_name ? 326 : 262, 38, 400, 'center');
+  line(366, 5);
+
+  let y = 446;
+  [['الجهاز', x.model], ['السيريال / IMEI', x.serial], ['حالة الجهاز', x.condition], ['صحة البطارية', x.battery_health ? `${x.battery_health}%` : '']]
+    .filter(([, v]) => v).forEach(([name, value]) => {
+      put(name, right, y, 36, 400, 'right', 330, '#4b5563');
+      put(String(value), right - 360, y, 40, 800, 'right', W - 2 * edge - 360);
+      y += 70;
+    });
+
+  y += 6; line(y); y += 72;
+  put('مكونات الجهاز', right, y, 42, 800);
+  y += 28;
+  const rows = checkItems.filter(([name]) => (x.parts || {})[name]), half = Math.ceil(rows.length / 2), col = (W - 2 * edge - 70) / 2;
+  rows.forEach(([name, , options], i) => {
+    const value = x.parts[name], bad = options.indexOf(value) !== 0;
+    const start = i < half ? right : right - col - 70, base = y + 58 + (i % half) * 78;
+    put(name, start, base, 34, 400, 'right', col * .66);
+    put(value, start - col, base, 34, bad ? 800 : 600, 'left', col * .32, bad ? '#b91c1c' : ink);
+    c.fillStyle = '#d1d5db'; c.fillRect(start - col, base + 22, col, 2);
+  });
+  if (!rows.length) put('ماتسجلش فحص للمكونات', right, y + 58, 34);
+  y += 58 + Math.max(1, half) * 78;
+
+  if (x.notes) {
+    y += 34;
+    put('ملاحظات', right, y, 42, 800);
+    c.font = font(34);
+    let text = '';
+    const lines = [];
+    for (const para of x.notes.split('\n')) {
+      for (const word of para.split(' ')) {
+        if (text && c.measureText(`${text} ${word}`).width > W - 2 * edge) { lines.push(text); text = word; }
+        else text = text ? `${text} ${word}` : word;
+      }
+      lines.push(text); text = '';
+    }
+    const room = Math.max(1, Math.floor((H - 230 - y - 20) / 54));
+    lines.slice(0, room).forEach((l, i) => put(i === room - 1 && lines.length > room ? `${l}…` : l, right, y + 60 + i * 54, 34, 400, 'right', W - 2 * edge));
+  }
+
+  const when = new Date(x.created_at);
+  line(H - 200, 5);
+  put(checkDay(when), right, H - 126, 38, 600);
+  put(checkHour(when), edge, H - 126, 38, 600, 'left');
+  return canvas;
+}
+
+async function printCheck(id) {
+  const x = allChecks.find(c => String(c.id) === id);
+  const canvas = await checkSheet(x);
+  const say = text => { $('checkSaid').textContent = text; if (text) $('checkSaid').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  say('');
+  if (inClaude) {
+    // صفحة المعاينة مابتسمحش بالطباعة، فبننزّل الورقة صورة جاهزة للطباعة
+    const saver = await window.claude.use('downloads').catch(() => null);
+    if (!saver) return say('الطباعة مش متاحة في النافذة دي. افتح الصفحة من المتصفح.');
+    const data = await new Promise(done => canvas.toBlob(done, 'image/png'));
+    try {
+      await saver.save({ filename: `kashf-${slug(x.model)}-${id}.png`, data });
+      say('الكشف نزل صورة مقاس A4. افتحها واطبعها.');
+    } catch (e) { say('الكشف مانزلش. دوس اطبع تاني ووافق على التنزيل.'); }
+    return;
+  }
+  const sheet = $('printSheet');
+  sheet.src = canvas.toDataURL('image/png');
+  await sheet.decode();
+  const title = document.title;
+  document.title = `كشف ${x.model}`;
+  document.body.classList.add('printing');
+  addEventListener('afterprint', () => { document.body.classList.remove('printing'); document.title = title; }, { once: true });
+  window.print();
+}

@@ -1,0 +1,193 @@
+// تشغيل التطبيق وربط الأزرار
+const tabs = { tabNew: null, tabPanic: null, tabList: loadRepairs, tabCheck: openChecks, tabStore: openStore, tabRef: loadRefs, tabProf: () => loadProfile() };
+
+function show(id) {
+  msg();
+  editingId = null;
+  bench.go(id);
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+  window.scrollTo(0, 0);
+  Object.keys(tabs).forEach(t => $(t).classList.toggle('hidden', t !== id));
+  if (tabs[id]) tabs[id]();
+}
+
+$('family').innerHTML = Object.keys(families).map(k => `<option>${k}</option>`).join('');
+$('rFamily').innerHTML = $('family').innerHTML;
+$('devices').innerHTML = Object.keys(families).map(k =>
+  `<button type="button" class="device" data-family="${k}">${icon(familyIcons[k])}<span>${k}</span></button>`).join('');
+$('inspect').innerHTML = inspItems.map((n, i) => `<div class="insp">
+  <span>${icon(inspIcons[n])}${n}</span>
+  <div class="seg">
+    <label class="good"><input type="radio" name="insp${i}" data-n="${n}" value="سليم"><span>سليم</span></label>
+    <label class="bad"><input type="radio" name="insp${i}" data-n="${n}" value="عطلان"><span>عطلان</span></label>
+  </div></div>`).join('');
+document.querySelectorAll('[data-icon]').forEach(b => b.insertAdjacentHTML('afterbegin', icon(b.dataset.icon)));
+$('brandIcon').innerHTML = icon('tool');
+$('hero').innerHTML = Object.values(familyIcons).map(icon).join('');
+showLogoPreview('');
+intakePicker = photoPicker('intakePhotos', 'ضيف صورة');
+refPicker = photoPicker('refPhotos', 'ضيف صورة');
+// ضغطة تانية على نفس الاختيار بتلغيه
+let checkedBefore = null;
+const inspRadio = e => e.target.closest('.seg label')?.querySelector('input') || null;
+['inspect', 'checkParts'].forEach(root => {
+$(root).addEventListener('pointerdown', e => {
+  const radio = inspRadio(e);
+  checkedBefore = radio && radio.checked ? radio : null;
+});
+$(root).addEventListener('click', e => {
+  if (e.target.matches('input') && e.target === checkedBefore) {
+    e.target.checked = false;
+    checkedBefore = null;
+  }
+});
+});
+$('colors').addEventListener('click', e => {
+  const swatch = e.target.closest('.swatch');
+  if (swatch) pickColor(swatch.dataset.color);
+  if (e.target.closest('.swatch')) theme(phoneColor[2]);
+});
+initSpin();
+setFamily();
+calc();
+
+$('authForm').addEventListener('submit', e => {
+  e.preventDefault();
+  busy(e.submitter || $('authForm').querySelector('button'), signIn);
+});
+$('signUpBtn').addEventListener('click', e => {
+  if ($('authForm').reportValidity()) busy(e.target, signUp);
+});
+$('signOutBtn').addEventListener('click', signOut);
+$('forgotBtn').addEventListener('click', e => busy(e.target, forgotPassword));
+$('resetForm').addEventListener('submit', e => {
+  e.preventDefault();
+  busy(e.target.querySelector('button'), saveNewPassword);
+});
+document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
+$('family').addEventListener('change', setFamily);
+$('price').addEventListener('input', calc);
+$('partCost').addEventListener('input', calc);
+$('saveRepairBtn').addEventListener('click', e => busy(e.target, saveRepair));
+$('sendRefBtn').addEventListener('click', e => busy(e.target, sendRef));
+$('saveProfileBtn').addEventListener('click', e => busy(e.target, saveProfile));
+$('devices').addEventListener('click', e => {
+  const tile = e.target.closest('.device');
+  if (!tile) return;
+  $('family').value = tile.dataset.family;
+  setFamily();
+});
+$('scanFile').addEventListener('change', e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (file) scanPhoto(file);
+});
+$('panicModel').innerHTML = '<option value="">اعرفه من الصورة</option>' + [...iphones].reverse().map(m => `<option>${m}</option>`).join('');
+$('panicFiles').addEventListener('change', e => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  if (files.length) busy($('panicBtn'), async () => {
+    showShots(files);
+    try { if (!await aiReadShots(files)) await readShots(files); } finally { shotsDone(); }
+  });
+});
+$('panicBtn').addEventListener('click', () => showPanic());
+$('shotStop').addEventListener('click', () => { if (aiStop) aiStop.abort(); panicSay(''); });
+$('aiForm').addEventListener('submit', e => {
+  e.preventDefault();
+  busy($('aiSend'), aiAsk);
+});
+$('panicModel').addEventListener('change', () => { if ($('panicText').value.trim()) showPanic(); });
+$('storeModel').addEventListener('change', () => { storeSay('priceMsg', '', ''); loadPrices(); });
+$('storeView').addEventListener('click', () => { storeEditing = !storeEditing; renderStore(); });
+$('storeParts').addEventListener('click', e => {
+  const tile = e.target.closest('[data-part]');
+  if (!tile) return;
+  storePart = tile.dataset.part;
+  $('storeParts').querySelectorAll('.store-part').forEach(b => b.setAttribute('aria-pressed', b === tile));
+  renderDeal();
+  $('storeDeal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+$('storeDeal').addEventListener('submit', e => { e.preventDefault(); busy($('orderSend'), sendOrder); });
+$('storeDeal').addEventListener('click', e => {
+  const button = e.target.closest('#orderUrgent');
+  if (!button) return;
+  orderUrgent = !orderUrgent;
+  button.setAttribute('aria-pressed', orderUrgent);
+  button.textContent = orderUrgent ? 'مستعجل ✓' : 'مستعجل';
+});
+$('orderInbox').addEventListener('submit', e => {
+  e.preventDefault();
+  busy(e.target.querySelector('[type=submit]'), () => replyOrder(e.target));
+});
+$('priceForm').addEventListener('submit', e => { e.preventDefault(); busy($('priceSave'), savePrices); });
+$('storeForm').addEventListener('submit', e => { e.preventDefault(); busy($('storeSave'), saveStore); });
+$('addPart').addEventListener('click', addPart);
+$('newPart').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addPart(); } });
+$('checkForm').addEventListener('submit', e => {
+  e.preventDefault();
+  busy($('checkSave'), saveCheck);
+});
+$('checkCancel').addEventListener('click', () => checkReset());
+$('checkAll').addEventListener('click', () => $('checkParts').querySelectorAll('.good input').forEach(i => { i.checked = true; }));
+$('checkList').addEventListener('click', e => {
+  const del = e.target.closest('[data-check-del]'), edit = e.target.closest('[data-check-edit]');
+  const print = e.target.closest('[data-check-print]');
+  if (print) busy(print, () => printCheck(print.dataset.checkPrint));
+  if (del) busy(del, () => delCheck(del.dataset.checkDel));
+  if (edit) {
+    checkReset(allChecks.find(x => String(x.id) === edit.dataset.checkEdit));
+    $('checkForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+});
+$('imei').addEventListener('input', () => scanSay(''));
+$('model').addEventListener('change', () => { renderColors(); theme(phoneColor && phoneColor[2]); });
+$('search').addEventListener('input', renderRepairs);
+$('list').addEventListener('click', e => {
+  const button = e.target.closest('[data-delete]');
+  if (button) busy(button, () => delRepair(button.dataset.delete));
+  const reveal = e.target.closest('[data-code]');
+  if (reveal) {
+    const hidden = reveal.textContent === 'إظهار';
+    reveal.previousElementSibling.textContent = hidden ? allRepairs.find(x => String(x.id) === reveal.dataset.code).passcode : '••••••';
+    reveal.textContent = hidden ? 'إخفاء' : 'إظهار';
+  }
+  const edit = e.target.closest('[data-edit-btn]');
+  if (edit) { editingId = edit.dataset.editBtn; renderRepairs(); }
+  if (e.target.closest('[data-cancel]')) { editingId = null; renderRepairs(); }
+});
+$('list').addEventListener('submit', e => {
+  e.preventDefault();
+  busy(e.target.querySelector('[type=submit]'), () => saveEdit(e.target));
+});
+$('list').addEventListener('change', e => {
+  const input = e.target.closest('[data-deliver]');
+  if (input) busy(input, () => addDeliveryPhotos(input.dataset.deliver, [...input.files]));
+});
+$('refList').addEventListener('change', e => {
+  const select = e.target.closest('[data-status]');
+  if (select) busy(select, () => setStatus(select.dataset.status, select.value));
+});
+$('logoFile').addEventListener('change', e => {
+  if (e.target.files[0]) busy(e.target, () => pickLogo(e.target.files[0]));
+});
+
+sb.auth.onAuthStateChange(event => { if (event === 'PASSWORD_RECOVERY') showReset(); });
+sb.auth.getSession().then(({ data }) => {
+  if (!data.session) {
+    if (recovering || linkFailed) msg('الرابط انتهى أو مش صالح، اطلب رابط جديد');
+    recovering = false;
+    return;
+  }
+  if (recovering) showReset();
+  else start();
+});
+
+// روابط الصور بتنتهي بعد ساعة، فبنحدّثها لما ترجع للصفحة
+let shownAt = Date.now();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !user || Date.now() - shownAt < 50 * 60 * 1000 || editingId !== null) return;
+  shownAt = Date.now();
+  if (!$('tabList').classList.contains('hidden')) loadRepairs();
+  if (!$('tabRef').classList.contains('hidden')) loadRefs();
+});
