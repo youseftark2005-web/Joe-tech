@@ -255,10 +255,26 @@
           <div class="card">
             <label for="storeDelivery">مدة التوصيل المعتادة</label>
             <input id="storeDelivery" placeholder="مثلاً: من يومين لـ 3 أيام" autocomplete="off">
+            <label for="storeWa">رقم الواتساب بتاعك (بيظهر في JOE TECH)</label>
+            <input id="storeWa" type="tel" dir="ltr" autocomplete="tel" maxlength="60">
             <button type="submit" id="storeSave" class="btn">احفظ البيانات</button>
             <p id="storeMsg" class="scan-msg" role="status"></p>
           </div>
         </form>
+      </div>
+    </section>
+
+    <section id="tabJoe" class="hidden">
+      <h2 class="sec">JOE TECH</h2>
+      <div class="card joe">
+        <p class="joe-lead">لو إنت فني صيانة أو صاحب محل هواتف أبل ومحتاج صيانة، يوسف طارق صاحب التطبيق متوفر.</p>
+        <ul class="joe-list">
+          <li><span data-icon="chip"></span><b>صيانة جميع أنواع وأعطال البورد</b></li>
+          <li><span data-icon="glass"></span><b>تغيير الباغات</b></li>
+          <li><span data-icon="tag"></span><b>سعر خاص للفنيين</b></li>
+        </ul>
+        <a id="joeChat" class="btn joe-chat hidden" target="_blank" rel="noopener"><span data-icon="send"></span>كلّم يوسف على واتساب</a>
+        <p id="joeWait" class="muted hidden">رقم الواتساب لسه مااتضافش.</p>
       </div>
     </section>
 
@@ -293,6 +309,7 @@
       <button data-tab="tabPanic" data-icon="panic">Panic</button>
       <button data-tab="tabCheck" data-icon="check">كشف جهاز</button>
       <button data-tab="tabStore" data-icon="store">المتجر<b id="storeBadge" aria-label="طلبات جديدة"></b></button>
+      <button data-tab="tabJoe" data-icon="tool">JOE TECH</button>
     </nav>
   </div>
   </main>

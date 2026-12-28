@@ -34,6 +34,7 @@ const shapes = {
   tool: '<path d="M14.500 6a4.500 4.500 0 005.800 5.800l-9 9a2.500 2.500 0 01-3.600-3.600l9-9A4.500 4.500 0 0114.500 6zM15 3a5 5 0 00-.5 3"/>',
   plus: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.1M3 12h.1M3 18h.1"/>',
+  tag: '<path d="M3 12V4a1 1 0 011-1h8l9 9-9 9zM8 8h.1"/>',
   send: '<path d="M21 3L3 10l7 3 3 7zM10 13l5-5"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>'
 };
