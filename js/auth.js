@@ -66,6 +66,7 @@ async function start() {
   $('myEmail').textContent = user.email || '';
   if (!await checkSub()) return;
   $('app').classList.remove('hidden');
+  scrollTo(0, 0);
   showModel();
   await Promise.all([startOrders(), loadProfile(true)]);
   showWho();

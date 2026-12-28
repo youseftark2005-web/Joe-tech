@@ -21,8 +21,8 @@ $('inspect').innerHTML = inspItems.map((n, i) => `<div class="insp">
     <label class="bad"><input type="radio" name="insp${i}" data-n="${n}" value="عطلان"><span>عطلان</span></label>
   </div></div>`).join('');
 document.querySelectorAll('[data-icon]').forEach(b => b.insertAdjacentHTML('afterbegin', icon(b.dataset.icon)));
-$('brandIcon').innerHTML = icon('tool');
-$('hero').innerHTML = Object.values(familyIcons).map(icon).join('');
+$('brandIcon').innerHTML = appLogo('var(--page)', 'var(--on)', 'var(--sky)');
+$('hero').innerHTML = appLogo('var(--on)', 'var(--page)', 'var(--sky)');
 showLogoPreview('');
 intakePicker = photoPicker('intakePhotos', 'ضيف صورة');
 // ضغطة تانية على نفس الاختيار بتلغيه

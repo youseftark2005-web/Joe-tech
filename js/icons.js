@@ -39,6 +39,9 @@ const shapes = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>'
 };
 
+// لوجو JOE Tech: موبايل جواه حرف J. الألوان بتمشي مع لون التطبيق
+const appLogo = (body, mark, dot) => `<svg class="app-logo" viewBox="146 62 220 388" role="img" aria-label="JOE Tech"><rect x="146" y="62" width="220" height="388" rx="56" fill="${body}"/><rect x="218" y="90" width="76" height="20" rx="10" fill="${mark}"/><path d="M302 178V320a50 50 0 01-100 0" fill="none" stroke="${mark}" stroke-width="46" stroke-linecap="round"/><circle cx="202" cy="178" r="23" fill="${dot}"/></svg>`;
+
 function icon(name) {
   return `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[name] || shapes.tool}</svg>`;
 }
