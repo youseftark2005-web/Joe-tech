@@ -24,6 +24,7 @@ async function start() {
   $('authBox').classList.add('hidden');
   $('app').classList.remove('hidden');
   showModel();
+  startOrders();
   await loadProfile(true);
 }
 

@@ -32,8 +32,6 @@ async function openStore() {
     storeReady = true;
     const now = ($('family').value === 'ساعة أبل' ? 'Apple Watch ' : '') + $('model').value;
     $('storeModel').value = now;
-    const { data } = await sb.rpc('is_specialist');
-    storeOwner = Boolean(data);
   }
   const { data, error } = await sb.from('store_settings').select('*').eq('id', 1).maybeSingle();
   if (error) return msg(error.message);
@@ -41,8 +39,6 @@ async function openStore() {
   $('storeDelivery').value = storeInfo.delivery || '';
   await loadPrices();
   await loadOrders();
-  clearInterval(orderTimer);
-  orderTimer = setInterval(() => { if (!document.hidden && !$('tabStore').classList.contains('hidden')) loadOrders(); }, 30000);
 }
 
 async function loadPrices() {
@@ -70,7 +66,7 @@ function renderStore() {
 }
 
 // ---------- الطلبات ----------
-// الطلب بيتسجل في store_orders، والسيرفر (Edge Function اسمها store-order) بيبعته لواتساب صاحب المتجر
+// الطلب بيتسجل في store_orders، وبيظهر لصاحب المتجر بس جوه التطبيق
 let allOrders = [], orderTimer = null, orderUrgent = false;
 const pendingOrders = () => allOrders.filter(o => !o.replied_at).sort((a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || new Date(a.created_at) - new Date(b.created_at));
 const orderWhen = iso => new Date(iso).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
@@ -78,6 +74,18 @@ const orderWhen = iso => new Date(iso).toLocaleString('ar-EG', { weekday: 'long'
 function setStoreView() {
   const count = pendingOrders().length;
   $('storeView').textContent = storeEditing ? 'شوفه زي الفني' : `إدارة المتجر${count ? ` (${count} طلب)` : ''}`;
+  $('storeBadge').textContent = storeOwner && count ? count : '';
+}
+
+// صاحب المتجر بيعرف بالطلب الجديد من أي صفحة: رقم على زرار المتجر بيتحدّث كل 30 ثانية
+async function startOrders() {
+  const { data } = await sb.rpc('is_specialist');
+  storeOwner = storeEditing = Boolean(data);
+  if (storeOwner) await loadOrders();
+  clearInterval(orderTimer);
+  orderTimer = setInterval(() => {
+    if (!document.hidden && (storeOwner || !$('tabStore').classList.contains('hidden'))) loadOrders();
+  }, 30000);
 }
 
 async function loadOrders() {
@@ -143,14 +151,14 @@ function techInfo(save) {
   } catch (e) { return {}; }
 }
 
-function renderDeal(done = '') {
+function renderDeal(done = false) {
   $('storeDeal').classList.toggle('hidden', !storePart);
   if (!storePart) return;
   const model = $('storeModel').value, row = storeRows[storePart] || {}, priced = row.price != null;
   const when = row.delivery || storeInfo.delivery, info = techInfo();
   const head = `<h3>${esc(storePart)} <bdi>${esc(model)}</bdi></h3>`;
   if (done) {
-    $('storeDeal').innerHTML = `${head}<p class="order-reply"><strong>طلبك اتسجل</strong><br>استنى الرد بالسعر، هيظهرلك هنا في «طلباتي».</p>${done === 'demo' ? '<p class="muted">دي صفحة تجربة، فالطلب مش هيوصل واتساب من هنا.</p>' : ''}`;
+    $('storeDeal').innerHTML = `${head}<p class="order-reply"><strong>طلبك اتسجل</strong><br>استنى الرد بالسعر، هيظهرلك هنا في «طلباتي».</p>`;
     return;
   }
   orderUrgent = false;
@@ -177,17 +185,10 @@ async function sendOrder() {
     model: $('storeModel').value, part: storePart, qty: Math.max(1, Math.round(+$('orderQty').value) || 1), urgent: orderUrgent
   };
   if (!row.tech_name || !row.shop_name) return storeSay('orderMsg', 'اكتب اسمك واسم المحل', 'bad');
-  const { data, error } = await sb.from('store_orders').insert(row).select('id').maybeSingle();
+  const { error } = await sb.from('store_orders').insert(row);
   if (error) return storeSay('orderMsg', error.message, 'bad');
   techInfo({ name: row.tech_name, shop: row.shop_name, phone });
-  const { data: login } = await sb.auth.getSession();
-  const jwt = login.session && login.session.access_token;
-  // لو الواتساب ماتبعتش، الطلب برضه موجود في صندوق صاحب المتجر
-  if (jwt) fetch(`${SUPABASE_URL}/functions/v1/store-order`, {
-    method: 'POST', keepalive: true, body: JSON.stringify({ id: data.id }),
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}`, apikey: SUPABASE_KEY }
-  }).catch(e => console.warn('store-order', e));
-  renderDeal(jwt ? 'sent' : 'demo');
+  renderDeal(true);
   await loadOrders();
 }
 
