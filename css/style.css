@@ -115,6 +115,12 @@ body:has(#app.hidden) #profBtn { display:none; }
 .hint { margin:8px 0 0; color:var(--muted); font-size:13px; }
 .account { margin:0 0 14px; }
 input[readonly] { color:var(--muted) !important; }
+.joe-lead { margin:0; font-size:20px; line-height:1.8; font-weight:800; }
+.joe-list { margin:18px 0 0; padding:0; list-style:none; }
+.joe-list li { display:flex; align-items:center; gap:14px; padding:14px 0; border-top:1px solid var(--line); font-size:16px; }
+.joe-list .ic { display:block; width:32px; height:32px; color:var(--brand); }
+.joe-chat { min-height:56px; background:#0b7a43; font-size:17px; text-decoration:none; }
+.joe-chat .ic { display:block; width:22px; height:22px; }
 .store-nav, .mine-filter { display:flex; gap:4px; margin-bottom:14px; padding:4px; border-radius:16px; background:var(--deep); }
 .store-nav button, .mine-filter button { flex:1; min-height:44px; padding:8px 6px; border:0; border-radius:12px; background:none; color:var(--on); font-weight:700; }
 .mine-filter button { font-size:13px; }
@@ -241,7 +247,7 @@ input[readonly] { color:var(--muted) !important; }
 #msg { text-align:center; color:var(--bad); font-weight:600; }
 #msg:not(:empty) { margin-bottom:10px; padding:8px; border-radius:12px; background:#fff1f2; }
 
-.tabs { position:fixed; z-index:5; bottom:12px; left:50%; transform:translateX(-50%); width:min(612px, calc(100% - 24px)); display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:2px; padding:6px; border-radius:24px; background:#fff; box-shadow:0 10px 34px rgba(0,0,0,.32); }
+.tabs { position:fixed; z-index:5; bottom:12px; left:50%; transform:translateX(-50%); width:min(612px, calc(100% - 24px)); display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:2px; padding:6px; border-radius:24px; background:#fff; box-shadow:0 10px 34px rgba(0,0,0,.32); }
 .tabs button { display:flex; flex-direction:column; align-items:center; border:0; border-radius:16px; background:none; padding:7px 2px; color:var(--muted); font-size:11px; white-space:nowrap; font-weight:600; }
 .tabs .ic { width:22px; height:22px; }
 .tabs button.active { background:var(--brand); color:#fff; }

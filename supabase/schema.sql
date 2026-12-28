@@ -147,8 +147,10 @@ create table if not exists public.store_prices (
 );
 create table if not exists public.store_settings (
   id       int primary key default 1 check (id = 1),
-  delivery text
+  delivery text,
+  whatsapp text
 );
+alter table public.store_settings add column if not exists whatsapp text;
 
 alter table public.store_prices enable row level security;
 alter table public.store_settings enable row level security;

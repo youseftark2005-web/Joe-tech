@@ -37,6 +37,7 @@ async function openStore() {
   if (error) return msg(error.message);
   storeInfo = data || {};
   $('storeDelivery').value = storeInfo.delivery || '';
+  $('storeWa').value = storeInfo.whatsapp || '';
   await loadPrices();
   await loadOrders();
 }
@@ -238,8 +239,20 @@ async function savePrices() {
   storeSay('priceMsg', `اتحفظ سعر ${rows.length} قطعة`, 'ok');
 }
 
+// صفحة JOE TECH: زرار بيفتح شات يوسف، والرسالة فيها اسم الفني ومحله
+async function openJoe() {
+  const { data, error } = await sb.from('store_settings').select('*').eq('id', 1).maybeSingle();
+  if (error) return msg(error.message);
+  const from = [me.tech_name && `أنا ${me.tech_name}`, me.shop_name && `من ${me.shop_name}`].filter(Boolean).join(' ');
+  const link = waLink(data && data.whatsapp, `السلام عليكم يا يوسف${from ? `، ${from}` : ''}. محتاج صيانة: `);
+  if (link) $('joeChat').href = link;
+  $('joeChat').classList.toggle('hidden', !link);
+  $('joeWait').classList.toggle('hidden', Boolean(link));
+}
+
 async function saveStore() {
-  const row = { id: 1, delivery: $('storeDelivery').value.trim() };
+  const row = { id: 1, delivery: $('storeDelivery').value.trim(), whatsapp: digits($('storeWa').value).trim() || null };
+  if (row.whatsapp && !waLink(row.whatsapp, '')) return storeSay('storeMsg', 'رقم الواتساب مش مظبوط', 'bad');
   const { error } = await sb.from('store_settings').upsert(row);
   if (error) return storeSay('storeMsg', error.message, 'bad');
   storeInfo = row;
