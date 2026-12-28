@@ -1,10 +1,8 @@
 // Edge Function: store-order
-// بتبعت طلب الفني لواتساب صاحب المتجر من السيرفر، والفني مابيفتحش واتساب
-// الأسرار (Secrets) المطلوبة:
-//   OWNER_WHATSAPP = رقمك بالكود الدولي من غير + (مثلاً 201xxxxxxxxx)
-// وبعدها طريقة واحدة من الاتنين:
-//   1) الرسمية من Meta: WA_TOKEN و WA_PHONE_ID، ومعاهم قالب معتمد اسمه new_order لغته ar وفيه 7 متغيرات
-//   2) CallMeBot (للاستخدام الشخصي بس حسب شروطهم): CALLMEBOT_KEY
+// بتبعت طلب الفني لصاحب المتجر من السيرفر. طرق الإرسال، وأول واحدة متظبطة في الـ Secrets هي اللي بتشتغل:
+//   1) Telegram: TELEGRAM_TOKEN من BotFather، و TELEGRAM_PAIR_CODE كلمة صاحب المتجر يبعتها للبوت مرة واحدة علشان يعرفه
+//   2) واتساب الرسمي من Meta: WA_TOKEN و WA_PHONE_ID و OWNER_WHATSAPP، وقالب معتمد اسمه new_order لغته ar وفيه 7 متغيرات
+//   3) CallMeBot (للاستخدام الشخصي بس حسب شروطهم): CALLMEBOT_KEY و OWNER_WHATSAPP
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -15,6 +13,24 @@ const reply = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const env = (name: string) => Deno.env.get(name) ?? "";
 
+// بيرجع رقم محادثة صاحب المتجر: المحفوظ، أو اللي بعت كلمة الربط للبوت في آخر 24 ساعة
+async function telegramChat(): Promise<number | null> {
+  const key = env("SUPABASE_SERVICE_ROLE_KEY");
+  const url = `${env("SUPABASE_URL")}/rest/v1/store_notify`;
+  const headers = { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
+  const saved = await fetch(`${url}?id=eq.1&select=telegram_chat`, { headers });
+  const rows = saved.ok ? await saved.json() : [];
+  if (rows[0]) return rows[0].telegram_chat;
+  const code = env("TELEGRAM_PAIR_CODE");
+  if (!code) return null;
+  const updates = await (await fetch(`https://api.telegram.org/bot${env("TELEGRAM_TOKEN")}/getUpdates`)).json();
+  const hit = (updates.result ?? []).find((u: any) => u.message?.chat?.type === "private" && u.message.text?.trim().toLowerCase() === code.toLowerCase());
+  if (!hit) return null;
+  const chat = hit.message.chat.id;
+  await fetch(url, { method: "POST", headers, body: JSON.stringify({ id: 1, telegram_chat: chat }) });
+  return chat;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply(405, { error: "POST only" });
@@ -22,7 +38,13 @@ Deno.serve(async (req: Request) => {
   let id = 0;
   try { id = Number((await req.json()).id); } catch { /* طلب مش مظبوط */ }
   if (!Number.isSafeInteger(id) || id < 1) return reply(400, { error: "bad id" });
-  if (!env("OWNER_WHATSAPP")) return reply(500, { error: "OWNER_WHATSAPP is missing" });
+
+  const telegram = Boolean(env("TELEGRAM_TOKEN"));
+  const official = Boolean(env("WA_TOKEN") && env("WA_PHONE_ID") && env("OWNER_WHATSAPP"));
+  const callmebot = Boolean(env("CALLMEBOT_KEY") && env("OWNER_WHATSAPP"));
+  if (!telegram && !official && !callmebot) return reply(503, { error: "no sending method set" });
+  const chat = telegram ? await telegramChat() : null;
+  if (telegram && !chat) return reply(503, { error: "telegram not paired" });
 
   // بنجيب الطلب من قاعدة البيانات نفسها، مش من كلام المتصفح
   const claim = await fetch(`${env("SUPABASE_URL")}/rest/v1/rpc/claim_order`, {
@@ -39,8 +61,15 @@ Deno.serve(async (req: Request) => {
   const item = `${clean(o.part)} ${clean(o.model)}`;
   const urgency = o.urgent ? "مستعجل" : "عادي";
 
+  const text = [o.urgent ? "🔴 طلب مستعجل من JOE Tech" : "طلب جديد من JOE Tech", `القطعة: ${item}`, `العدد: ${o.qty}`,
+    `الفني: ${clean(o.tech_name)}`, `المحل: ${clean(o.shop_name)}`, `التليفون: ${clean(o.phone)}`, `الوقت: ${when}`, "رد بالسعر من المتجر في التطبيق."].join("\n");
+
   let res: Response;
-  if (env("WA_TOKEN") && env("WA_PHONE_ID")) {
+  if (telegram) {
+    res = await fetch(`https://api.telegram.org/bot${env("TELEGRAM_TOKEN")}/sendMessage`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: chat, text }),
+    });
+  } else if (official) {
     const values = [urgency, item, String(o.qty), clean(o.tech_name), clean(o.shop_name), clean(o.phone), when];
     res = await fetch(`https://graph.facebook.com/v23.0/${env("WA_PHONE_ID")}/messages`, {
       method: "POST",
@@ -50,16 +79,12 @@ Deno.serve(async (req: Request) => {
         template: { name: "new_order", language: { code: "ar" }, components: [{ type: "body", parameters: values.map((text) => ({ type: "text", text })) }] },
       }),
     });
-  } else if (env("CALLMEBOT_KEY")) {
-    const text = [o.urgent ? "🔴 طلب مستعجل من JOE Tech" : "طلب جديد من JOE Tech", `القطعة: ${item}`, `العدد: ${o.qty}`,
-      `الفني: ${clean(o.tech_name)}`, `المحل: ${clean(o.shop_name)}`, `التليفون: ${clean(o.phone)}`, `الوقت: ${when}`, "رد بالسعر من المتجر في التطبيق."].join("\n");
-    res = await fetch(`https://api.callmebot.com/whatsapp.php?${new URLSearchParams({ phone: env("OWNER_WHATSAPP"), text, apikey: env("CALLMEBOT_KEY") })}`);
   } else {
-    return reply(500, { error: "no WhatsApp method set" });
+    res = await fetch(`https://api.callmebot.com/whatsapp.php?${new URLSearchParams({ phone: env("OWNER_WHATSAPP"), text, apikey: env("CALLMEBOT_KEY") })}`);
   }
   if (!res.ok) {
-    console.error("whatsapp", res.status, (await res.text()).slice(0, 500));
-    return reply(502, { error: "whatsapp failed" });
+    console.error("send", res.status, (await res.text()).slice(0, 500));
+    return reply(502, { error: "send failed" });
   }
   return reply(200, { sent: true });
 });
