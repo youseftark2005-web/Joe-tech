@@ -7,14 +7,17 @@ const checkItems = [
   ['السماعة', 'speaker', usual], ['السبيكر', 'speaker', usual], ['المايك', 'mic', usual], ['الهزاز', 'phone', usual], ['الزراير', 'buttons', usual], ['الشحن', 'plug', usual],
   ['الشبكة', 'signal', usual], ['لوكد الشبكة', 'signal', ['مفتوح', 'لوكد']], ['الواي فاي', 'wifi', usual], ['البلوتوث', 'bluetooth', usual], ['iCloud', 'user', ['مفتوح', 'مقفول']], ['آثار مياه', 'water', ['مفيش', 'فيه']]
 ];
+const NOT_THERE = 'مش فيه'; // للساعات والإيربودز والماك والآيباد، لأن فيه مكونات مش موجودة فيهم
 const checkStates = ['ممتاز', 'جيد جدًا', 'جيد', 'ضعيف'];
 let allChecks = [], checkEditing = null, checkClock = null;
 
 $('checkParts').innerHTML = checkItems.map(([name, shape, options], i) => `<div class="insp"><span>${icon(shape)}${name}</span>
-  <div class="seg">${options.map((o, n) => `<label class="${n === 0 ? 'good' : n === options.length - 1 ? 'bad' : 'mid'}"><input type="radio" name="check${i}" data-n="${name}" value="${o}"><span>${o}</span></label>`).join('')}</div></div>`).join('');
+  <div class="seg">${options.map((o, n) => `<label class="${n === 0 ? 'good' : n === options.length - 1 ? 'bad' : 'mid'}"><input type="radio" name="check${i}" data-n="${name}" value="${o}"><span>${o}</span></label>`).join('')}<label class="none"><input type="radio" name="check${i}" data-n="${name}" value="${NOT_THERE}"><span>${NOT_THERE}</span></label></div></div>`).join('');
 $('checkState').innerHTML = checkStates.map(o => `<label><input type="radio" name="checkState" value="${o}"><span>${o}</span></label>`).join('');
 $('checkModel').innerHTML = '<option value="">اختار الجهاز</option>' + Object.entries(families).map(([family, f]) =>
   `<optgroup label="${family}">${f.models.map(m => `<option value="${family === 'ساعة أبل' ? 'Apple Watch ' : ''}${m}">${m}</option>`).join('')}</optgroup>`).join('');
+
+$('checkBattery').innerHTML = '<option value="">اختار</option>' + Array.from({ length: 100 }, (_, i) => `<option value="${100 - i}">${100 - i}%</option>`).join('');
 
 const checkDay = d => d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const checkHour = d => d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
@@ -35,12 +38,36 @@ function checkReset(x) {
   model.value = v.model || '';
   $('checkSerial').value = v.serial || '';
   $('checkBattery').value = v.battery_health || '';
+  $('checkCycles').value = v.battery_cycles ?? '';
   $('checkNotes').value = v.notes || '';
   $('checkParts').querySelectorAll('input').forEach(i => { i.checked = parts[i.dataset.n] === i.value; });
+  $('checkParts').querySelectorAll('.missing').forEach(row => row.classList.remove('missing'));
+  checkDevice();
   $('checkState').querySelectorAll('input').forEach(i => { i.checked = i.value === v.condition; });
   $('checkSave').textContent = x ? 'حفظ التعديل' : 'احفظ الكشف';
   $('checkCancel').classList.toggle('hidden', !x);
   checkStamp();
+}
+
+// لازم كل مكوّن يتأكد عليه قبل الحفظ
+const checkMissing = () => [...$('checkParts').children].filter(row => !row.querySelector('input:checked'));
+function checkProgress() {
+  const missing = checkMissing(), all = checkItems.length;
+  $('checkCount').textContent = missing.length ? `اتأكدت من ${all - missing.length} من ${all}` : `اتأكدت من كل المكونات ✓`;
+  $('checkCount').classList.toggle('done', !missing.length);
+  $('checkParts').querySelectorAll('.missing').forEach(row => { if (!missing.includes(row)) row.classList.remove('missing'); });
+}
+
+// «مش فيه» بتظهر للأجهزة اللي مش أيفون بس
+function checkDevice() {
+  const model = $('checkModel').value, other = Boolean(model) && !model.startsWith('iPhone');
+  $('checkParts').classList.toggle('others', other);
+  // الإيربودز مابتقولش صحة البطارية ولا عدد الشحنات
+  const pods = model.startsWith('AirPods');
+  $('checkPower').classList.toggle('hidden', pods);
+  ['checkBattery', 'checkCycles'].forEach(id => { $(id).disabled = pods; });
+  if (!other) $('checkParts').querySelectorAll('.none input:checked').forEach(i => { i.checked = false; });
+  checkProgress();
 }
 
 async function saveCheck() {
@@ -48,15 +75,25 @@ async function saveCheck() {
   const shop = $('checkShop').value.trim();
   if (!shop) { msg('اكتب اسم المحل بتاعك الأول'); return $('checkShop').focus(); }
   if (!$('checkModel').value) return msg('اختار الجهاز الأول');
+  const missing = checkMissing();
+  if (missing.length) {
+    missing.forEach(row => row.classList.add('missing'));
+    $('checkCount').textContent = missing.length === 1 ? 'فاضل مكوّن واحد ماتأكدتش منه' : `فاضل ${missing.length} ماتأكدتش منهم، متعلّمين بالأحمر`;
+    missing[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return missing[0].querySelector('input').focus({ preventScroll: true });
+  }
   const parts = {};
   $('checkParts').querySelectorAll('input:checked').forEach(i => { parts[i.dataset.n] = i.value; });
+  const pods = $('checkBattery').disabled;
+  if (!pods && (!$('checkBattery').value || !/^\d{1,4}$/.test($('checkCycles').value))) return msg('اختار صحة البطارية واكتب عدد الشحنات');
   const state = $('checkState').querySelector('input:checked');
   const row = {
     shop_name: shop,
     tech_name: $('checkTech').value.trim(),
     model: $('checkModel').value,
     serial: digits($('checkSerial').value).toUpperCase(),
-    battery_health: +$('checkBattery').value || null,
+    battery_health: pods ? null : +$('checkBattery').value,
+    battery_cycles: pods ? null : +$('checkCycles').value,
     parts,
     condition: state ? state.value : null,
     notes: $('checkNotes').value.trim()
@@ -72,13 +109,14 @@ function checkCard(x) {
   const when = new Date(x.created_at);
   const tags = checkItems.filter(([name]) => (x.parts || {})[name]).map(([name, , options]) => {
     const value = x.parts[name], n = options.indexOf(value);
-    return `<span class="tag ${n === 0 ? 'good' : n > 0 && n < options.length - 1 ? 'mid' : 'bad'}">${esc(name)}: ${esc(value)}</span>`;
+    return `<span class="tag ${value === NOT_THERE ? '' : n === 0 ? 'good' : n > 0 && n < options.length - 1 ? 'mid' : 'bad'}">${esc(name)}: ${esc(value)}</span>`;
   }).join('');
   const facts = [
     ['الجهاز', `<bdi>${esc(x.model)}</bdi>`],
     ['السيريال', x.serial && `<bdi dir="ltr">${esc(x.serial)}</bdi>`],
     ['حالة الجهاز', esc(x.condition)],
-    ['صحة البطارية', x.battery_health && `${esc(x.battery_health)}%`]
+    ['صحة البطارية', x.battery_health && `${esc(x.battery_health)}%`],
+    ['عدد الشحنات', x.battery_cycles != null && esc(x.battery_cycles)]
   ].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   return `<article class="card">
     <header class="sheet-top"><h2>${esc(x.shop_name)}</h2>${x.tech_name ? `<p>الفني: ${esc(x.tech_name)}</p>` : ''}</header>
@@ -101,6 +139,7 @@ async function loadChecks() {
 }
 
 function openChecks() {
+  checkProgress();
   checkStamp();
   clearInterval(checkClock);
   checkClock = setInterval(checkStamp, 15000);
@@ -139,7 +178,7 @@ async function checkSheet(x) {
   line(366, 5);
 
   let y = 446;
-  [['الجهاز', x.model], ['السيريال / IMEI', x.serial], ['حالة الجهاز', x.condition], ['صحة البطارية', x.battery_health ? `${x.battery_health}%` : '']]
+  [['الجهاز', x.model], ['السيريال / IMEI', x.serial], ['حالة الجهاز', x.condition], ['صحة البطارية', x.battery_health ? `${x.battery_health}%` : ''], ['عدد الشحنات', x.battery_cycles != null ? String(x.battery_cycles) : '']]
     .filter(([, v]) => v).forEach(([name, value]) => {
       put(name, right, y, 36, 400, 'right', 330, '#4b5563');
       put(String(value), right - 360, y, 40, 800, 'right', W - 2 * edge - 360);
@@ -151,10 +190,10 @@ async function checkSheet(x) {
   y += 28;
   const rows = checkItems.filter(([name]) => (x.parts || {})[name]), half = Math.ceil(rows.length / 2), col = (W - 2 * edge - 70) / 2;
   rows.forEach(([name, , options], i) => {
-    const value = x.parts[name], bad = options.indexOf(value) !== 0;
+    const value = x.parts[name], none = value === NOT_THERE, bad = !none && options.indexOf(value) !== 0;
     const start = i < half ? right : right - col - 70, base = y + 58 + (i % half) * 78;
     put(name, start, base, 34, 400, 'right', col * .66);
-    put(value, start - col, base, 34, bad ? 800 : 600, 'left', col * .32, bad ? '#b91c1c' : ink);
+    put(value, start - col, base, 34, bad ? 800 : 600, 'left', col * .32, bad ? '#b91c1c' : none ? '#6b7280' : ink);
     c.fillStyle = '#d1d5db'; c.fillRect(start - col, base + 22, col, 2);
   });
   if (!rows.length) put('ماتسجلش فحص للمكونات', right, y + 58, 34);

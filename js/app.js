@@ -160,7 +160,9 @@ $('checkForm').addEventListener('submit', e => {
   busy($('checkSave'), saveCheck);
 });
 $('checkCancel').addEventListener('click', () => checkReset());
-$('checkAll').addEventListener('click', () => $('checkParts').querySelectorAll('.good input').forEach(i => { i.checked = true; }));
+$('checkAll').addEventListener('click', () => { $('checkParts').querySelectorAll('.good input').forEach(i => { if (!i.closest('.insp').querySelector('.none input:checked')) i.checked = true; }); checkProgress(); });
+$('checkModel').addEventListener('change', checkDevice);
+$('checkParts').addEventListener('change', checkProgress);
 $('checkList').addEventListener('click', e => {
   const del = e.target.closest('[data-check-del]'), edit = e.target.closest('[data-check-edit]');
   const print = e.target.closest('[data-check-print]');
