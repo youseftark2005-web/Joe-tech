@@ -414,6 +414,14 @@ alter table public.device_checks drop constraint if exists checks_sizes;
 alter table public.device_checks add constraint checks_sizes check (length(shop_name) <= 80 and length(tech_name) <= 80 and length(model) <= 80 and length(serial) <= 40
   and length(condition) <= 40 and length(notes) <= 4000 and length(parts::text) <= 5000);
 
+-- صورة السيريال ووقت التسليم
+alter table public.repairs add column if not exists serial_photo text, add column if not exists delivered_at timestamptz;
+alter table public.device_checks add column if not exists serial_photo text, add column if not exists delivered_at timestamptz;
+alter table public.repairs drop constraint if exists repairs_serial_photo;
+alter table public.repairs add constraint repairs_serial_photo check (length(serial_photo) <= 200);
+alter table public.device_checks drop constraint if exists checks_serial_photo;
+alter table public.device_checks add constraint checks_serial_photo check (length(serial_photo) <= 200);
+
 -- حد يومي لكل حساب
 create or replace function public.daily_limit() returns trigger
 language plpgsql security definer set search_path = '' as $$

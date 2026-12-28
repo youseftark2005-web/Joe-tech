@@ -3,7 +3,7 @@ let allRepairs = [];
 let allUrls = {};
 let editingId = null;
 
-// ---------- قراءة الـ IMEI أو الرقم التسلسلي من صورة الباركود ----------
+// ---------- صورة السيريال: بتتحفظ مع الجهاز، والرقم بيتقرا منها لو باين ----------
 const SCAN_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js';
 const SCAN_HASH = 'sha512-r6rDA7W6ZeQhvl8S7yRVQUKVHdexq+GAlNkNNqVC7YyIV+NwqCTJe2hDWCiffTyRNOeGEzRRJ9ifvRm/HCzGYg==';
 // آخر رقم في الـ IMEI بيأكد إن الباقي مقروء صح
@@ -43,29 +43,74 @@ function scanSay(text, state = '', where = 'scanMsg') {
   $(where).className = `scan-msg ${state}`;
 }
 
-// field = الخانة اللي الرقم هيتكتب فيها، where = مكان الرسالة
-async function scanPhoto(file, field = 'imei', where = 'scanMsg') {
-  const say = (text, state) => scanSay(text, state, where);
-  say('بنقرا الباركود...');
-  let text;
-  try {
-    await loadScript(SCAN_LIB, () => window.Html5Qrcode, SCAN_HASH);
-    const f = Html5QrcodeSupportedFormats;
-    const scanner = new Html5Qrcode('scanStill', {
-      formatsToSupport: [f.CODE_128, f.CODE_39, f.DATA_MATRIX, f.QR_CODE],
-      experimentalFeatures: { useBarCodeDetectorIfSupported: true },
-      verbose: false
-    });
-    text = await scanner.scanFile(file, false);
-    scanner.clear();
-  } catch (e) {
-    return say(e && e.message === 'lib' ? 'قراءة الباركود محتاجة إنترنت. اتأكد من النت وصوّر تاني.'
-      : 'مالقيناش باركود في الصورة. صوّر باركود واحد بس من قريب، وفي نور كويس.', 'bad');
+// صورة لكل خانة سيريال: file = صورة جديدة لسه ماترفعتش، path = صورة محفوظة قبل كده
+const serialShots = {
+  imei: { box: 'scanShot', say: 'scanMsg', file: null, path: null },
+  checkSerial: { box: 'checkShot', say: 'checkScanMsg', file: null, path: null }
+};
+function setSerialShot(field, file = null, path = null, url = '') {
+  const shot = serialShots[field], box = $(shot.box), old = box.querySelector('img');
+  if (old && old.src.startsWith('blob:') && shot.file) URL.revokeObjectURL(old.src);
+  Object.assign(shot, { file, path });
+  box.innerHTML = file || path ? '<button type="button" class="thumb" aria-label="مسح صورة السيريال"><img alt="صورة السيريال"><span>×</span></button>' : '';
+  scanSay('', '', shot.say);
+  if (!file && !path) return;
+  box.querySelector('img').src = file ? URL.createObjectURL(file) : url;
+  box.firstChild.onclick = () => setSerialShot(field);
+}
+
+async function barcodeOf(file) {
+  await loadScript(SCAN_LIB, () => window.Html5Qrcode, SCAN_HASH);
+  const f = Html5QrcodeSupportedFormats;
+  const scanner = new Html5Qrcode('scanStill', {
+    formatsToSupport: [f.CODE_128, f.CODE_39, f.DATA_MATRIX, f.QR_CODE],
+    experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+    verbose: false
+  });
+  const text = await scanner.scanFile(file, false);
+  scanner.clear();
+  return readCode(text);
+}
+
+// الرقم المكتوب كلام: IMEI سليم، أو اللي مكتوب بعد كلمة Serial
+function readWritten(text) {
+  const all = String(text).toUpperCase();
+  const imei = (all.match(/\d[\d ]{13,20}\d/g) || []).map(x => x.replace(/ /g, '')).find(validImei);
+  const serial = (all.match(/(?:SERIAL(?:\s*(?:NUMBER|NO\.?))?|S\/N)[^A-Z0-9]*([A-Z0-9]{10,12})(?![A-Z0-9])/) || [])[1];
+  if (serial && /[A-Z]/.test(serial) && /\d/.test(serial)) return { kind: 'الرقم التسلسلي', value: serial };
+  return imei ? { kind: 'IMEI', value: imei } : null;
+}
+
+// الصورة بتتحفظ في كل الأحوال. قراءة الرقم مساعدة بس
+async function scanPhoto(file, field = 'imei') {
+  setSerialShot(field, file);
+  const shot = serialShots[field], mine = () => shot.file === file;
+  const say = (text, state) => { if (mine()) scanSay(text, state, shot.say); };
+  const before = $(field).value;
+  say('الصورة هتتحفظ. بنحاول نقرا الرقم...');
+  let found = await barcodeOf(file).catch(() => null);
+  if (!found && mine()) {
+    found = await getOcr().then(async worker => readWritten((await worker.recognize(await prepShot(file))).data.text)).catch(() => null);
   }
-  const found = readCode(text);
-  if (!found) return say('ده باركود تاني. صوّر باركود الـ IMEI أو الـ Serial بس.', 'bad');
+  if (!mine()) return;
+  // لو الفني كتب الرقم بإيده وإحنا بنقرا، بنسيب اللي كتبه
+  if (!found || $(field).value !== before) return say($(field).value ? 'الصورة هتتحفظ مع الجهاز' : 'الصورة هتتحفظ. الرقم مش واضح، تقدر تكتبه بإيدك.', $(field).value ? 'ok' : '');
   $(field).value = found.value;
-  say(`اتقرا ${found.kind}، راجعه مع الجهاز`, 'ok');
+  say(`الصورة هتتحفظ. اتقرا ${found.kind}، راجعه مع الجهاز`, 'ok');
+}
+
+// بترفع الصورة الجديدة لو فيه، وبترجّع مسارها
+async function saveSerialShot(field) {
+  const { file, path } = serialShots[field];
+  return file ? (await uploadPhotos([file]))[0] : path;
+}
+
+// ---------- تم التسليم ----------
+const handBox = x => `<div class="hand ${x.delivered_at ? 'on' : ''}"><b>${x.delivered_at ? `تم التسليم ✓<small>${orderWhen(x.delivered_at)}</small>` : 'لسه ماتسلمش'}</b>
+  <button type="button" class="btn ${x.delivered_at ? 'soft' : ''}" data-hand="${esc(x.id)}">${x.delivered_at ? 'تراجع' : 'تم التسليم'}</button></div>`;
+async function setDelivered(table, x) {
+  const { error } = await sb.from(table).update({ delivered_at: x.delivered_at ? null : new Date().toISOString() }).eq('id', x.id);
+  if (error) throw new Error(error.message);
 }
 
 function setFamily() {
@@ -101,6 +146,8 @@ async function saveRepair() {
   document.querySelectorAll('#inspect input:checked').forEach(i => { inspection[i.dataset.n] = i.value; });
   const repairTypes = cleanTypes([...document.querySelectorAll('#types input:checked')].map(i => i.value));
   const photos = await uploadPhotos(intakePicker.files());
+  let serialPhoto = null;
+  try { serialPhoto = await saveSerialShot('imei'); } catch (e) { await removePhotos(photos); throw e; }
 
   const { error } = await sb.from('repairs').insert({
     family: $('family').value,
@@ -120,15 +167,16 @@ async function saveRepair() {
     part_cost: +$('partCost').value || 0,
     price: +$('price').value || 0,
     inspection,
+    serial_photo: serialPhoto,
     intake_photos: photos
   });
   if (error) {
-    await removePhotos(photos);
+    await removePhotos([...photos, serialPhoto].filter(Boolean));
     return msg(error.message);
   }
 
   ['custName', 'custPhone', 'imei', 'passcode', 'details', 'diagnosis', 'notes', 'repairAt'].forEach(id => { $(id).value = ''; });
-  scanSay('');
+  setSerialShot('imei');
   $('partCost').value = 0;
   $('price').value = 0;
   document.querySelectorAll('#inspect input').forEach(i => { i.checked = false; });
@@ -249,6 +297,7 @@ function repairCard(x) {
     <div class="tags">${types}${insp}</div>
     ${x.notes ? `<p><small>ملاحظات الفني</small>${esc(x.notes)}</p>` : ''}
     ${facts ? `<dl class="facts">${facts}</dl>` : ''}
+    ${gallery([x.serial_photo], 'صورة السيريال')}
     ${gallery(x.intake_photos, 'عند الاستلام')}
     ${gallery(x.delivery_photos, 'عند التسليم')}
     <div class="money">
@@ -256,6 +305,12 @@ function repairCard(x) {
       <div><small>السعر</small>${esc(x.price)}</div>
       <div class="gain"><small>الربح</small>${esc(x.profit)}</div>
     </div>
+    ${handBox(x)}
+    <details class="prints"><summary class="btn">طباعة</summary><div class="prints-row">
+      <button type="button" class="btn soft" data-print="price" data-id="${esc(x.id)}">بالسعر، من غير الربح</button>
+      <button type="button" class="btn soft" data-print="none" data-id="${esc(x.id)}">من غير سعر</button>
+      <button type="button" class="btn soft" data-print="full" data-id="${esc(x.id)}">بالسعر والتكلفة والربح (ليك إنت)</button>
+    </div></details>
     <div class="actions">
       <label class="btn soft">${icon('camera')}صورة التسليم<input type="file" accept="image/*" multiple data-deliver="${esc(x.id)}"></label>
       <button class="btn soft" data-edit-btn="${esc(x.id)}">تعديل</button>
@@ -276,7 +331,8 @@ async function loadRepairs() {
   const { data, error } = await fetchAll('repairs');
   if (error) return msg(error.message);
   allRepairs = data;
-  allUrls = await photoUrls(data.flatMap(x => [...(x.intake_photos || []), ...(x.delivery_photos || [])]));
+  $('listSaid').textContent = '';
+  allUrls = await photoUrls(data.flatMap(x => [x.serial_photo, ...(x.intake_photos || []), ...(x.delivery_photos || [])].filter(Boolean)));
 
   const total = data.reduce((sum, x) => sum + (Number(x.profit) || 0), 0);
   $('statCount').textContent = data.length;
@@ -305,6 +361,6 @@ async function delRepair(id) {
   const repair = allRepairs.find(x => String(x.id) === String(id));
   const { error } = await sb.from('repairs').delete().eq('id', id);
   if (error) return msg(error.message);
-  await removePhotos([...(repair.intake_photos || []), ...(repair.delivery_photos || [])]);
+  await removePhotos([repair.serial_photo, ...(repair.intake_photos || []), ...(repair.delivery_photos || [])].filter(Boolean));
   await loadRepairs();
 }
