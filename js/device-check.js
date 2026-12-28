@@ -38,6 +38,7 @@ function checkReset(x) {
   const model = $('checkModel');
   model.value = v.model || '';
   $('checkSerial').value = v.serial || '';
+  scanSay('', '', 'checkScanMsg');
   $('checkBattery').value = v.battery_health || '';
   $('checkCycles').value = v.battery_cycles ?? '';
   $('checkNotes').value = v.notes || '';
