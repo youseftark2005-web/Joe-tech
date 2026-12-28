@@ -54,6 +54,10 @@ async function signOut() {
 function showLogin() {
   $('authBox').classList.remove('hidden');
   $('profBtn').classList.add('hidden');
+  // المقدمة مرة واحدة في كل فتحة للتطبيق
+  let seen = false;
+  try { seen = sessionStorage.getItem('joe-intro'); sessionStorage.setItem('joe-intro', '1'); } catch (e) { /* من غير تخزين */ }
+  if (!seen && !recovering && !linkFailed) intro.play();
 }
 
 async function start() {
