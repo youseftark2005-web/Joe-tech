@@ -301,18 +301,20 @@ async function prepShot(file) {
 }
 
 let ocrWorker = null;
+async function getOcr() {
+  if (ocrWorker) return ocrWorker;
+  await loadScript(OCR_LIB, () => window.Tesseract, OCR_HASH);
+  const worker = await Tesseract.createWorker('eng', 1, OCR_OPTIONS);
+  await worker.setParameters({ tessedit_pageseg_mode: '6' });
+  return ocrWorker = worker;
+}
 async function readShots(files) {
   $('panicResult').innerHTML = '';
   $('panicModel').value = '';
   panicSay('بنجهّز القراءة... أول مرة بتاخد وقت أطول شوية.');
   try {
-    if (!ocrWorker) {
-      await loadScript(OCR_LIB, () => window.Tesseract, OCR_HASH);
-      ocrWorker = await Tesseract.createWorker('eng', 1, OCR_OPTIONS);
-      await ocrWorker.setParameters({ tessedit_pageseg_mode: '6' });
-    }
+    await getOcr();
   } catch (e) {
-    ocrWorker = null;
     return panicSay(window.claude ? 'المساعد مافتحش هنا. اقفل الصفحة وافتحها تاني ودوس سماح، أو الصق نص الـ panic تحت.' : navigator.onLine ? 'قراءة الصور مش متاحة في النسخة دي، والنت عندك شغال. افتح صفحة JOE Tech اللي فيها المساعد، أو الصق نص الـ panic تحت.' : 'مفيش إنترنت دلوقتي. اتأكد من النت، أو الصق النص تحت.', 'bad');
   }
   const pages = [];

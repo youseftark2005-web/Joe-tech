@@ -126,7 +126,7 @@ $('scanFile').addEventListener('change', e => {
 $('checkScan').addEventListener('change', e => {
   const file = e.target.files[0];
   e.target.value = '';
-  if (file) scanPhoto(file, 'checkSerial', 'checkScanMsg');
+  if (file) scanPhoto(file, 'checkSerial');
 });
 $('checkSerial').addEventListener('input', () => scanSay('', '', 'checkScanMsg'));
 $('panicModel').innerHTML = '<option value="">اعرفه من الصورة</option>' + [...iphones].reverse().map(m => `<option>${m}</option>`).join('');
@@ -202,7 +202,9 @@ $('checkParts').addEventListener('change', checkProgress);
 $('checkList').addEventListener('click', e => {
   const del = e.target.closest('[data-check-del]'), edit = e.target.closest('[data-check-edit]');
   const print = e.target.closest('[data-check-print]');
+  const hand = e.target.closest('[data-hand]');
   if (print) busy(print, () => printCheck(print.dataset.checkPrint));
+  if (hand) busy(hand, async () => { await setDelivered('device_checks', allChecks.find(x => String(x.id) === hand.dataset.hand)); await loadChecks(); });
   if (del) busy(del, () => delCheck(del.dataset.checkDel));
   if (edit) {
     checkReset(allChecks.find(x => String(x.id) === edit.dataset.checkEdit));
@@ -215,6 +217,9 @@ $('search').addEventListener('input', renderRepairs);
 $('list').addEventListener('click', e => {
   const button = e.target.closest('[data-delete]');
   if (button) busy(button, () => delRepair(button.dataset.delete));
+  const print = e.target.closest('[data-print]'), hand = e.target.closest('[data-hand]');
+  if (print) busy(print, () => printRepair(print.dataset.id, print.dataset.print));
+  if (hand) busy(hand, async () => { await setDelivered('repairs', allRepairs.find(x => String(x.id) === hand.dataset.hand)); await loadRepairs(); });
   const reveal = e.target.closest('[data-code]');
   if (reveal) {
     const hidden = reveal.textContent === 'إظهار';

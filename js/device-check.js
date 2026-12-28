@@ -9,7 +9,7 @@ const checkItems = [
 ];
 const NOT_THERE = 'مش فيه'; // للساعات والإيربودز والماك والآيباد، لأن فيه مكونات مش موجودة فيهم
 const checkStates = ['ممتاز', 'جيد جدًا', 'جيد', 'ضعيف'];
-let allChecks = [], checkEditing = null, checkClock = null;
+let allChecks = [], checkUrls = {}, checkEditing = null, checkClock = null;
 
 $('checkParts').innerHTML = checkItems.map(([name, shape, options], i) => `<div class="insp"><span>${icon(shape)}${name}</span>
   <div class="seg">${options.map((o, n) => `<label class="${n === 0 ? 'good' : n === options.length - 1 ? 'bad' : 'mid'}"><input type="radio" name="check${i}" data-n="${name}" value="${o}"><span>${o}</span></label>`).join('')}<label class="none"><input type="radio" name="check${i}" data-n="${name}" value="${NOT_THERE}"><span>${NOT_THERE}</span></label></div></div>`).join('');
@@ -38,7 +38,7 @@ function checkReset(x) {
   const model = $('checkModel');
   model.value = v.model || '';
   $('checkSerial').value = v.serial || '';
-  scanSay('', '', 'checkScanMsg');
+  setSerialShot('checkSerial', null, v.serial_photo || null, checkUrls[v.serial_photo] || '');
   $('checkBattery').value = v.battery_health || '';
   $('checkCycles').value = v.battery_cycles ?? '';
   $('checkNotes').value = v.notes || '';
@@ -111,8 +111,14 @@ async function saveCheck() {
     condition: state ? state.value : null,
     notes: $('checkNotes').value.trim()
   };
+  const old = ((checkEditing && allChecks.find(x => String(x.id) === checkEditing)) || {}).serial_photo || null;
+  row.serial_photo = await saveSerialShot('checkSerial');
   const { error } = checkEditing ? await sb.from('device_checks').update(row).eq('id', checkEditing) : await sb.from('device_checks').insert(row);
-  if (error) return msg(error.message);
+  if (error) {
+    if (row.serial_photo && row.serial_photo !== old) await removePhotos([row.serial_photo]);
+    return msg(error.message);
+  }
+  if (old && old !== row.serial_photo) await removePhotos([old]);
   checkReset();
   await loadChecks();
   $('checkList').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -138,6 +144,8 @@ function checkCard(x) {
     ${x.notes ? `<p>${esc(x.notes)}</p>` : ''}
     <footer class="sheet-end"><span>${checkDay(when)}</span><span>${checkHour(when)}</span></footer>
     <p class="sheet-brand" dir="ltr">${appLogo('#0a50dc', '#fff', '#a9d5ff')}JOE Tech</p>
+    ${gallery([x.serial_photo], 'صورة السيريال', checkUrls)}
+    ${handBox(x)}
     <button type="button" class="btn" data-check-print="${esc(x.id)}">اطبع الكشف</button>
     <div class="actions"><button type="button" class="btn soft" data-check-edit="${esc(x.id)}">تعديل</button><button type="button" class="btn danger" data-check-del="${esc(x.id)}">مسح</button></div>
   </article>`;
@@ -147,6 +155,7 @@ async function loadChecks() {
   const { data, error } = await fetchAll('device_checks');
   if (error) return msg(error.message);
   allChecks = data;
+  checkUrls = await photoUrls(data.map(x => x.serial_photo).filter(Boolean));
   $('checkSaid').textContent = '';
   $('checkList').innerHTML = data.map(checkCard).join('') || '<div class="card empty"><p>مفيش كشوفات لسه. املا الكشف اللي فوق واحفظه.</p></div>';
 }
@@ -161,14 +170,16 @@ function openChecks() {
 
 async function delCheck(id) {
   if (!confirm('تمسح الكشف ده؟')) return;
+  const photo = (allChecks.find(x => String(x.id) === String(id)) || {}).serial_photo;
   const { error } = await sb.from('device_checks').delete().eq('id', id);
   if (error) return msg(error.message);
+  if (photo) await removePhotos([photo]);
   if (checkEditing === String(id)) checkReset();
   await loadChecks();
 }
 
 // ---------- طباعة الكشف: بيترسم ورقة A4 واحدة ----------
-async function checkSheet(x) {
+async function newPaper() {
   const W = 1654, H = 2339, edge = 120, right = W - edge, ink = '#111827';
   const font = (size, weight = 400) => `${weight} ${size}px Alexandria, Cairo, system-ui, sans-serif`;
   await Promise.all([400, 600, 800].map(w => document.fonts.load(font(40, w), 'كشف A1').catch(() => {})));
@@ -184,6 +195,46 @@ async function checkSheet(x) {
     c.fillText(text, px, y);
   };
   const line = (y, width = 2, color = ink) => { c.fillStyle = color; c.fillRect(edge, y, W - 2 * edge, width); };
+  // كلام طويل على سطور، من y لحد end. بيرجّع آخر سطر
+  const wrap = (words, y, end) => {
+    c.font = font(34);
+    let text = '';
+    const lines = [];
+    for (const para of words.split('\n')) {
+      for (const word of para.split(' ')) {
+        if (text && c.measureText(`${text} ${word}`).width > W - 2 * edge) { lines.push(text); text = word; }
+        else text = text ? `${text} ${word}` : word;
+      }
+      lines.push(text); text = '';
+    }
+    const room = Math.max(1, Math.floor((end - y) / 54));
+    lines.slice(0, room).forEach((l, i) => put(i === room - 1 && lines.length > room ? `${l}…` : l, right, y + 60 + i * 54, 34, 400, 'right', W - 2 * edge));
+    return y + 6 + Math.min(room, lines.length) * 54;
+  };
+  // آخر الورقة: التاريخ والوقت، وتحتهم لوجو JOE Tech واسمه
+  const foot = when => {
+    line(H - 300, 5);
+    put(checkDay(when), right, H - 230, 38, 600);
+    put(checkHour(when), edge, H - 230, 38, 600, 'left');
+    c.font = font(46, 800);
+    const name = c.measureText('JOE Tech').width, tall = 108, wide = tall * 220 / 388, from = (W - wide - 24 - name) / 2, k = tall / 388;
+    c.save();
+    c.translate(from - 146 * k, H - 172 - 62 * k);
+    c.scale(k, k);
+    const round = (px, py, w, h, rad, color) => { c.fillStyle = color; c.beginPath(); if (c.roundRect) c.roundRect(px, py, w, h, rad); else c.rect(px, py, w, h); c.fill(); };
+    round(146, 62, 220, 388, 56, '#0a50dc');
+    round(218, 90, 76, 20, 10, '#fff');
+    c.strokeStyle = '#fff'; c.lineWidth = 46; c.lineCap = 'round';
+    c.stroke(new Path2D('M302 178V320a50 50 0 01-100 0'));
+    c.fillStyle = '#a9d5ff'; c.beginPath(); c.arc(202, 178, 23, 0, 7); c.fill();
+    c.restore();
+    put('JOE Tech', from + wide + 24, H - 102, 46, 800, 'left');
+  };
+  return { canvas, c, W, H, edge, right, ink, put, line, wrap, foot };
+}
+
+async function checkSheet(x) {
+  const { canvas, c, W, H, edge, right, ink, put, line, wrap, foot } = await newPaper();
 
   put(x.shop_name || '', W / 2, 190, 78, 800, 'center', W - 2 * edge);
   if (x.tech_name) put(`الفني: ${x.tech_name}`, W / 2, 262, 38, 600, 'center', W - 2 * edge);
@@ -191,7 +242,7 @@ async function checkSheet(x) {
   line(366, 5);
 
   let y = 446;
-  [['الجهاز', x.model], ['السيريال / IMEI', x.serial], ['حالة الجهاز', x.condition], ['صحة البطارية', x.battery_health ? `${x.battery_health}%` : ''], ['عدد الشحنات', x.battery_cycles != null ? String(x.battery_cycles) : '']]
+  [['الجهاز', x.model], ['السيريال / IMEI', x.serial], ['حالة الجهاز', x.condition], ['صحة البطارية', x.battery_health ? `${x.battery_health}%` : ''], ['عدد الشحنات', x.battery_cycles != null ? String(x.battery_cycles) : ''], ['التسليم', x.delivered_at ? `تم، ${checkDay(new Date(x.delivered_at))}` : '']]
     .filter(([, v]) => v).forEach(([name, value]) => {
       put(name, right, y, 36, 400, 'right', 330, '#4b5563');
       put(String(value), right - 360, y, 40, 800, 'right', W - 2 * edge - 360);
@@ -215,45 +266,15 @@ async function checkSheet(x) {
   if (x.notes) {
     y += 34;
     put('ملاحظات', right, y, 42, 800);
-    c.font = font(34);
-    let text = '';
-    const lines = [];
-    for (const para of x.notes.split('\n')) {
-      for (const word of para.split(' ')) {
-        if (text && c.measureText(`${text} ${word}`).width > W - 2 * edge) { lines.push(text); text = word; }
-        else text = text ? `${text} ${word}` : word;
-      }
-      lines.push(text); text = '';
-    }
-    const room = Math.max(1, Math.floor((H - 330 - y - 20) / 54));
-    lines.slice(0, room).forEach((l, i) => put(i === room - 1 && lines.length > room ? `${l}…` : l, right, y + 60 + i * 54, 34, 400, 'right', W - 2 * edge));
+    wrap(x.notes, y, H - 350);
   }
 
-  const when = new Date(x.created_at);
-  line(H - 300, 5);
-  put(checkDay(when), right, H - 230, 38, 600);
-  put(checkHour(when), edge, H - 230, 38, 600, 'left');
-  // تحت خالص: لوجو JOE Tech واسمه
-  c.font = font(46, 800);
-  const name = c.measureText('JOE Tech').width, tall = 108, wide = tall * 220 / 388, from = (W - wide - 24 - name) / 2, k = tall / 388;
-  c.save();
-  c.translate(from - 146 * k, H - 172 - 62 * k);
-  c.scale(k, k);
-  const round = (px, py, w, h, rad, color) => { c.fillStyle = color; c.beginPath(); if (c.roundRect) c.roundRect(px, py, w, h, rad); else c.rect(px, py, w, h); c.fill(); };
-  round(146, 62, 220, 388, 56, '#0a50dc');
-  round(218, 90, 76, 20, 10, '#fff');
-  c.strokeStyle = '#fff'; c.lineWidth = 46; c.lineCap = 'round';
-  c.stroke(new Path2D('M302 178V320a50 50 0 01-100 0'));
-  c.fillStyle = '#a9d5ff'; c.beginPath(); c.arc(202, 178, 23, 0, 7); c.fill();
-  c.restore();
-  put('JOE Tech', from + wide + 24, H - 102, 46, 800, 'left');
+  foot(new Date(x.created_at));
   return canvas;
 }
 
-async function printCheck(id) {
-  const x = allChecks.find(c => String(c.id) === id);
-  const canvas = await checkSheet(x);
-  const say = text => { $('checkSaid').textContent = text; if (text) $('checkSaid').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+async function printPaper(canvas, title, file, said) {
+  const say = text => { $(said).textContent = text; if (text) $(said).scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   say('');
   if (inClaude) {
     // صفحة المعاينة مابتسمحش بالطباعة، فبننزّل الورقة صورة جاهزة للطباعة
@@ -261,17 +282,74 @@ async function printCheck(id) {
     if (!saver) return say('الطباعة مش متاحة في النافذة دي. افتح الصفحة من المتصفح.');
     const data = await new Promise(done => canvas.toBlob(done, 'image/png'));
     try {
-      await saver.save({ filename: `kashf-${slug(x.model)}-${id}.png`, data });
-      say('الكشف نزل صورة مقاس A4. افتحها واطبعها.');
-    } catch (e) { say('الكشف مانزلش. دوس اطبع تاني ووافق على التنزيل.'); }
+      await saver.save({ filename: `${file}.png`, data });
+      say('الورقة نزلت صورة مقاس A4. افتحها واطبعها.');
+    } catch (e) { say('الورقة مانزلتش. دوس اطبع تاني ووافق على التنزيل.'); }
     return;
   }
   const sheet = $('printSheet');
   sheet.src = canvas.toDataURL('image/png');
   await sheet.decode();
-  const title = document.title;
-  document.title = `كشف ${x.model}`;
+  const before = document.title;
+  document.title = title;
   document.body.classList.add('printing');
-  addEventListener('afterprint', () => { document.body.classList.remove('printing'); document.title = title; }, { once: true });
+  addEventListener('afterprint', () => { document.body.classList.remove('printing'); document.title = before; }, { once: true });
   if (window.AndroidPrint) AndroidPrint.print(document.title); else window.print();
+}
+
+async function printCheck(id) {
+  const x = allChecks.find(c => String(c.id) === id);
+  await printPaper(await checkSheet(x), `كشف ${x.model}`, `kashf-${slug(x.model)}-${id}`, 'checkSaid');
+}
+
+// ---------- طباعة الجهاز: price = السعر بس، none = من غير سعر، full = السعر والتكلفة والربح ----------
+// الباسورد مابيتطبعش، وملاحظات الفني بتظهر في ورقة المحل (full) بس
+async function repairSheet(x, kind) {
+  const { canvas, W, H, edge, right, put, line, wrap, foot } = await newPaper();
+  const { color, fault } = splitDetails(x.device_details);
+  put(me.shop_name || 'JOE Tech', W / 2, 190, 78, 800, 'center', W - 2 * edge);
+  if (x.tech_name) put(`الفني: ${x.tech_name}`, W / 2, 262, 38, 600, 'center', W - 2 * edge);
+  put('ورقة صيانة', W / 2, x.tech_name ? 326 : 262, 38, 400, 'center');
+  line(366, 5);
+  let y = 446;
+  const row = (name, value, bold = 600) => {
+    if (!value) return;
+    put(name, right, y, 36, 400, 'right', 330, '#4b5563');
+    put(String(value), right - 360, y, 40, bold, 'right', W - 2 * edge - 360);
+    y += 68;
+  };
+  row('العميل', x.customer_name, 800);
+  row('التليفون', x.customer_phone);
+  row('الجهاز', [x.model, color].filter(Boolean).join('، '), 800);
+  row('السيريال / IMEI', x.imei);
+  row('الصيانة', (x.repair_types || []).join('، '));
+  row('نوع القطعة', x.part_type);
+  row('ميعاد الإصلاح', x.repair_at && new Date(x.repair_at).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }));
+  row('التسليم', x.delivered_at ? `تم، ${checkDay(new Date(x.delivered_at))}` : 'لسه ماتسلمش', 800);
+
+  // الأسعار محجوز لها مكان تحت، علشان الكلام الطويل مايغطيش عليها
+  const egp = n => `${(+n || 0).toLocaleString('ar-EG')} جنيه`;
+  const prices = kind === 'none' ? [] : kind === 'full' ? [['تكلفة القطعة', x.part_cost], ['السعر', x.price], ['الربح', x.profit]] : [['السعر', x.price]];
+  const end = H - 350 - (prices.length ? prices.length * 84 + 40 : 0);
+  const insp = Object.entries(x.inspection || {}).map(([k, v]) => `${k}: ${v}`).join('، ');
+  [['العطل', fault], ['التشخيص', x.diagnosis], ['فحص الاستلام', insp], ['ملاحظات الفني', kind === 'full' ? x.notes : '']].filter(([, v]) => v).forEach(([name, value], i, all) => {
+    if (y + 140 > end) return;
+    line(y - 20); y += 48;
+    put(name, right, y, 40, 800);
+    // كل فقرة بتسيب مكان للي بعدها
+    y = wrap(String(value), y, Math.max(y + 60, end - (all.length - 1 - i) * 170)) + 60;
+  });
+  prices.forEach(([name, value], i) => {
+    const base = end + 90 + i * 84;
+    if (!i) line(end + 20, 5);
+    put(name, right, base, 46, 800);
+    put(egp(value), edge, base, 50, 800, 'left');
+  });
+  foot(new Date(x.created_at));
+  return canvas;
+}
+
+async function printRepair(id, kind) {
+  const x = allRepairs.find(c => String(c.id) === id);
+  await printPaper(await repairSheet(x, kind), `صيانة ${x.model}`, `siyana-${slug(x.model)}-${id}`, 'listSaid');
 }

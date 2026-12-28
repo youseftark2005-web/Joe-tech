@@ -359,6 +359,16 @@ button.plan > span { box-sizing:border-box; }
 .model-box .ic { position:absolute; left:18px; top:50%; width:36px; height:36px; margin-top:-18px; padding:8px; border-radius:50%; background:var(--brand); color:#fff; pointer-events:none; }
 
 .scan-btn { margin-top:8px; }
+.serial-shot:not(:empty) { margin-top:10px; }
+.hand { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; padding:8px 8px 8px 14px; padding-inline:14px 8px; border-radius:14px; background:#fff7ed; color:#9a3412; font-size:14px; }
+.hand.on { background:#ecfdf5; color:#065f46; }
+.hand small { display:block; font-weight:400; }
+.hand .btn { width:auto; flex:none; margin:0; padding:11px 16px; font-size:14px; }
+.prints .btn { cursor:pointer; }
+.prints summary.btn { list-style:none; color:#fff; font-weight:800; }
+.prints summary::-webkit-details-marker { display:none; }
+.prints-row { display:grid; gap:8px; margin-top:8px; }
+.prints-row .btn { margin:0; }
 .scan-msg { margin:8px 2px 0; font-size:13px; font-weight:600; }
 .scan-msg:empty { display:none; }
 .scan-msg.ok { color:var(--good); }
