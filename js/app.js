@@ -1,5 +1,5 @@
 // تشغيل التطبيق وربط الأزرار
-const tabs = { tabNew: null, tabPanic: null, tabList: loadRepairs, tabCheck: openChecks, tabStore: openStore, tabJoe: openJoe, tabProf: () => Promise.all([loadProfile(), loadSubs()]) };
+const tabs = { tabNew: null, tabPanic: null, tabList: loadRepairs, tabCheck: openChecks, tabStore: openStore, tabJoe: openJoe, tabSubs: openSubs, tabProf: () => loadProfile() };
 
 function show(id) {
   msg();
@@ -58,6 +58,12 @@ $('signOutBtn').addEventListener('click', signOut);
 $('lockOut').addEventListener('click', signOut);
 $('lockBack').addEventListener('click', closeLock);
 $('renewBtn').addEventListener('click', showLock);
+$('subPlans').addEventListener('click', e => {
+  const b = e.target.closest('[data-plan]');
+  if (!b) return;
+  wantPlan = +b.dataset.plan;
+  showLock();
+});
 $('subNote').addEventListener('click', showLock);
 $('payCopy').addEventListener('click', copyPay);
 $('payOpen').addEventListener('click', () => { if (!$('payOpen').href) copyPay(); });
