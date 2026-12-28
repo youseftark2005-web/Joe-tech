@@ -1,5 +1,5 @@
 // تشغيل التطبيق وربط الأزرار
-const tabs = { tabNew: null, tabPanic: null, tabList: loadRepairs, tabCheck: openChecks, tabStore: openStore, tabJoe: openJoe, tabProf: () => loadProfile() };
+const tabs = { tabNew: null, tabPanic: null, tabList: loadRepairs, tabCheck: openChecks, tabStore: openStore, tabJoe: openJoe, tabProf: () => Promise.all([loadProfile(), loadSubs()]) };
 
 function show(id) {
   msg();
@@ -55,6 +55,15 @@ $('authForm').addEventListener('submit', e => {
 });
 $('signUpBtn').addEventListener('click', () => setAuthMode(!newAccount));
 $('signOutBtn').addEventListener('click', signOut);
+$('lockOut').addEventListener('click', signOut);
+$('lockCheck').addEventListener('click', e => busy(e.target, recheckSub));
+$('subsList').addEventListener('click', e => {
+  const b = e.target.closest('[data-sub-do]');
+  if (b) busy(b, () => changeSub(b.closest('[data-sub]').dataset.sub, b.dataset.subDo));
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && user && mySub && daysLeft(mySub) <= 0 && !$('app').classList.contains('hidden')) checkSub();
+});
 $('forgotBtn').addEventListener('click', e => busy(e.target, forgotPassword));
 $('resetForm').addEventListener('submit', e => {
   e.preventDefault();

@@ -121,6 +121,14 @@ input[readonly] { color:var(--muted) !important; }
 .joe-list .ic { display:block; width:32px; height:32px; color:var(--brand); }
 .joe-chat { min-height:56px; background:#0b7a43; font-size:17px; text-decoration:none; }
 .joe-chat .ic { display:block; width:22px; height:22px; }
+.lock { margin-top:24px; }
+.lock h2 { margin:0; font-size:22px; line-height:1.6; }
+.lock-price { font-size:20px; font-weight:800; }
+.lock-price:empty { display:none; }
+.sub-note { display:block; width:100%; margin-bottom:14px; padding:12px 16px; border:0; border-radius:16px; background:#fff; color:var(--bad); font-weight:800; text-align:start; }
+.sub-row { display:flex; gap:8px; margin-top:12px; }
+.sub-row .btn { margin:0; }
+.state.late { background:#fff1f2; color:var(--bad); }
 .store-nav, .mine-filter { display:flex; gap:4px; margin-bottom:14px; padding:4px; border-radius:16px; background:var(--deep); }
 .store-nav button, .mine-filter button { flex:1; min-height:44px; padding:8px 6px; border:0; border-radius:12px; background:none; color:var(--on); font-weight:700; }
 .mine-filter button { font-size:13px; }
