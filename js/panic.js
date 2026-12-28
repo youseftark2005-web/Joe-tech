@@ -269,9 +269,13 @@ function showPanic(aiPart = '') {
   const empty = r.known || r.notes.length ? '' : `<div class="card"><p>${r.isPanic
     ? 'الرسالة دي مش من الأنواع المعروفة عندي. راجع النص تحت، أو صوّر أول الملف من عند panicString.'
     : 'مالقيتش كلام panic في الصورة. صوّر الملف اللي اسمه بيبدأ بـ panic-full، من أول panicString.'}</p></div>`;
+  // الشخصية بتطلع فوق النتيجة لما يبقى فيه حل بس
+  const solved = r.known || Boolean(aiPart && aiPart !== 'unknown');
   $('panicResult').innerHTML = (r.model ? `<h2 class="sec">نتيجة <bdi>${esc(r.model)}</bdi></h2>` : '<h2 class="sec">النتيجة</h2>')
+    + (solved ? '<div id="panicHero" aria-hidden="true"></div>' : '')
     + cards + (notes ? `<div class="card">${notes}</div>` : '') + empty
     + (r.known ? '<p class="panic-foot">دي ترشيحات من تجارب ورش صيانة، مش من أبل. افصل البطارية قبل ما تفك أو تركّب أي فلاتة.</p>' : '');
+  if (solved) intro.host.open($('panicHero'));
   $('panicResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
