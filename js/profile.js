@@ -57,7 +57,8 @@ async function saveProfile() {
   const row = { user_id: user.id };
   profileFields.forEach(([id, column]) => { row[column] = $(id).value.trim(); });
   row.phone = digits(row.phone);
-  if (!row.tech_name || !row.shop_name || row.phone.replace(/\D/g, '').length < 8) return msg('اكتب اسم الفني واسم المحل ورقم التليفون كامل');
+  if (!row.tech_name || !row.shop_name) return msg('اكتب اسم الفني واسم المحل');
+  if (!me.phone && !isMobile(row.phone)) return msg(MOBILE_HINT);
   const { error } = await sb.from('profiles').upsert(row);
   if (error) return authSay(error);
   await loadProfile(true);

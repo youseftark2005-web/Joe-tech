@@ -64,29 +64,6 @@ create policy "own profile" on public.profiles for all to authenticated
 revoke all on public.profiles from anon, authenticated;
 grant select, insert, update on public.profiles to authenticated;
 
--- ---------- طلبات المتخصص ----------
-create table if not exists public.referrals (
-  id             bigint generated always as identity primary key,
-  created_at     timestamptz default now(),
-  from_user      uuid default auth.uid() references auth.users (id) on delete cascade,
-  from_tech_name text, family text, model text, service_needed text, device_details text, notes text,
-  photos         text[] not null default '{}',
-  status         text default 'جديد'
-);
-alter table public.referrals enable row level security;
-drop policy if exists "see referrals" on public.referrals;
-create policy "see referrals" on public.referrals for select to authenticated
-  using (from_user = (select auth.uid()) or (select public.is_specialist()));
-drop policy if exists "send referral" on public.referrals;
-create policy "send referral" on public.referrals for insert to authenticated with check (from_user = (select auth.uid()));
-drop policy if exists "specialist updates referrals" on public.referrals;
-create policy "specialist updates referrals" on public.referrals for update to authenticated
-  using ((select public.is_specialist())) with check ((select public.is_specialist()));
-revoke all on public.referrals from anon, authenticated;
-grant select on public.referrals to authenticated;
-grant insert (from_tech_name, family, model, service_needed, device_details, notes, photos) on public.referrals to authenticated;
-grant update (status) on public.referrals to authenticated;
-
 -- ---------- كشف الجهاز ----------
 -- كل فني بيشوف ويعدّل كشوفاته هو بس
 create table if not exists public.device_checks (
@@ -265,16 +242,6 @@ revoke insert on public.store_orders from authenticated;
 revoke insert (user_id, tech_name, shop_name, phone, model, part, qty, urgent) on public.store_orders from authenticated;
 grant insert (model, part, qty, urgent) on public.store_orders to authenticated;
 
-create or replace function public.referral_from_account() returns trigger
-language plpgsql security definer set search_path = '' as $$
-begin
-  new.from_tech_name := coalesce((select nullif(trim(tech_name), '') from public.profiles where user_id = auth.uid()), new.from_tech_name);
-  return new;
-end $$;
-revoke all on function public.referral_from_account() from public, anon, authenticated;
-drop trigger if exists referral_from_account on public.referrals;
-create trigger referral_from_account before insert on public.referrals for each row execute function public.referral_from_account();
-
 -- ---------- الصور: باكيت خاص، كل واحد في فولدر باسم حسابه ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('photos', 'photos', false, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
@@ -288,11 +255,6 @@ create policy "own photos add" on storage.objects for insert to authenticated
 drop policy if exists "own photos delete" on storage.objects;
 create policy "own photos delete" on storage.objects for delete to authenticated
   using (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
-drop policy if exists "specialist sees referral photos" on storage.objects;
-create policy "specialist sees referral photos" on storage.objects for select to authenticated
-  using (bucket_id = 'photos' and (select public.is_specialist())
-    and exists (select 1 from public.referrals r where storage.objects.name = any (r.photos)));
-
 -- ---------- الاشتراك: أسبوع تجربة، وبعده صاحب التطبيق بيجدّد ----------
 create table if not exists public.subscriptions (
   user_id uuid primary key references auth.users (id) on delete cascade,
@@ -365,8 +327,114 @@ begin
   if coalesce(trim(note), '') = '' then raise exception 'اكتب الاسم أو الرقم اللي حوّلت منه'; end if;
   if months is null or months not in (1, 3, 9, 12) then raise exception 'اختار مدة الاشتراك'; end if;
   update public.subscriptions set asked_at = now(), asked_note = left(trim(note), 100), asked_months = months, refused = false where user_id = auth.uid();
+  if not found then raise exception 'الحساب مالوش اشتراك، كلّم صاحب التطبيق'; end if;
 end $$;
 revoke all on function public.ask_renewal_plan(text, int) from public, anon;
 grant execute on function public.ask_renewal_plan(text, int) to authenticated;
+
+
+-- ---------- الحماية ----------
+alter table public.repairs alter column user_id set not null;
+create index if not exists repairs_user_date on public.repairs (user_id, created_at desc);
+create index if not exists store_orders_user_date on public.store_orders (user_id, created_at desc);
+
+-- رقم موبايل مصري بس، وبشكل واحد
+create or replace function public.clean_phone(p text) returns text
+language sql immutable set search_path = '' as $$
+  select '0' || substring(regexp_replace(translate(p, '٠١٢٣٤٥٦٧٨٩', '0123456789'), '\D', '', 'g') from '^(?:0020|20|0)?(1[0125]\d{8})$');
+$$;
+revoke all on function public.clean_phone(text) from public, anon, authenticated;
+
+create or replace function public.keep_phone() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then return new; end if;
+  if tg_op = 'UPDATE' then
+    if new.phone is not distinct from old.phone then return new; end if;
+    if old.phone is not null then
+      if public.clean_phone(new.phone) is not distinct from public.clean_phone(old.phone) then new.phone := old.phone; return new; end if;
+      raise exception 'رقم التليفون ثابت مع الحساب';
+    end if;
+  end if;
+  if coalesce(new.phone, '') = '' then new.phone := null; return new; end if;
+  new.phone := public.clean_phone(new.phone);
+  if new.phone is null then raise exception 'اكتب رقم موبايل مصري صح، 11 رقم وبيبدأ بـ 01'; end if;
+  return new;
+end $$;
+revoke all on function public.keep_phone() from public, anon, authenticated;
+drop trigger if exists keep_phone_new on public.profiles;
+create trigger keep_phone_new before insert on public.profiles for each row execute function public.keep_phone();
+
+-- أسبوع التجربة للي مسجّل برقم صحيح بس، علشان محدش يعمل حسابات كتير من غير رقم
+create or replace function public.new_account() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare tel text := public.clean_phone(new.raw_user_meta_data ->> 'phone');
+begin
+  insert into public.profiles (user_id, tech_name, shop_name, phone) values (
+    new.id,
+    nullif(left(trim(new.raw_user_meta_data ->> 'tech_name'), 80), ''),
+    nullif(left(trim(new.raw_user_meta_data ->> 'shop_name'), 80), ''),
+    tel)
+  on conflict (user_id) do nothing;
+  insert into public.subscriptions (user_id, ends_at) values (new.id, case when tel is null then now() else now() + interval '7 days' end)
+  on conflict (user_id) do nothing;
+  return new;
+end $$;
+revoke all on function public.new_account() from public, anon, authenticated;
+
+-- حدود للأحجام، علشان محدش يملا قاعدة البيانات
+alter table public.profiles drop constraint if exists profiles_sizes;
+alter table public.profiles add constraint profiles_sizes check (length(tech_name) <= 80 and length(shop_name) <= 80 and length(phone) <= 20
+  and length(logo_url) <= 500000 and (logo_url = '' or logo_url ~* '^(https://|data:image/(png|jpeg|webp);base64,)'));
+alter table public.repairs drop constraint if exists repairs_sizes;
+alter table public.repairs add constraint repairs_sizes check (length(family) <= 60 and length(model) <= 80 and length(tech_name) <= 80 and length(customer_name) <= 120
+  and length(customer_phone) <= 30 and length(imei) <= 40 and length(passcode) <= 100 and length(device_details) <= 2000 and length(diagnosis) <= 4000 and length(notes) <= 4000
+  and length(priority) <= 30 and length(status) <= 30 and length(part_type) <= 80 and cardinality(repair_types) <= 60 and length(array_to_string(repair_types, ',')) <= 3000
+  and length(inspection::text) <= 5000 and part_cost between 0 and 10000000 and price between 0 and 10000000
+  and cardinality(intake_photos) <= 8 and cardinality(delivery_photos) <= 8 and length(array_to_string(intake_photos || delivery_photos, ',')) <= 2500);
+alter table public.device_checks drop constraint if exists checks_sizes;
+alter table public.device_checks add constraint checks_sizes check (length(shop_name) <= 80 and length(tech_name) <= 80 and length(model) <= 80 and length(serial) <= 40
+  and length(condition) <= 40 and length(notes) <= 4000 and length(parts::text) <= 5000);
+
+-- حد يومي لكل حساب
+create or replace function public.daily_limit() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  if auth.uid() is null then return new; end if;
+  execute format('select count(*) from public.%I where user_id = $1 and created_at > now() - interval ''1 day''', tg_table_name) into n using auth.uid();
+  if n >= tg_argv[0]::int then raise exception 'وصلت للحد اليومي، جرّب بكرة'; end if;
+  new.created_at := now();
+  return new;
+end $$;
+revoke all on function public.daily_limit() from public, anon, authenticated;
+drop trigger if exists daily_limit on public.repairs;
+create trigger daily_limit before insert on public.repairs for each row execute function public.daily_limit('300');
+drop trigger if exists daily_limit on public.device_checks;
+create trigger daily_limit before insert on public.device_checks for each row execute function public.daily_limit('300');
+drop trigger if exists daily_limit on public.store_orders;
+create trigger daily_limit before insert on public.store_orders for each row execute function public.daily_limit('50');
+
+create or replace function public.can_add_photo() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public.is_active() and (select count(*) from storage.objects where bucket_id = 'photos'
+    and name like (select auth.uid())::text || '/%' and created_at > now() - interval '1 day') < 400;
+$$;
+revoke all on function public.can_add_photo() from public, anon;
+grant execute on function public.can_add_photo() to authenticated;
+drop policy if exists "active adds photos" on storage.objects;
+create policy "active adds photos" on storage.objects as restrictive for insert to authenticated with check (bucket_id <> 'photos' or (select public.can_add_photo()));
+
+-- مساعد الـ Panic للمشتركين بس
+create or replace function public.use_ai() returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare used int;
+begin
+  if auth.uid() is null or not public.is_active() then return false; end if;
+  insert into public.ai_usage as u (user_id, day, calls) values (auth.uid(), current_date, 1)
+  on conflict (user_id, day) do update set calls = u.calls + 1
+  returning u.calls into used;
+  return used <= 40;
+end $$;
 
 notify pgrst, 'reload schema';

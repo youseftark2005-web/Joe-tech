@@ -217,7 +217,14 @@ $('logoFile').addEventListener('change', e => {
   if (e.target.files[0]) busy(e.target, () => pickLogo(e.target.files[0]));
 });
 
-sb.auth.onAuthStateChange(event => { if (event === 'PASSWORD_RECOVERY') showReset(); });
+// نفس حدود السيرفر
+Object.entries({ custName: 120, custPhone: 30, imei: 40, passcode: 100, details: 1500, diagnosis: 4000, notes: 4000, checkSerial: 40, checkNotes: 4000 })
+  .forEach(([id, max]) => { $(id).maxLength = max; });
+
+sb.auth.onAuthStateChange(event => {
+  if (event === 'PASSWORD_RECOVERY') showReset();
+  if (event === 'SIGNED_OUT' && user) location.reload(); // خرج من نافذة تانية أو الدخول انتهى
+});
 sb.auth.getSession().then(({ data }) => {
   if (!data.session) {
     if (recovering || linkFailed) msg('الرابط انتهى أو مش صالح، اطلب رابط جديد');

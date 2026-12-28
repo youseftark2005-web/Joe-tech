@@ -3,7 +3,7 @@ const authErrors = [
   [/not confirmed/i, 'افتح إيميلك ودوس على رابط التأكيد الأول'],
   [/already registered|already exists/i, 'الإيميل ده عليه حساب، ادخل بيه'],
   [/database error|one_account_per_phone/i, 'رقم التليفون ده عليه حساب قبل كده. ادخل بنفس الإيميل، كل فني ليه حساب واحد'],
-  [/password/i, 'كلمة السر ضعيفة، خليها 6 حروف أو أكتر'],
+  [/password/i, 'كلمة السر ضعيفة، خليها 8 حروف أو أكتر'],
   [/rate limit|too many/i, 'محاولات كتير، استنى شوية وجرّب تاني'],
   [/fetch|network/i, 'مفيش نت، جرّب تاني']
 ];
@@ -18,16 +18,20 @@ function setAuthMode(isNew) {
   $('newFields').classList.toggle('hidden', !isNew);
   $('newFields').querySelectorAll('input').forEach(i => { i.disabled = !isNew; });
   $('pass').autocomplete = isNew ? 'new-password' : 'current-password';
-  $('pass').minLength = isNew ? 6 : 0;
+  $('pass').minLength = isNew ? 8 : 0;
   $('authGo').textContent = isNew ? 'اعمل الحساب' : 'دخول';
   $('signUpBtn').textContent = isNew ? 'عندي حساب، ادخل' : 'حساب فني جديد';
   $('forgotBtn').classList.toggle('hidden', isNew);
 }
 
+// موبايل مصري: 01xxxxxxxxx أو +201xxxxxxxxx
+const isMobile = text => /^(?:0020|20|0)?1[0125]\d{8}$/.test(digits(text).replace(/\D/g, ''));
+const MOBILE_HINT = 'اكتب رقم موبايل مصري صح، 11 رقم وبيبدأ بـ 01';
+
 async function signUp() {
   msg();
   const phone = digits($('newPhone').value).trim();
-  if (phone.replace(/\D/g, '').length < 8) return msg('رقم التليفون مش كامل');
+  if (!isMobile(phone)) return msg(MOBILE_HINT);
   const info = { tech_name: $('newName').value.trim(), shop_name: $('newShop').value.trim(), phone };
   if (!info.tech_name || !info.shop_name) return msg('اكتب اسمك واسم المحل');
   const { data, error } = await sb.auth.signUp({ email: $('email').value.trim(), password: $('pass').value, options: { data: info } });
@@ -62,8 +66,10 @@ function showLogin() {
 
 async function start() {
   if (recovering) return;
-  const { data } = await sb.auth.getUser();
+  const { data, error } = await sb.auth.getUser();
   user = data.user;
+  // النت واقع: مانطلّعوش بره حسابه
+  if (!user && error && /fetch|network|load failed/i.test(`${error.name} ${error.message}`)) user = ((await sb.auth.getSession()).data.session || {}).user;
   if (!user) return showLogin();
   $('authBox').classList.add('hidden');
   intro.buddy.clear();
@@ -248,7 +254,7 @@ async function copyPay() {
 let allSubs = [], subBefore = {}, subPick = {};
 async function loadSubs() {
   if (!storeOwner) return;
-  const [subs, people] = await Promise.all([sb.from('subscriptions').select('*').range(0, 999), sb.from('profiles').select('*').range(0, 999)]);
+  const [subs, people] = await Promise.all([sb.from('subscriptions').select('*').range(0, 999), sb.from('profiles').select('user_id,tech_name,shop_name,phone').range(0, 999)]);
   if (subs.error || people.error) return msg((subs.error || people.error).message);
   allSubs = subs.data.filter(x => x.user_id !== user.id).sort((a, b) => (b.asked_at ? 1 : 0) - (a.asked_at ? 1 : 0) || new Date(a.ends_at) - new Date(b.ends_at));
   $('askBadge').textContent = allSubs.filter(x => x.asked_at).length || '';
