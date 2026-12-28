@@ -2,6 +2,7 @@
 // المساعد بيقرا صورة الـ panic-full (شوف «مساعد الـ Panic» تحت)، ولو مش متاح بتتقرا على الجهاز نفسه
 // المصادر: iFixit (iPhone SMC Panic Assert)، nopowerfix، irepairrimini، checkpanicfull، vccboardrepairs. مش من أبل، فالنتيجة ترشيح مش حكم نهائي
 const OCR_LIB = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const OCR_HASH = 'sha256-qOKZGNCYsrBuEBK9rv+0rsBEXF1WVHCQI+C9H0QqgOg=';
 
 const iphoneIds = {
   '8,1': 'iPhone 6s', '8,2': 'iPhone 6s Plus', '8,4': 'iPhone SE 1', '9,1': 'iPhone 7', '9,3': 'iPhone 7', '9,2': 'iPhone 7 Plus', '9,4': 'iPhone 7 Plus',
@@ -306,7 +307,7 @@ async function readShots(files) {
   panicSay('بنجهّز القراءة... أول مرة بتاخد وقت أطول شوية.');
   try {
     if (!ocrWorker) {
-      await loadScript(OCR_LIB, () => window.Tesseract);
+      await loadScript(OCR_LIB, () => window.Tesseract, OCR_HASH);
       ocrWorker = await Tesseract.createWorker('eng');
       await ocrWorker.setParameters({ tessedit_pageseg_mode: '6' });
     }

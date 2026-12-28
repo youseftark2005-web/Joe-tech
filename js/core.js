@@ -5,8 +5,17 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
 let user = null;
 
+// رسايل السيرفر الإنجليزي بتظهر بكلام مفهوم
+const serverSays = [
+  [/row-level security|permission denied/i, 'العملية دي مش مسموحة. اتأكد إن اشتراكك شغال وافتح التطبيق تاني'],
+  [/check constraint|too long|out of range|invalid input/i, 'فيه خانة طويلة زيادة أو رقم مش مظبوط، راجعها'],
+  [/jwt|refresh token|not authenticated/i, 'الدخول انتهى، اقفل التطبيق وادخل تاني'],
+  [/failed to fetch|networkerror|load failed/i, 'مفيش نت، جرّب تاني']
+];
+const plain = text => (serverSays.find(([test]) => test.test(text || '')) || [0, text || ''])[1];
+
 function msg(text) {
-  $('msg').textContent = text || '';
+  $('msg').textContent = plain(text);
   if (text) window.scrollTo(0, 0);
 }
 

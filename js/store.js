@@ -225,7 +225,7 @@ function renderPrices() {
 }
 
 function storeSay(id, text, state) {
-  $(id).textContent = text;
+  $(id).textContent = plain(text);
   $(id).className = `scan-msg ${state}`;
 }
 

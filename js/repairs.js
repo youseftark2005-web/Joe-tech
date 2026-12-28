@@ -5,6 +5,7 @@ let editingId = null;
 
 // ---------- قراءة الـ IMEI أو الرقم التسلسلي من صورة الباركود ----------
 const SCAN_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js';
+const SCAN_HASH = 'sha512-r6rDA7W6ZeQhvl8S7yRVQUKVHdexq+GAlNkNNqVC7YyIV+NwqCTJe2hDWCiffTyRNOeGEzRRJ9ifvRm/HCzGYg==';
 // آخر رقم في الـ IMEI بيأكد إن الباقي مقروء صح
 function validImei(code) {
   if (!/^\d{15}$/.test(code) || /^0+$/.test(code)) return false;
@@ -23,11 +24,14 @@ function readCode(text) {
   return null;
 }
 
-function loadScript(src, ready) {
+// integrity: لو الملف اتغيّر عند المصدر المتصفح مابيشغّلوش
+function loadScript(src, ready, integrity) {
   if (ready()) return Promise.resolve();
   return new Promise((resolve, reject) => {
     const script = document.createElement('script');
     script.src = src;
+    script.crossOrigin = 'anonymous';
+    script.integrity = integrity;
     script.onload = resolve;
     script.onerror = () => { script.remove(); reject(new Error('lib')); };
     document.head.appendChild(script);
@@ -43,7 +47,7 @@ async function scanPhoto(file) {
   scanSay('بنقرا الباركود...');
   let text;
   try {
-    await loadScript(SCAN_LIB, () => window.Html5Qrcode);
+    await loadScript(SCAN_LIB, () => window.Html5Qrcode, SCAN_HASH);
     const f = Html5QrcodeSupportedFormats;
     const scanner = new Html5Qrcode('scanStill', {
       formatsToSupport: [f.CODE_128, f.CODE_39, f.DATA_MATRIX, f.QR_CODE],
