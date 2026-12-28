@@ -1,5 +1,7 @@
 // [id الخانة, اسم العمود في الداتابيز, اسم الرابط اللي بيظهر فوق]
 const profileFields = [
+  ['pTech', 'tech_name'],
+  ['pPhone', 'phone'],
   ['pShop', 'shop_name'],
   ['pLogo', 'logo_url'],
   ['pWa', 'whatsapp_url', 'واتساب'],
@@ -14,12 +16,22 @@ const profileFields = [
 
 // مانحفظش قبل ما البيانات القديمة تتحمّل، علشان مانمسحهاش
 let profileLoaded = false;
+let me = {}; // بيانات صاحب الحساب اللي داخل دلوقتي
+
+// الحساب هو اللي بيحدد مين الفني ومين صاحب المتجر
+function showWho() {
+  const role = storeOwner ? 'صاحب المتجر' : 'فني';
+  $('who').textContent = me.tech_name ? `${me.tech_name}، ${role}` : role;
+  $('myRole').textContent = role;
+  $('pPhone').readOnly = Boolean(me.phone);
+  ['tech', 'rTech', 'checkTech'].forEach(id => { $(id).value = me.tech_name || ''; });
+}
 
 // headerOnly = حدّث اللوجو والروابط بس
 async function loadProfile(headerOnly) {
   const { data, error } = await sb.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
   if (error) return msg(error.message);
-  const p = data || {};
+  const p = me = data || {};
 
   // بنملا الخانات دايماً عشان الحفظ مايمسحش بيانات قديمة
   if (!headerOnly || data) {
@@ -58,8 +70,11 @@ async function saveProfile() {
   if (!profileLoaded) return msg('بيانات المحل لسه ماتحمّلتش، افتح «حسابي» تاني');
   const row = { user_id: user.id };
   profileFields.forEach(([id, column]) => { row[column] = $(id).value.trim(); });
+  row.phone = digits(row.phone);
+  if (!row.tech_name || !row.shop_name || row.phone.replace(/\D/g, '').length < 8) return msg('اكتب اسم الفني واسم المحل ورقم التليفون كامل');
   const { error } = await sb.from('profiles').upsert(row);
-  if (error) return msg(error.message);
+  if (error) return authSay(error);
   await loadProfile(true);
+  showWho();
   alert('اتحفظ');
 }

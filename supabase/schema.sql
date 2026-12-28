@@ -207,6 +207,70 @@ grant select on public.store_orders to authenticated;
 grant insert (user_id, tech_name, shop_name, phone, model, part, qty, urgent) on public.store_orders to authenticated;
 grant update (reply_price, reply_delivery, reply_note, replied_at, shipped_at, delivered_at) on public.store_orders to authenticated;
 
+-- ---------- الحساب هو اللي بيحدد الفني ----------
+-- الاسم والمحل والتليفون بيتكتبوا مرة واحدة مع الحساب، والطلبات بتاخدهم منه في السيرفر
+alter table public.profiles add column if not exists tech_name text;
+alter table public.profiles add column if not exists phone text;
+
+create or replace function public.new_account() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.profiles (user_id, tech_name, shop_name, phone) values (
+    new.id,
+    nullif(left(trim(new.raw_user_meta_data ->> 'tech_name'), 80), ''),
+    nullif(left(trim(new.raw_user_meta_data ->> 'shop_name'), 80), ''),
+    nullif(left(trim(new.raw_user_meta_data ->> 'phone'), 20), ''))
+  on conflict (user_id) do nothing;
+  return new;
+end $$;
+revoke all on function public.new_account() from public, anon, authenticated;
+drop trigger if exists new_account on auth.users;
+create trigger new_account after insert on auth.users for each row execute function public.new_account();
+
+-- حساب واحد لكل رقم تليفون (01… و+201… نفس الرقم)، والفني مايقدرش يغيّر رقمه
+create unique index if not exists one_account_per_phone on public.profiles (right(regexp_replace(phone, '\D', '', 'g'), 10));
+create or replace function public.keep_phone() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if auth.uid() is not null and old.phone is not null and new.phone is distinct from old.phone then
+    raise exception 'رقم التليفون ثابت مع الحساب';
+  end if;
+  return new;
+end $$;
+drop trigger if exists keep_phone on public.profiles;
+create trigger keep_phone before update on public.profiles for each row execute function public.keep_phone();
+
+create or replace function public.order_from_account() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare p public.profiles;
+begin
+  new.user_id := auth.uid();
+  select * into p from public.profiles where user_id = new.user_id;
+  if coalesce(trim(p.tech_name), '') = '' or coalesce(trim(p.shop_name), '') = '' or length(coalesce(p.phone, '')) < 8 then
+    raise exception 'كمّل اسمك واسم المحل ورقمك في «حسابي» الأول';
+  end if;
+  new.tech_name := left(p.tech_name, 80);
+  new.shop_name := left(p.shop_name, 80);
+  new.phone := left(p.phone, 20);
+  return new;
+end $$;
+revoke all on function public.order_from_account() from public, anon, authenticated;
+drop trigger if exists order_from_account on public.store_orders;
+create trigger order_from_account before insert on public.store_orders for each row execute function public.order_from_account();
+revoke insert on public.store_orders from authenticated;
+revoke insert (user_id, tech_name, shop_name, phone, model, part, qty, urgent) on public.store_orders from authenticated;
+grant insert (model, part, qty, urgent) on public.store_orders to authenticated;
+
+create or replace function public.referral_from_account() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  new.from_tech_name := coalesce((select nullif(trim(tech_name), '') from public.profiles where user_id = auth.uid()), new.from_tech_name);
+  return new;
+end $$;
+revoke all on function public.referral_from_account() from public, anon, authenticated;
+drop trigger if exists referral_from_account on public.referrals;
+create trigger referral_from_account before insert on public.referrals for each row execute function public.referral_from_account();
+
 -- ---------- الصور: باكيت خاص، كل واحد في فولدر باسم حسابه ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('photos', 'photos', false, 5242880, array['image/jpeg', 'image/png', 'image/webp'])

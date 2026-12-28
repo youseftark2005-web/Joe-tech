@@ -171,19 +171,11 @@ async function stepOrder(id, step) {
   await loadOrders();
 }
 
-// بيانات الفني بتتحفظ على جهازه علشان مايكتبهاش كل مرة
-function techInfo(save) {
-  try {
-    if (save) return localStorage.setItem('joe-tech-info', JSON.stringify(save));
-    return JSON.parse(localStorage.getItem('joe-tech-info') || '{}');
-  } catch (e) { return {}; }
-}
-
 function renderDeal(done = false) {
   $('storeDeal').classList.toggle('hidden', !storePart);
   if (!storePart) return;
   const model = $('storeModel').value, row = storeRows[storePart] || {}, priced = row.price != null;
-  const when = row.delivery || storeInfo.delivery, info = techInfo();
+  const when = row.delivery || storeInfo.delivery;
   const head = `<h3>${esc(storePart)} <bdi>${esc(model)}</bdi></h3>`;
   if (done) {
     $('storeDeal').innerHTML = `${head}<p class="order-reply"><strong>طلبك اتسجل</strong><br>الرد بالسعر وحالة التوصيل هيظهروا في «طلباتي».</p><button type="button" class="btn" data-store-page="mine">شوف طلباتي</button>`;
@@ -194,10 +186,8 @@ function renderDeal(done = false) {
     ${priced ? `<p class="cost">${priceText(row.price)} <small>جنيه</small></p>` : '<p>السعر هيوصلك هنا بعد ما تطلب.</p>'}
     <p class="when">التوصيل: <b>${esc(when) || 'هيتأكد في الرد'}</b></p>
     <form id="orderForm">
-      <label for="orderName">اسم الفني</label><input id="orderName" autocomplete="name" maxlength="80" required value="${esc(info.name || $('tech').value)}">
-      <label for="orderShop">اسم المحل</label><input id="orderShop" autocomplete="organization" maxlength="80" required value="${esc(info.shop || $('pShop').value)}">
-      <div class="two"><div><label for="orderPhone">رقم التليفون</label><input id="orderPhone" type="tel" dir="ltr" autocomplete="tel" maxlength="20" required value="${esc(info.phone)}"></div>
-        <div><label for="orderQty">العدد</label><input id="orderQty" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" required></div></div>
+      <dl class="facts"><dt>الفني</dt><dd>${esc(me.tech_name) || '-'}</dd><dt>المحل</dt><dd>${esc(me.shop_name) || '-'}</dd><dt>التليفون</dt><dd><bdi dir="ltr">${esc(me.phone) || '-'}</bdi></dd></dl>
+      <label for="orderQty">العدد</label><input id="orderQty" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" required>
       <p class="when">وقت الطلب: <b id="orderNow">${orderWhen(new Date())}</b></p>
       <button type="button" id="orderUrgent" class="urgent-btn" aria-pressed="false">مستعجل</button>
       <button type="submit" id="orderSend" class="btn">اطلب القطعة</button>
@@ -206,16 +196,13 @@ function renderDeal(done = false) {
 }
 
 async function sendOrder() {
-  const phone = digits($('orderPhone').value);
-  if (phone.replace(/\D/g, '').length < 8) return storeSay('orderMsg', 'رقم التليفون مش كامل', 'bad');
+  if (!me.tech_name || !me.shop_name || !me.phone) return storeSay('orderMsg', 'كمّل اسمك واسم المحل ورقمك في «حسابي» الأول', 'bad');
+  // الاسم والمحل والتليفون بيتاخدوا من الحساب في السيرفر، مش من هنا
   const row = {
-    user_id: user.id, tech_name: $('orderName').value.trim(), shop_name: $('orderShop').value.trim(), phone,
     model: $('storeModel').value, part: storePart, qty: Math.max(1, Math.round(+$('orderQty').value) || 1), urgent: orderUrgent
   };
-  if (!row.tech_name || !row.shop_name) return storeSay('orderMsg', 'اكتب اسمك واسم المحل', 'bad');
   const { error } = await sb.from('store_orders').insert(row);
   if (error) return storeSay('orderMsg', error.message, 'bad');
-  techInfo({ name: row.tech_name, shop: row.shop_name, phone });
   renderDeal(true);
   await loadOrders();
 }

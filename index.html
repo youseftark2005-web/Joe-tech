@@ -21,8 +21,8 @@
   <header class="topbar">
     <div class="brandmark" id="brandIcon"></div>
     <img id="logo" class="hidden" alt="لوجو المحل">
-    <div class="grow"><h1 id="shopTitle">JOE Tech</h1><small>إدارة محل الصيانة</small></div>
-    <button type="button" id="profBtn" data-tab="tabProf" data-icon="user">حسابي</button>
+    <div class="grow"><h1 id="shopTitle">JOE Tech</h1><small id="who">إدارة محل الصيانة</small></div>
+    <button type="button" id="profBtn" class="hidden" data-tab="tabProf" data-icon="user">حسابي</button>
   </header>
   <main>
   <div id="links" class="links"></div>
@@ -34,17 +34,26 @@
     <p id="installApple">من Safari: دوس زرار المشاركة، وبعده «إضافة إلى الشاشة الرئيسية».</p>
   </div>
 
-  <div id="authBox">
+  <div id="authBox" class="hidden">
     <div class="hero" id="hero"></div>
-    <h2 class="sec">تسجيل الدخول</h2>
+    <h2 class="sec" id="authTitle">تسجيل الدخول</h2>
       <div class="card">
       <form id="authForm">
+        <div id="newFields" class="hidden">
+          <label for="newName">اسم الفني</label>
+          <input id="newName" autocomplete="name" maxlength="80" required disabled>
+          <label for="newShop">اسم المحل</label>
+          <input id="newShop" autocomplete="organization" maxlength="80" required disabled>
+          <label for="newPhone">رقم التليفون</label>
+          <input id="newPhone" type="tel" dir="ltr" autocomplete="tel" maxlength="20" required disabled>
+          <p class="hint">كل فني ليه حساب واحد برقمه. احفظ الإيميل وكلمة السر علشان تدخل بيهم كل مرة.</p>
+        </div>
         <label for="email">الإيميل</label>
         <input id="email" type="email" autocomplete="email" required>
         <label for="pass">كلمة السر</label>
         <input id="pass" type="password" autocomplete="current-password" required>
-        <button type="submit" class="btn">دخول</button>
-        <button type="button" id="signUpBtn" class="btn soft">حساب جديد</button>
+        <button type="submit" id="authGo" class="btn">دخول</button>
+        <button type="button" id="signUpBtn" class="btn soft">حساب فني جديد</button>
         <button type="button" id="forgotBtn" class="link">نسيت كلمة السر؟</button>
       </form>
     </div>
@@ -106,7 +115,7 @@
       <h2 class="sec">تشخيص الفني</h2>
       <div class="card">
         <label for="tech">اسم الفني</label>
-        <input id="tech">
+        <input id="tech" readonly>
         <label for="diagnosis">تشخيص الفني لعطل الجهاز</label>
         <textarea id="diagnosis" rows="3"></textarea>
         <label for="notes">ملاحظات الفني</label>
@@ -180,7 +189,7 @@
           <p>كشف جهاز</p>
         </header>
         <label for="checkTech">اسم الفني</label>
-        <input id="checkTech" autocomplete="off">
+        <input id="checkTech" readonly>
         <label for="checkModel">الجهاز</label>
         <div class="pick"><select id="checkModel" required></select><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
         <label for="checkSerial">سيريال الجهاز أو IMEI</label>
@@ -257,7 +266,7 @@
       <h2 class="sec">طلب صيانة من متخصص</h2>
       <div class="card">
       <label for="rTech">اسمك</label>
-      <input id="rTech">
+      <input id="rTech" readonly>
       <label for="rFamily">نوع الجهاز</label>
       <select id="rFamily"></select>
       <label for="rModel">الموديل</label>
@@ -277,14 +286,17 @@
     </section>
 
     <section id="tabProf" class="hidden">
-      <h2 class="sec">بيانات المحل</h2>
+      <h2 class="sec">حسابي</h2>
       <div class="card">
+      <p class="account"><span id="myRole" class="state"></span> <bdi id="myEmail"></bdi></p>
       <div class="logo-edit">
         <div class="avatar big" id="logoPreview"></div>
         <label class="btn soft">اختار صورة اللوجو<input type="file" id="logoFile" accept="image/*"></label>
       </div>
       <input type="hidden" id="pLogo">
-<label for="pShop">اسم المحل</label><input id="pShop">
+<label for="pTech">اسم الفني</label><input id="pTech" autocomplete="name" maxlength="80">
+      <label for="pShop">اسم المحل</label><input id="pShop" maxlength="80">
+      <label for="pPhone">رقم التليفون</label><input id="pPhone" type="tel" dir="ltr" autocomplete="tel" maxlength="20"><small>الرقم ثابت مع الحساب، ولو عايز تغيّره كلّم صاحب المتجر.</small>
       <label for="pWa">واتساب (رابط)</label><input id="pWa">
       <label for="pFb">فيسبوك</label><input id="pFb">
       <label for="pIg">إنستجرام</label><input id="pIg">
