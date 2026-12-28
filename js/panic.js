@@ -308,7 +308,7 @@ async function readShots(files) {
   try {
     if (!ocrWorker) {
       await loadScript(OCR_LIB, () => window.Tesseract, OCR_HASH);
-      ocrWorker = await Tesseract.createWorker('eng');
+      ocrWorker = await Tesseract.createWorker('eng', 1, OCR_OPTIONS);
       await ocrWorker.setParameters({ tessedit_pageseg_mode: '6' });
     }
   } catch (e) {

@@ -247,9 +247,9 @@ button.plan > span { box-sizing:border-box; }
 .insp:last-child { border:0; }
 .insp > span { display:flex; align-items:center; gap:9px; font-weight:600; font-size:14px; }
 .insp > span .ic { color:var(--brand); }
-.seg { display:flex; gap:4px; background:var(--bg); padding:3px; border-radius:12px; }
+.seg { flex:none; max-width:100%; display:flex; gap:4px; background:var(--bg); padding:3px; border-radius:12px; }
 .seg label { margin:0; cursor:pointer; }
-.seg span { display:block; padding:4px 13px; border-radius:9px; color:var(--muted); }
+.seg span { white-space:nowrap; display:block; padding:4px 13px; border-radius:9px; color:var(--muted); }
 .seg .good input:checked + span { background:var(--good); color:#fff; }
 .seg .bad input:checked + span { background:var(--bad); color:#fff; }
 
@@ -369,7 +369,10 @@ button.plan > span { box-sizing:border-box; }
 
 .parts { display:flex; align-items:center; justify-content:center; gap:10px; height:100%; }
 .mock .parts img { height:100%; width:auto; max-width:none; }
+html.store .pay-only, html.store #subNote { display:none !important; }
+a.link { text-align:center; text-decoration:none; }
 .link { display:block; margin:12px auto 0; border:0; background:none; color:var(--brand); font-weight:600; font-size:13px; }
+.link.danger-link { color:#b91c1c; }
 .actions .btn[data-edit-btn] { width:auto; flex:none; padding-inline:18px; }
 form .chips { margin-top:12px; }
 .mock.small .turn { scale:.9; }

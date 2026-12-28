@@ -1,2 +1,10 @@
 .DS_Store
 .env
+
+android/app/src/main/assets/
+android/**/build/
+android/.gradle/
+*.jks
+*.keystore
+shots/
+out/

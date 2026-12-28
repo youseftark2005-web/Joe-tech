@@ -272,5 +272,5 @@ async function printCheck(id) {
   document.title = `كشف ${x.model}`;
   document.body.classList.add('printing');
   addEventListener('afterprint', () => { document.body.classList.remove('printing'); document.title = title; }, { once: true });
-  window.print();
+  if (window.AndroidPrint) AndroidPrint.print(document.title); else window.print();
 }
