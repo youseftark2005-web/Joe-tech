@@ -147,7 +147,6 @@ function checkCard(x) {
     <div class="tags">${tags}</div>
     ${x.notes ? `<p>${esc(x.notes)}</p>` : ''}
     <footer class="sheet-end"><span>${checkDay(when)}</span><span>${checkHour(when)}</span></footer>
-    <p class="sheet-brand" dir="ltr">${appLogo('#0a50dc', '#fff', '#a9d5ff')}JOE Tech</p>
     ${gallery([x.serial_photo], 'صورة السيريال', checkUrls)}
     ${handBox(x)}
     <button type="button" class="btn" data-check-print="${esc(x.id)}">اطبع الكشف</button>
@@ -215,24 +214,11 @@ async function newPaper() {
     lines.slice(0, room).forEach((l, i) => put(i === room - 1 && lines.length > room ? `${l}…` : l, right, y + 60 + i * 54, 34, 400, 'right', W - 2 * edge));
     return y + 6 + Math.min(room, lines.length) * 54;
   };
-  // آخر الورقة: التاريخ والوقت، وتحتهم لوجو JOE Tech واسمه
+  // آخر الورقة: التاريخ والوقت بس
   const foot = when => {
-    line(H - 300, 5);
-    put(checkDay(when), right, H - 230, 38, 600);
-    put(checkHour(when), edge, H - 230, 38, 600, 'left');
-    c.font = font(46, 800);
-    const name = c.measureText('JOE Tech').width, tall = 108, wide = tall * 220 / 388, from = (W - wide - 24 - name) / 2, k = tall / 388;
-    c.save();
-    c.translate(from - 146 * k, H - 172 - 62 * k);
-    c.scale(k, k);
-    const round = (px, py, w, h, rad, color) => { c.fillStyle = color; c.beginPath(); if (c.roundRect) c.roundRect(px, py, w, h, rad); else c.rect(px, py, w, h); c.fill(); };
-    round(146, 62, 220, 388, 56, '#0a50dc');
-    round(218, 90, 76, 20, 10, '#fff');
-    c.strokeStyle = '#fff'; c.lineWidth = 46; c.lineCap = 'round';
-    c.stroke(new Path2D('M302 178V320a50 50 0 01-100 0'));
-    c.fillStyle = '#a9d5ff'; c.beginPath(); c.arc(202, 178, 23, 0, 7); c.fill();
-    c.restore();
-    put('JOE Tech', from + wide + 24, H - 102, 46, 800, 'left');
+    line(H - 180, 5);
+    put(checkDay(when), right, H - 110, 38, 600);
+    put(checkHour(when), edge, H - 110, 38, 600, 'left');
   };
   return { canvas, c, W, H, edge, right, ink, put, line, wrap, foot };
 }
@@ -273,13 +259,13 @@ async function checkSheet(x) {
   if (weakNotes) {
     y += 24;
     put('ملاحظات المكونات', right, y, 42, 800);
-    y = wrap(weakNotes, y, H - 350 - (x.notes ? 130 : 0)) + 50;
+    y = wrap(weakNotes, y, H - 230 - (x.notes ? 130 : 0)) + 50;
   }
 
   if (x.notes) {
     y += 34;
     put('ملاحظات', right, y, 42, 800);
-    wrap(x.notes, y, H - 350);
+    wrap(x.notes, y, H - 230);
   }
 
   foot(new Date(x.created_at));
@@ -320,7 +306,7 @@ async function printCheck(id) {
 async function repairSheet(x, kind) {
   const { canvas, W, H, edge, right, put, line, wrap, foot } = await newPaper();
   const { color, fault } = splitDetails(x.device_details);
-  put(me.shop_name || 'JOE Tech', W / 2, 190, 78, 800, 'center', W - 2 * edge);
+  put(me.shop_name || '', W / 2, 190, 78, 800, 'center', W - 2 * edge);
   if (x.tech_name) put(`الفني: ${x.tech_name}`, W / 2, 262, 38, 600, 'center', W - 2 * edge);
   put('ورقة صيانة', W / 2, x.tech_name ? 326 : 262, 38, 400, 'center');
   line(366, 5);
@@ -343,7 +329,7 @@ async function repairSheet(x, kind) {
   // الأسعار محجوز لها مكان تحت، علشان الكلام الطويل مايغطيش عليها
   const egp = n => `${(+n || 0).toLocaleString('ar-EG')} جنيه`;
   const prices = kind === 'none' ? [] : kind === 'full' ? [['تكلفة القطعة', x.part_cost], ['السعر', x.price], ['الربح', x.profit]] : [['السعر', x.price]];
-  const end = H - 350 - (prices.length ? prices.length * 84 + 40 : 0);
+  const end = H - 230 - (prices.length ? prices.length * 84 + 40 : 0);
   const insp = Object.entries(x.inspection || {}).map(([k, v]) => inspText(k, v)).join('، ');
   [['العطل', fault], ['التشخيص', x.diagnosis], ['فحص الاستلام', insp], ['ملاحظات الفني', kind === 'full' ? x.notes : '']].filter(([, v]) => v).forEach(([name, value], i, all) => {
     if (y + 140 > end) return;
