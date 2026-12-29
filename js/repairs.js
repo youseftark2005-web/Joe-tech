@@ -332,6 +332,42 @@ async function saveEdit(form) {
   await loadRepairs();
 }
 
+// ---------- شكل الجهاز في الأجهزة المحفوظة ----------
+// بيترسم بلون الجهاز مرة واحدة لكل موديل ولون، وبيتصغّر علشان الأجهزة الكتير ماتتقّلش الموبايل
+const lookUrls = new Map();
+function deviceShot(family, model, colorName) {
+  const keys = (modelColors[model] || '').split(' ').filter(k => colorInfo[k]);
+  const key = keys.find(k => colorInfo[k][0] === colorName) || keys[0];
+  const id = `${model}|${key}`;
+  if (!lookUrls.has(id)) lookUrls.set(id, (async () => {
+    const name = key && realPhoto.design(family, model, key);
+    if (!name) throw new Error('no picture');
+    const full = document.createElement('canvas');
+    await realPhoto.draw(full, name, colorInfo[key][1]);
+    const small = document.createElement('canvas'), scale = Math.min(1, 330 / full.height);
+    small.width = Math.round(full.width * scale); small.height = Math.round(full.height * scale);
+    const ctx = small.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(full, 0, 0, small.width, small.height);
+    const blob = await new Promise(done => small.toBlob(done, 'image/png'));
+    return URL.createObjectURL(blob);
+  })());
+  return lookUrls.get(id);
+}
+// بيرسم الأجهزة اللي قربت تظهر على الشاشة بس
+const shotWatch = new IntersectionObserver(items => items.forEach(({ isIntersecting, target }) => {
+  if (!isIntersecting) return;
+  shotWatch.unobserve(target);
+  const { family, model, color } = target.dataset;
+  deviceShot(family, model, color).then(url => {
+    target.innerHTML = `<img src="${url}" alt="${esc(model)}">`;
+  }).catch(() => { /* مالوش صورة: الأيقونة بتفضل */ });
+}), { rootMargin: '400px' });
+function watchLooks() {
+  shotWatch.disconnect();
+  $('list').querySelectorAll('.dev-look').forEach(el => shotWatch.observe(el));
+}
+
 function repairCard(x) {
   if (String(x.id) === editingId) return editForm(x);
   const insp = Object.entries(x.inspection || {}).map(([k, v]) =>
@@ -349,11 +385,15 @@ function repairCard(x) {
     ['وقت الإصلاح', x.repair_at && new Date(x.repair_at).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })]
   ].filter(([, value]) => value).map(([name, value]) => `<dt>${name}</dt><dd>${value}</dd>`).join('');
   return `<article class="card repair">
+    <div class="dev-shots">
+      <div class="dev-look" data-family="${esc(x.family)}" data-model="${esc(x.model)}" data-color="${esc(color)}">${icon(familyIcons[x.family])}</div>
+      ${cover ? `<a class="dev-real" href="${esc(cover)}" target="_blank" rel="noopener"><img src="${esc(cover)}" alt="صورة الجهاز عند الاستلام"></a>` : ''}
+    </div>
     <header>
-      <div class="avatar">${cover ? `<img src="${esc(cover)}" alt="">` : icon(familyIcons[x.family])}</div>
       <div class="grow">
+        <span class="dev-kind">${icon(familyIcons[x.family])}${esc(x.family)}</span>
         <b><bdi>${esc(x.model)}</bdi>${color ? `، ${esc(color)}` : ''}</b>
-        <small>${esc(x.family)} · ${new Date(x.created_at).toLocaleDateString('ar-EG')} · ${esc(x.tech_name) || '-'}</small>
+        <small>${new Date(x.created_at).toLocaleDateString('ar-EG')} · ${esc(x.tech_name) || '-'}</small>
       </div>
     </header>
     ${fault ? `<p class="fault"><small>العطل</small>${esc(fault)}</p>` : ''}
@@ -392,6 +432,7 @@ function renderRepairs() {
     [x.customer_name, x.customer_phone, x.imei, x.model, x.family, x.tech_name, x.device_details, x.diagnosis, x.notes].join(' ').toLowerCase().includes(q));
   $('list').innerHTML = shown.map(repairCard).join('') ||
     `<div class="card empty">${icon('phone')}<p>${q ? 'مفيش جهاز بالبيانات دي' : `مفيش أجهزة في «${boxes[boxNow]}»`}</p></div>`;
+  watchLooks();
 }
 
 async function loadRepairs() {
