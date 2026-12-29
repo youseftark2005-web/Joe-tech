@@ -7,6 +7,8 @@
 - `supabase/schema.sql` قاعدة البيانات كاملة، ومعاها خطوة تحديد صاحب التطبيق.
 - `supabase/functions/panic-ai` مساعد الـ Panic (محتاج `ANTHROPIC_API_KEY`). من غيره الصورة بتتقرا على الجهاز وتتحلل من الجدول.
 
+- `supabase/functions/new-tech` إشعار لصاحب التطبيق بكل فني جديد (`verify_jwt` مقفول، ومفاتيحه في جدول `push_config`).
+
 المفاتيح السرية مكانها Supabase > Edge Functions > Secrets.
 
 ## التنزيل على الموبايل

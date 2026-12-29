@@ -51,6 +51,7 @@ async function signIn() {
 }
 
 async function signOut() {
+  try { await dropPush(); } catch (e) { console.warn('push', e); } // الجهاز بيتسجل تاني لما يدخل
   await sb.auth.signOut();
   location.reload();
 }

@@ -95,7 +95,10 @@ function setStoreView() {
 async function startOrders() {
   const { data } = await sb.rpc('is_specialist');
   storeOwner = storeEditing = Boolean(data);
-  if (storeOwner) await Promise.all([loadOrders(), loadSubs()]);
+  if (storeOwner) {
+    await Promise.all([loadOrders(), loadSubs()]);
+    startPush();
+  }
   clearInterval(orderTimer);
   orderTimer = setInterval(() => {
     if (!document.hidden && storeOwner) loadSubs();

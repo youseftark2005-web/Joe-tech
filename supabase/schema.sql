@@ -468,4 +468,57 @@ begin
   return used <= 40;
 end $$;
 
+-- إشعار لصاحب التطبيق لما فني جديد يعمل حساب (functions/new-tech)
+create extension if not exists pg_net;
+
+create table if not exists public.push_config (
+  id int primary key default 1 check (id = 1),
+  hook_secret text not null default (gen_random_uuid()::text || gen_random_uuid()::text),
+  public_key text,
+  private_key text
+);
+alter table public.push_config enable row level security;
+revoke all on public.push_config from anon, authenticated;
+grant select, update on public.push_config to service_role;
+insert into public.push_config (id) values (1) on conflict do nothing;
+
+create table if not exists public.push_devices (
+  endpoint text primary key check (endpoint ~ '^https://' and length(endpoint) <= 1000),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  p256dh text not null check (length(p256dh) <= 200),
+  auth text not null check (length(auth) <= 100),
+  created_at timestamptz not null default now()
+);
+create index if not exists push_devices_user on public.push_devices (user_id);
+alter table public.push_devices enable row level security;
+revoke all on public.push_devices from anon, authenticated;
+grant select, insert, update, delete on public.push_devices to authenticated;
+grant select, delete on public.push_devices to service_role;
+grant select on public.profiles to service_role;
+drop policy if exists "owner devices" on public.push_devices;
+create policy "owner devices" on public.push_devices for all to authenticated
+  using (user_id = (select auth.uid()) and (select public.is_specialist()))
+  with check (user_id = (select auth.uid()) and (select public.is_specialist()));
+
+-- لو الإشعار فشل لأي سبب، حساب الفني بيتعمل عادي
+create or replace function public.send_push() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform net.http_post(
+    url := 'https://wdtrmganassusghrafyw.supabase.co/functions/v1/new-tech',
+    body := case when tg_table_name = 'push_devices' then jsonb_build_object('endpoint', to_jsonb(new) ->> 'endpoint')
+      else jsonb_build_object('user_id', new.user_id) end,
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-hook-secret', (select hook_secret from public.push_config where id = 1)),
+    timeout_milliseconds := 10000);
+  return null;
+exception when others then
+  raise warning 'send_push: %', sqlerrm;
+  return null;
+end $$;
+revoke all on function public.send_push() from public, anon, authenticated;
+drop trigger if exists new_tech_push on public.subscriptions;
+create trigger new_tech_push after insert on public.subscriptions for each row execute function public.send_push();
+drop trigger if exists push_test on public.push_devices;
+create trigger push_test after insert on public.push_devices for each row execute function public.send_push();
+
 notify pgrst, 'reload schema';
