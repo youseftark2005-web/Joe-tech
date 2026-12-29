@@ -15,14 +15,7 @@ $('family').innerHTML = Object.keys(families).map(k => `<option>${k}</option>`).
 $('devices').innerHTML = Object.keys(families).map(k =>
   `<button type="button" class="device" data-family="${k}">${icon(familyIcons[k])}<span>${k}</span></button>`).join('');
 $('inspect').innerHTML = `<div class="chips insp-state">${[POWER_OFF, NOT_CHECKED].map(n =>
-  `<label class="chip"><input type="checkbox" data-n="${n}" value="نعم"><span>${n}</span></label>`).join('')}</div>` + inspItems.map((n, i) => `<div class="insp">
-  <span>${icon(inspIcons[n])}${n}</span>
-  <div class="seg">
-    <label class="good"><input type="radio" name="insp${i}" data-n="${n}" value="سليم"><span>${stateText(n, 'سليم')}</span></label>
-    <label class="bad"><input type="radio" name="insp${i}" data-n="${n}" value="عطلان"><span>${stateText(n, 'عطلان')}</span></label>${canSkip(n) ? `
-    ${weakPick(`insp${i}`, n)}
-    <label class="skip"><input type="radio" name="insp${i}" data-n="${n}" value="${CANT_TEST}"><span>${CANT_TEST}</span></label>` : ''}
-  </div>${canSkip(n) ? weakBox(n) : ''}</div>`).join('');
+  `<label class="chip"><input type="checkbox" data-n="${n}" value="نعم"><span>${n}</span></label>`).join('')}</div><div id="inspList"></div>`;
 document.querySelectorAll('[data-icon]').forEach(b => b.insertAdjacentHTML('afterbegin', icon(b.dataset.icon)));
 $('joeTab').insertAdjacentHTML('afterbegin', intro.face());
 $('brandIcon').innerHTML = appLogo('var(--page)', 'var(--on)', 'var(--sky)');
@@ -223,7 +216,7 @@ $('checkList').addEventListener('click', e => {
   }
 });
 $('imei').addEventListener('input', () => scanSay(''));
-$('model').addEventListener('change', () => { renderColors(); theme(phoneColor && phoneColor[2]); });
+$('model').addEventListener('change', () => { renderInspect(); renderColors(); theme(phoneColor && phoneColor[2]); });
 $('search').addEventListener('input', renderRepairs);
 $('list').addEventListener('click', e => {
   const button = e.target.closest('[data-delete]');
