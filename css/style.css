@@ -468,3 +468,8 @@ button:focus-visible, a:focus-visible, .spin:focus-visible, .phone3d:focus-visib
 #joeHero .in-screen, #panicHero .in-screen { background:#0a50dc; }
 #joeHero .in-screen svg, #panicHero .in-screen svg { left:19%; top:19%; width:62%; height:auto; }
 .in-skip { position:absolute; left:18px; top:calc(16px + env(safe-area-inset-top)); min-height:44px; padding:0 20px; border:0; border-radius:99px; background:#fff; color:#0a3aa0; font-weight:700; }
+
+#updateBtn { position:fixed; z-index:6; bottom:98px; left:50%; transform:translateX(-50%); width:min(420px, calc(100% - 40px)); min-height:56px; padding:10px 18px; border:0; border-radius:18px; background:#065f46; color:#fff; font-size:16px; line-height:1.5; box-shadow:0 10px 30px rgba(0,0,0,.35); }
+#updateBtn b { display:block; font-weight:800; }
+#updateBtn small { color:#d1fae5; font-size:13px; }
+@media print { #updateBtn { display:none; } }
