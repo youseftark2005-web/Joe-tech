@@ -1,6 +1,6 @@
 // إشعار لصاحب التطبيق على موبايله أول ما فني جديد يعمل حساب
 // الإرسال من السيرفر: supabase/functions/new-tech
-const PUSH_KEY = '__PUSH_KEY__';
+const PUSH_KEY = 'BBLuQzrpSJSr5k_biTZqlPE_cyLEprHHjG83Q2AzaVZ2eiVXMDjuQpB4rOZs02vxfiNT9Gdlm3EvAiJn5uikaG8';
 const canPush = () => !STORE_APP && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const pushOff = value => { try { if (value === undefined) return localStorage.getItem('joe-push') === 'off'; localStorage.setItem('joe-push', value ? 'off' : 'on'); } catch (e) { /* التخزين مقفول */ } return false; };
 

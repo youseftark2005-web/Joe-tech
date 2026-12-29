@@ -1,6 +1,6 @@
 // بيخلي التطبيق يفتح بسرعة، ويفتح حتى لو النت ضعيف
 // البيانات نفسها (Supabase) مابتتخزنش هنا
-const CACHE = 'joe-tech-v4';
+const CACHE = 'joe-tech-v5';
 const LIBS = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', () => self.skipWaiting());
