@@ -24,7 +24,9 @@ h2 { margin:0 0 10px; font-size:16px; font-weight:800; }
 p { margin:8px 0; }
 .ic { width:1.35em; height:1.35em; flex:none; }
 
-.topbar { position:relative; display:flex; align-items:center; gap:14px; max-width:640px; margin:0 auto; padding:22px 18px 18px; color:var(--on); }
+/* شريط الساعة في الأيفون: الصفحة بتبدأ تحته، والكلام اللي بيطلع مابيدخلش وراه */
+body::before { content:''; position:fixed; z-index:4; top:0; left:0; right:0; height:env(safe-area-inset-top, 0px); background:var(--page); }
+.topbar { position:relative; display:flex; align-items:center; gap:14px; max-width:640px; margin:0 auto; padding:calc(22px + env(safe-area-inset-top, 0px)) 18px 18px; color:var(--on); }
 .topbar small { color:var(--on2); font-size:13px; }
 .brandmark, #logo { width:54px; height:54px; border-radius:16px; }
 .brandmark { display:grid; place-items:center; background:var(--on); color:var(--page); font-size:22px; }
