@@ -12,7 +12,7 @@ const checkStates = ['ممتاز', 'جيد جدًا', 'جيد', 'ضعيف'];
 let allChecks = [], checkUrls = {}, checkEditing = null, checkClock = null;
 
 $('checkParts').innerHTML = checkItems.map(([name, shape, options], i) => `<div class="insp"><span>${icon(shape)}${name}</span>
-  <div class="seg">${options.map((o, n) => `<label class="${n === 0 ? 'good' : n === options.length - 1 ? 'bad' : 'mid'}"><input type="radio" name="check${i}" data-n="${name}" value="${o}"><span>${o}</span></label>`).join('')}<label class="none"><input type="radio" name="check${i}" data-n="${name}" value="${NOT_THERE}"><span>${NOT_THERE}</span></label></div></div>`).join('');
+  <div class="seg">${options.map((o, n) => `<label class="${n === 0 ? 'good' : n === options.length - 1 ? 'bad' : 'mid'}"><input type="radio" name="check${i}" data-n="${name}" value="${o}"><span>${stateText(name, o)}</span></label>`).join('')}<label class="none"><input type="radio" name="check${i}" data-n="${name}" value="${NOT_THERE}"><span>${NOT_THERE}</span></label></div></div>`).join('');
 $('checkState').innerHTML = checkStates.map(o => `<label><input type="radio" name="checkState" value="${o}"><span>${o}</span></label>`).join('');
 $('checkModel').innerHTML = '<option value="">اختار الجهاز</option>' + Object.entries(families).map(([family, f]) =>
   `<optgroup label="${family}">${f.models.map(m => `<option value="${family === 'ساعة أبل' ? 'Apple Watch ' : ''}${m}">${m}</option>`).join('')}</optgroup>`).join('');
@@ -128,7 +128,7 @@ function checkCard(x) {
   const when = new Date(x.created_at);
   const tags = checkItems.filter(([name]) => (x.parts || {})[name]).map(([name, , options]) => {
     const value = x.parts[name], n = options.indexOf(value);
-    return `<span class="tag ${value === NOT_THERE ? '' : n === 0 ? 'good' : n > 0 && n < options.length - 1 ? 'mid' : 'bad'}">${esc(name)}: ${esc(value)}</span>`;
+    return `<span class="tag ${value === NOT_THERE ? '' : n === 0 ? 'good' : n > 0 && n < options.length - 1 ? 'mid' : 'bad'}">${esc(name)}: ${esc(stateText(name, value))}</span>`;
   }).join('');
   const facts = [
     ['الجهاز', `<bdi>${esc(x.model)}</bdi>`],
@@ -257,7 +257,7 @@ async function checkSheet(x) {
     const value = x.parts[name], none = value === NOT_THERE, bad = !none && options.indexOf(value) !== 0;
     const start = i < half ? right : right - col - 70, base = y + 58 + (i % half) * 78;
     put(name, start, base, 34, 400, 'right', col * .66);
-    put(value, start - col, base, 34, bad ? 800 : 600, 'left', col * .32, bad ? '#b91c1c' : none ? '#6b7280' : ink);
+    put(stateText(name, value), start - col, base, 34, bad ? 800 : 600, 'left', col * .32, bad ? '#b91c1c' : none ? '#6b7280' : ink);
     c.fillStyle = '#d1d5db'; c.fillRect(start - col, base + 22, col, 2);
   });
   if (!rows.length) put('ماتسجلش فحص للمكونات', right, y + 58, 34);

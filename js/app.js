@@ -18,8 +18,8 @@ $('inspect').innerHTML = `<div class="chips insp-state">${[POWER_OFF, NOT_CHECKE
   `<label class="chip"><input type="checkbox" data-n="${n}" value="نعم"><span>${n}</span></label>`).join('')}</div>` + inspItems.map((n, i) => `<div class="insp">
   <span>${icon(inspIcons[n])}${n}</span>
   <div class="seg">
-    <label class="good"><input type="radio" name="insp${i}" data-n="${n}" value="سليم"><span>سليم</span></label>
-    <label class="bad"><input type="radio" name="insp${i}" data-n="${n}" value="عطلان"><span>عطلان</span></label>
+    <label class="good"><input type="radio" name="insp${i}" data-n="${n}" value="سليم"><span>${stateText(n, 'سليم')}</span></label>
+    <label class="bad"><input type="radio" name="insp${i}" data-n="${n}" value="عطلان"><span>${stateText(n, 'عطلان')}</span></label>
   </div></div>`).join('');
 document.querySelectorAll('[data-icon]').forEach(b => b.insertAdjacentHTML('afterbegin', icon(b.dataset.icon)));
 $('joeTab').insertAdjacentHTML('afterbegin', intro.face());
