@@ -20,8 +20,9 @@ $('inspect').innerHTML = `<div class="chips insp-state">${[POWER_OFF, NOT_CHECKE
   <div class="seg">
     <label class="good"><input type="radio" name="insp${i}" data-n="${n}" value="سليم"><span>${stateText(n, 'سليم')}</span></label>
     <label class="bad"><input type="radio" name="insp${i}" data-n="${n}" value="عطلان"><span>${stateText(n, 'عطلان')}</span></label>${canSkip(n) ? `
+    ${weakPick(`insp${i}`, n)}
     <label class="skip"><input type="radio" name="insp${i}" data-n="${n}" value="${CANT_TEST}"><span>${CANT_TEST}</span></label>` : ''}
-  </div></div>`).join('');
+  </div>${canSkip(n) ? weakBox(n) : ''}</div>`).join('');
 document.querySelectorAll('[data-icon]').forEach(b => b.insertAdjacentHTML('afterbegin', icon(b.dataset.icon)));
 $('joeTab').insertAdjacentHTML('afterbegin', intro.face());
 $('brandIcon').innerHTML = appLogo('var(--page)', 'var(--on)', 'var(--sky)');
@@ -36,6 +37,10 @@ $('inspect').addEventListener('change', e => {
 let checkedBefore = null;
 const inspRadio = e => e.target.closest('.seg label')?.querySelector('input') || null;
 ['inspect', 'checkParts'].forEach(root => {
+// Enter في الملحوظة بيقفل الكيبورد، ومابيحفظش الكشف
+$(root).addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.closest('.weak-note')) { e.preventDefault(); e.target.blur(); }
+});
 $(root).addEventListener('pointerdown', e => {
   const radio = inspRadio(e);
   checkedBefore = radio && radio.checked ? radio : null;
@@ -195,7 +200,7 @@ $('checkForm').addEventListener('submit', e => {
   busy($('checkSave'), saveCheck);
 });
 $('checkCancel').addEventListener('click', () => checkReset());
-$('checkAll').addEventListener('click', () => { $('checkParts').querySelectorAll('.good input').forEach(i => { if (!i.closest('.insp').querySelector('.none input:checked, .skip input:checked')) i.checked = true; }); checkProgress(); });
+$('checkAll').addEventListener('click', () => { $('checkParts').querySelectorAll('.good input').forEach(i => { if (!i.closest('.insp').querySelector('.none input:checked, .skip input:checked, .weak input:checked')) i.checked = true; }); checkProgress(); });
 $('checkModel').addEventListener('change', checkDevice);
 $('checkShop').addEventListener('input', () => { if ($('checkShop').value.trim()) shopFine(); });
 // اسم المكان الأول: الكلمة الحمرا بدل رسالة المتصفح

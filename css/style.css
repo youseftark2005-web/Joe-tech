@@ -210,6 +210,16 @@ button.plan > span { box-sizing:border-box; }
 .insp:has(.skip) .seg label { flex:1 0 auto; text-align:center; }
 .insp:has(.skip) .seg span { padding:7px 8px; font-size:13px; }
 #checkParts.others .insp { flex-wrap:wrap; }
+.insp:has(.weak) .seg { display:grid; grid-template-columns:repeat(6, 1fr); }
+.insp:has(.weak) .seg label { grid-column:span 3; }
+.insp:has(.mid):has(.weak) .seg :is(.good, .mid, .bad) { grid-column:span 2; }
+#checkParts .insp:has(.weak) .seg .none { grid-column:span 6; }
+.seg .weak input:checked + span { background:#b45309; color:#fff; }
+.weak-note { display:none; flex:1 0 100%; }
+.insp:has(.weak input:checked) .weak-note { display:block; }
+.weak-note svg { display:block; width:26px; height:26px; margin:0 calc(25% - 13px) 4px 0; color:#b45309; animation:note-arrow .5s ease-in-out 3 alternate; }
+@keyframes note-arrow { from { transform:translateY(-5px); } to { transform:none; } }
+@media (prefers-reduced-motion: reduce) { .weak-note svg { animation:none; } }
 #checkParts .missing { margin:0 -10px; padding-inline:10px; border-radius:12px; background:#fff1f2; box-shadow:inset 0 0 0 2px var(--bad); }
 .sheet-brand { display:flex; align-items:center; justify-content:center; gap:8px; margin:14px 0 0; font-weight:800; }
 .sheet-brand .app-logo { height:30px; }

@@ -143,7 +143,7 @@ async function saveRepair() {
   msg();
   if (+$('price').value < 0 || +$('partCost').value < 0) return msg('السعر والتكلفة ماينفعش يكونوا بالسالب');
   const inspection = {};
-  document.querySelectorAll('#inspect input:checked').forEach(i => { inspection[i.dataset.n] = i.value; });
+  document.querySelectorAll('#inspect input:checked').forEach(i => { inspection[i.dataset.n] = pickedState(i); });
   const repairTypes = cleanTypes([...document.querySelectorAll('#types input:checked')].map(i => i.value));
   const photos = await uploadPhotos(intakePicker.files());
   let serialPhoto = null;
@@ -179,7 +179,7 @@ async function saveRepair() {
   setSerialShot('imei');
   $('partCost').value = 0;
   $('price').value = 0;
-  document.querySelectorAll('#inspect input').forEach(i => { i.checked = false; });
+  document.querySelectorAll('#inspect input').forEach(i => { i.checked = false; if (i.type === 'text') i.value = ''; });
   intakePicker.clear();
   setFamily();
   calc();
@@ -272,7 +272,7 @@ async function saveEdit(form) {
 function repairCard(x) {
   if (String(x.id) === editingId) return editForm(x);
   const insp = Object.entries(x.inspection || {}).map(([k, v]) =>
-    `<span class="tag ${v === 'عطلان' || k === POWER_OFF ? 'bad' : k === NOT_CHECKED || v === CANT_TEST ? '' : 'good'}">${esc(inspText(k, v))}</span>`).join('');
+    `<span class="tag ${v === 'عطلان' || k === POWER_OFF ? 'bad' : isWeak(v) ? 'mid' : k === NOT_CHECKED || v === CANT_TEST ? '' : 'good'}">${esc(inspText(k, v))}</span>`).join('');
   const types = (x.repair_types || []).map(t =>
     `<span class="tag">${typeIcon(t)}${esc(t)}</span>`).join('');
   const { color, fault } = splitDetails(x.device_details);
