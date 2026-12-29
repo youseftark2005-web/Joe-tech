@@ -407,7 +407,7 @@ alter table public.profiles add constraint profiles_sizes check (length(tech_nam
 alter table public.repairs drop constraint if exists repairs_sizes;
 alter table public.repairs add constraint repairs_sizes check (length(family) <= 60 and length(model) <= 80 and length(tech_name) <= 80 and length(customer_name) <= 120
   and length(customer_phone) <= 30 and length(imei) <= 40 and length(passcode) <= 100 and length(device_details) <= 2000 and length(diagnosis) <= 4000 and length(notes) <= 4000
-  and length(priority) <= 30 and length(status) <= 30 and length(part_type) <= 80 and cardinality(repair_types) <= 60 and length(array_to_string(repair_types, ',')) <= 3000
+  and length(priority) <= 30 and length(status) <= 30 and length(part_type) <= 600 and cardinality(repair_types) <= 60 and length(array_to_string(repair_types, ',')) <= 3000
   and length(inspection::text) <= 5000 and part_cost between 0 and 10000000 and price between 0 and 10000000
   and cardinality(intake_photos) <= 8 and cardinality(delivery_photos) <= 8 and length(array_to_string(intake_photos || delivery_photos, ',')) <= 2500);
 alter table public.device_checks drop constraint if exists checks_sizes;
