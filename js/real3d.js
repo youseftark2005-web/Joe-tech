@@ -3,24 +3,25 @@
 const real3d = (() => {
   // ---------- أشكال ----------
   // نقط مستطيل بحواف مدوّرة. e أكبر من 2 = حواف أنعم زي الأجهزة الحقيقية
-  function outline(w, h, r, e = 2, n = 14) {
+  // flat = 1 أو -1: الجنب ده أركانه قايمة (ناحية المفصلة في الأيفون Duo)
+  function outline(w, h, r, e = 2, n = 14, flat = 0) {
     r = Math.max(.01, Math.min(r, w / 2, h / 2));
     const pts = [];
     for (let k = 0; k < 4; k++) {
-      const sx = k === 0 || k === 3 ? 1 : -1, sy = k < 2 ? 1 : -1;
+      const sx = k === 0 || k === 3 ? 1 : -1, sy = k < 2 ? 1 : -1, q = sx === flat ? .01 : r;
       for (let j = 0; j <= n; j++) {
         const a = (k + j / n) * Math.PI / 2, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
-        pts.push([sx * (w / 2 - r + r * c ** (2 / e)), sy * (h / 2 - r + r * s ** (2 / e))]);
+        pts.push([sx * (w / 2 - q + q * c ** (2 / e)), sy * (h / 2 - q + q * s ** (2 / e))]);
       }
     }
     return pts;
   }
 
   // جسم ناعم من حلقات فوق بعض: {w, h, r, z} أو {w, h, r, m} لو الحلقة ماشية على منحنى
-  function loft(rings, { e = 2, n = 14 } = {}) {
+  function loft(rings, { e = 2, n = 14, flat = 0 } = {}) {
     const pos = [], index = [], size = 4 * (n + 1), v = new THREE.Vector3();
     const push = (x, y, ring) => { v.set(x, y, ring.z || 0); if (ring.m) v.applyMatrix4(ring.m); pos.push(v.x, v.y, v.z); };
-    rings.forEach(ring => outline(ring.w, ring.h, ring.r, e, n).forEach(([x, y]) => push(x, y, ring)));
+    rings.forEach(ring => outline(ring.w, ring.h, ring.r, e, n, flat).forEach(([x, y]) => push(x, y, ring)));
     for (let i = 0; i < rings.length - 1; i++) {
       for (let j = 0; j < size; j++) {
         const a = i * size + j, b = i * size + (j + 1) % size;
@@ -70,8 +71,8 @@ const real3d = (() => {
   }
 
   // وش مسطح عليه صورة. crop = الجزء المستخدم من الصورة [شمال، فوق، يمين، تحت]
-  function face(w, h, r, e = 2, crop = [0, 0, 1, 1], frame = [w, h, 0, 0]) {
-    const shape = new THREE.Shape(outline(w, h, r, e, 18).map(([x, y]) => new THREE.Vector2(x, y)));
+  function face(w, h, r, e = 2, crop = [0, 0, 1, 1], frame = [w, h, 0, 0], flat = 0) {
+    const shape = new THREE.Shape(outline(w, h, r, e, 18, flat).map(([x, y]) => new THREE.Vector2(x, y)));
     const g = new THREE.ShapeGeometry(shape), p = g.attributes.position, uv = g.attributes.uv, [fw, fh, fx, fy] = frame;
     for (let i = 0; i < p.count; i++) {
       const u = (p.getX(i) + fx) / fw + .5, t = .5 - (p.getY(i) + fy) / fh;
@@ -316,9 +317,9 @@ const real3d = (() => {
   const tilted = { '16-pro-max': .075, '17-pro-max': .066, '18-pro-max': .066, 'air': .055 }; // الصور دي باين فيها جنب الجهاز، فبنقصّه
 
   function phone(model, [key, , hex], maps, photoKey) {
-    const g = new THREE.Group(), duo = /Duo/.test(model);
+    if (/Duo/.test(model)) return foldable(key, hex);
+    const g = new THREE.Group();
     let [w, h, t, r, edge, front] = phoneSize(model);
-    if (duo) { h = 120; w = h * maps[0].image.width / maps[0].image.height; t = 9; r = 11; }
     const e = front === 'home' ? 2 : 2.35, polished = /Pro|^iPhone (X|XS|XS Max)$|Air/.test(model) && !/1[567] Pro|18 Pro/.test(model) || key === 'jetblack';
     const pale = /white|starlight|silver|starwhite/i.test(key);
     const frame = metal(hex, key === 'jetblack' ? .08 : polished ? .12 : .33, pale ? .7 : .84);
@@ -330,7 +331,7 @@ const real3d = (() => {
     const white = front === 'home' && !/^SE [23]/.test(m) && (/silver|gold|white|starlight/.test(key) || key === 'red' && /^7/.test(m));
     const pro = /Pro|Air|^17$/.test(m);
     const bezel = front === 'home' ? (/Plus/.test(m) ? 3.6 : 3.2) : /1[678] Pro/.test(m) ? 1.15 : pro ? 1.75 : /^(XR|11)$/.test(m) ? 3.3 : 2.3;
-    const screen = duo ? maps[0] : touchScreen(fw, fh, fr, { px: 8, bezel, home: front === 'home' ? (/Plus/.test(m) ? 17.4 : /SE 1/.test(m) ? 16.6 : 16.2) : 0, white, cut: front, hex });
+    const screen = touchScreen(fw, fh, fr, { px: 8, bezel, home: front === 'home' ? (/Plus/.test(m) ? 17.4 : /SE 1/.test(m) ? 16.6 : 16.2) : 0, white, cut: front, hex });
     add(g, slab(fw + .3, fh + .3, .5, fr + .15, .24, { e, n: 20 }), gloss(white ? '#f3f3f1' : '#050506', .2), 0, 0, t / 2 - .22);
     add(g, face(fw, fh, fr, e), lit(screen), 0, 0, z + .02);
     add(g, face(fw, fh, fr, e), shine(), 0, 0, z + .06);
@@ -361,7 +362,6 @@ const real3d = (() => {
     const ring = metal(/^(6|7|8|11$|12$|13$|14$|15$|16$|17$|xr)/.test(photoKey) ? hex : pale ? '#d5d7da' : hex, .16, .9);
     dots.forEach(([u, v, s]) => { const [x, y] = at(u, v); lens(rear, x, y, base, s * fw, ring, plate ? 1.7 : 1.1); });
 
-    if (duo) return g;
     // الزراير
     const button = (side, y, length, wide = 2.6, out = .55) => {
       const b = add(g, slab(wide, length, 1.6, wide / 2, .35), frame, side * (w / 2 + out - .8), y, 0);
@@ -383,6 +383,81 @@ const real3d = (() => {
     const thin = Math.min(1, t / 8);
     hole(under, 8.8, 2.8 * thin, 0, 0, 0);
     for (const s of [-1, 1]) { hole(under, 1.3 * thin, 1.3 * thin, s * 7.6, 0, 0); for (let i = 0; i < 6; i++) hole(under, 1.6 * thin, 1.6 * thin, s * (11.5 + i * 2.5), 0, 0); }
+    return g;
+  }
+
+  // ---------- أيفون Duo ----------
+  // مفتوح زي الكتاب: 164.6 × 117.8 × 5.2. جوه شاشة 7.6 بوصة، وبره نص عليه الكاميرات ونص عليه شاشة 5.4 بوصة
+  function duoScreen(w, h, hex, outer) {
+    const px = outer ? 9 : 7;
+    return painted(w * px, h * px, (c, W, H) => {
+      c.scale(W / w, H / h);
+      silk(c, 0, 0, w, h, hex);
+      clock(c, w / 2, h * .17, outer ? 17 : 21);
+      c.fillStyle = 'rgba(255,255,255,.92)';
+      round(c, w / 2 - w * .15, h - 3.2, w * .3, 1.3, 1); c.fill();
+      if (!outer) return battery(c, w - 13, 5, 2.9);
+      battery(c, w - 24, 5.6, 2.7);
+      c.fillStyle = '#000'; c.beginPath(); c.arc(w - 8.6, 8.6, 2.9, 0, 7); c.fill(); // كاميرا الوش
+      lensDot(c, w - 8.6, 8.6, 1.5);
+    });
+  }
+
+  function foldable(key, hex) {
+    const g = new THREE.Group(), W = 164.6, H = 117.8, t = 5.2, r = 13.5, hw = W / 2, bend = .1, e = 2.3, pale = key === 'starwhite';
+    const frame = metal(pale ? '#d9dadb' : hex, .13, pale ? .78 : .88), z = t / 2;
+    const inside = duoScreen(W - 6.4, H - 6.4, hex), outside = duoScreen(hw - 5.4, H - 5, hex, true);
+    const matte = () => { const m = shine(); m.roughness = .7; m.envMapIntensity = .1; return m; }; // الشاشة اللي جوه مطفية
+    // side = 1 نص الكاميرات (يمين من جوه)، و-1 نص الشاشة الخارجية
+    const half = side => {
+      const p = group(g), flat = -side, mid = side * hw / 2, edge = { e, n: 20, flat };
+      p.rotation.y = -side * bend;
+      add(p, slab(hw, H, t, r, .6, edge), frame, mid);
+      // الشاشة من جوه: نص الصورة على كل نص، وماسكين في بعض عند التنية
+      add(p, face(hw - 1, H - 2, r - 1, e, undefined, undefined, flat), gloss('#050506', .2), mid - side * .5, 0, z + .03);
+      const sw = (W - 6.4) / 2, at = side * sw / 2, map = side > 0 ? [.5, 0, 1, 1] : [0, 0, .5, 1];
+      add(p, face(sw, H - 6.4, r - 3.2, e, map, undefined, flat), lit(inside), at, 0, z + .06);
+      add(p, face(sw, H - 6.4, r - 3.2, e, undefined, undefined, flat), matte(), at, 0, z + .1);
+      const rear = group(p, mid);
+      rear.rotation.y = Math.PI;
+      return [p, rear];
+    };
+
+    // نص الكاميرات: ضهر زجاج، وبروز بالعرض فوق عليه عدستين وفلاش ومايك
+    const [right, back] = half(1);
+    const gw = hw - 3.2, gx = -1.1;
+    add(back, face(gw, H - 2, r - 1, e, undefined, undefined, 1), gloss(hex, .16), gx, 0, z + .03);
+    const ph = 24, py = H / 2 - 3 - ph / 2, pw = gw - 4, high = 2.2, top = z + high;
+    add(back, slab(pw, ph, high * 2, 11.6, 1.5, { e: 2.1, n: 18 }), gloss(hex, .16), gx, py, z);
+    const ring = metal(pale ? '#d5d7da' : hex, .14, .9), x0 = gx - pw / 2 + ph / 2;
+    lens(back, x0, py, top, 8.6, ring, 1.6);
+    lens(back, x0 + 20.6, py, top, 8.6, ring, 1.6);
+    flash(back, x0 + 36, py, top + .04, 3.1);
+    for (let i = 0; i < 7; i++) {
+      const a = i * Math.PI / 3, d = i < 6 ? .95 : 0;
+      hole(back, .55, .55, x0 + 43.5 + d * Math.cos(a), py + d * Math.sin(a), top + .05);
+    }
+
+    // نص الشاشة الخارجية: أركانها مدوّرة من بره بس، والكاميرا في الركن فوق
+    const [left, cover] = half(-1);
+    add(cover, face(gw, H - 2, r - 1, e, undefined, undefined, -1), gloss('#050506', .2), -gx, 0, z + .03);
+    add(cover, face(hw - 5.4, H - 5, r - 2.5, e, undefined, undefined, -1), lit(outside), -gx - .1, 0, z + .06);
+    add(cover, face(hw - 5.4, H - 5, r - 2.5, e, undefined, undefined, -1), shine(), -gx - .1, 0, z + .1);
+
+    // غطا المفصلة: تيتانيوم مطفي
+    add(g, slab(5.2, H - .6, 2.4, .5, .5), metal(pale ? '#c9cacc' : hex, .5, .7), 0, 0, -z + .75);
+
+    // الزراير على نص الكاميرات: الصوت فوق، والباور (بصمة) والكاميرا على الجنب
+    const key1 = (x, y, len, turn, out) => {
+      const b = add(right, slab(2.2, len, 1.5, 1.1, .3), frame, x + (turn ? 0 : out - .75), y + (turn ? out - .75 : 0), 0);
+      b.rotation.set(turn ? -Math.PI / 2 : 0, turn ? 0 : Math.PI / 2, turn ? Math.PI / 2 : 0);
+    };
+    key1(hw - 25, H / 2, 10, true, .5); key1(hw - 38, H / 2, 10, true, .5);
+    key1(hw, H / 2 - 38, 15, false, .5); key1(hw, -H / 2 + 34, 13, false, .08);
+    const under = group(right, hw / 2, -H / 2 - .02, 0);
+    under.rotation.x = Math.PI / 2;
+    hole(under, 8.6, 2.5, 0, 0, 0);
+    for (let i = 0; i < 5; i++) hole(under, 1.2, 1.2, 9 + i * 2.2, 0, 0);
     return g;
   }
 
