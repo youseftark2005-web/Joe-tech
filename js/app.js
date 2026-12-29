@@ -254,7 +254,7 @@ $('logoFile').addEventListener('change', e => {
 });
 
 // نفس حدود السيرفر
-Object.entries({ custName: 120, custPhone: 30, imei: 40, passcode: 100, details: 1500, diagnosis: 4000, notes: 4000, checkSerial: 40, checkNotes: 4000 })
+Object.entries({ custName: 120, custPhone: 30, imei: 40, passcode: 100, details: 1500, diagnosis: 4000, notes: 4000, checkCustName: 120, checkCustPhone: 30, checkSerial: 40, checkNotes: 4000 })
   .forEach(([id, max]) => { $(id).maxLength = max; });
 
 sb.auth.onAuthStateChange(event => {
