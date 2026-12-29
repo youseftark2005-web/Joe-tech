@@ -393,6 +393,10 @@ button.plan > span { box-sizing:border-box; }
 .model-box option { font-size:16px; font-weight:400; color:#111; background:#fff; }
 .model-box .ic { position:absolute; left:18px; top:50%; width:36px; height:36px; margin-top:-18px; padding:8px; border-radius:50%; background:var(--brand); color:#fff; pointer-events:none; }
 
+.pass-row { display:flex; gap:8px; }
+.pass-row input { flex:1; min-width:0; }
+.no-pass { flex:none; min-width:84px; padding:0 18px; border:0; border-radius:12px; background:var(--soft); color:var(--brand); font:inherit; font-weight:800; }
+.no-pass[aria-pressed=true] { background:var(--brand); color:#fff; }
 .scan-btn { margin-top:8px; }
 .serial-shot:not(:empty) { margin-top:10px; }
 .hand { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; padding:8px 8px 8px 14px; padding-inline:14px 8px; border-radius:14px; background:#fff7ed; color:#9a3412; font-size:14px; }

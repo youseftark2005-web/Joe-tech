@@ -220,6 +220,8 @@ async function saveRepair() {
   }
 
   ['custName', 'custPhone', 'imei', 'passcode', 'details', 'diagnosis', 'notes', 'repairAt'].forEach(id => { $(id).value = ''; });
+  $('passcode').dataset.old = '';
+  passSync($('passcode').parentElement);
   setSerialShot('imei');
   $('partCost').value = 0;
   $('price').value = 0;
@@ -263,6 +265,20 @@ function splitDetails(text) {
 }
 const joinDetails = (color, fault) => [color ? `اللون: ${color}` : '', fault].filter(Boolean).join('، ');
 
+// جهاز من غير باسورد: زرار «بدون» بيكتبها في الخانة، وضغطة تانية بترجّع اللي كان مكتوب
+const NO_PASS = 'بدون';
+const passSync = row => row.querySelector('.no-pass').setAttribute('aria-pressed', row.querySelector('input').value === NO_PASS);
+document.addEventListener('click', e => {
+  const button = e.target.closest('.no-pass');
+  if (!button) return;
+  const input = button.previousElementSibling;
+  if (input.value === NO_PASS) input.value = input.dataset.old || '';
+  else { input.dataset.old = input.value; input.value = NO_PASS; }
+  passSync(button.parentElement);
+});
+document.addEventListener('input', e => { const row = e.target.closest('.pass-row'); if (row) passSync(row); });
+document.addEventListener('focusin', e => { if (e.target.value === NO_PASS && e.target.closest('.pass-row')) e.target.select(); });
+
 function editForm(x) {
   const { color, fault } = splitDetails(x.device_details);
   const chips = typeChips(families[x.family]?.types || [], x.repair_types || []);
@@ -271,7 +287,8 @@ function editForm(x) {
     <label>اسم العميل<input name="customer_name" autocomplete="off" value="${esc(x.customer_name)}"></label>
     <label>رقم التليفون<input name="customer_phone" type="tel" dir="ltr" autocomplete="off" value="${esc(x.customer_phone)}"></label>
     <label>رقم IMEI أو الرقم التسلسلي<input name="imei" dir="ltr" autocomplete="off" value="${esc(x.imei)}"></label>
-    <label>باسورد الجهاز<input name="passcode" dir="ltr" autocomplete="off" autocapitalize="off" value="${esc(x.passcode)}"></label>
+    <label for="editPass">باسورد الجهاز</label>
+    <div class="pass-row"><input id="editPass" name="passcode" dir="ltr" autocomplete="off" autocapitalize="off" value="${esc(x.passcode)}"><button type="button" class="no-pass" aria-pressed="${x.passcode === NO_PASS}">${NO_PASS}</button></div>
     <input type="hidden" name="color" value="${esc(color)}">
     <label>عطل الجهاز<textarea name="fault" rows="2">${esc(fault)}</textarea></label>
     <div class="chips">${chips}</div>
@@ -327,7 +344,7 @@ function repairCard(x) {
     ['العميل', esc(x.customer_name)],
     ['التليفون', x.customer_phone && `<a href="tel:${esc(x.customer_phone.replace(/[^\d+]/g, ''))}"><bdi dir="ltr">${esc(x.customer_phone)}</bdi></a>`],
     ['IMEI / تسلسلي', x.imei && `<bdi dir="ltr">${esc(x.imei)}</bdi>`],
-    ['الباسورد', x.passcode && `<bdi dir="ltr">••••••</bdi><button type="button" class="reveal" data-code="${esc(x.id)}">إظهار</button>`],
+    ['الباسورد', x.passcode === NO_PASS ? NO_PASS : x.passcode && `<bdi dir="ltr">••••••</bdi><button type="button" class="reveal" data-code="${esc(x.id)}">إظهار</button>`],
     ['نوع القطعة', esc(x.part_type)],
     ['وقت الإصلاح', x.repair_at && new Date(x.repair_at).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })]
   ].filter(([, value]) => value).map(([name, value]) => `<dt>${name}</dt><dd>${value}</dd>`).join('');
