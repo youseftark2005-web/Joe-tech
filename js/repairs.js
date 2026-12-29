@@ -113,6 +113,30 @@ async function setDelivered(table, x) {
   if (error) throw new Error(error.message);
 }
 
+// المكونات بتتغير مع الجهاز. اللي متعلّم عليه بيفضل لو المكوّن موجود في الجهاز الجديد
+let inspNow = '';
+function renderInspect() {
+  const items = inspItems($('family').value, $('model').value);
+  if (items.join() === inspNow) return;
+  inspNow = items.join();
+  const box = $('inspList'), was = {};
+  box.querySelectorAll('.seg input:checked').forEach(i => { was[i.dataset.n] = [i.value, (i.closest('.insp').querySelector('.weak-note input') || {}).value || '']; });
+  box.innerHTML = items.map((n, i) => `<div class="insp">
+    <span>${icon(inspIcons[n])}${n}</span>
+    <div class="seg">
+      <label class="good"><input type="radio" name="insp${i}" data-n="${n}" value="سليم"><span>${stateText(n, 'سليم')}</span></label>
+      <label class="bad"><input type="radio" name="insp${i}" data-n="${n}" value="عطلان"><span>${stateText(n, 'عطلان')}</span></label>${canSkip(n) ? `
+      ${weakPick(`insp${i}`, n)}
+      <label class="skip"><input type="radio" name="insp${i}" data-n="${n}" value="${CANT_TEST}"><span>${CANT_TEST}</span></label>` : ''}
+    </div>${canSkip(n) ? weakBox(n) : ''}</div>`).join('');
+  box.querySelectorAll('.seg input').forEach(i => {
+    const [value, note] = was[i.dataset.n] || [];
+    if (i.value !== value) return;
+    i.checked = true;
+    if (note) i.closest('.insp').querySelector('.weak-note input').value = note;
+  });
+}
+
 function setFamily() {
   const name = $('family').value;
   const f = families[name];
@@ -120,6 +144,7 @@ function setFamily() {
   $('types').innerHTML = typeChips(f.types);
   $('partType').innerHTML = partChips(f.types);
   document.querySelectorAll('.device').forEach(b => b.classList.toggle('active', b.dataset.family === name));
+  renderInspect();
   renderColors();
   theme(null);
 }
