@@ -408,16 +408,18 @@ const macNotch = (m, size) => /Pro/.test(m) ? size === 14 || size === 16 && !/20
 const POWER_OFF = 'فاصل باور', NOT_CHECKED = 'لم يتم فحص الجهاز';
 // المحفوظ في قاعدة البيانات «سليم» و«عطلان»، واللي بيظهر «يعمل» و«لا يعمل»، علشان الأجهزة القديمة تتغير معاهم
 // «يعمل بشكل غير جيد» بتتحفظ ومعاها ملحوظتها: «يعمل بشكل غير جيد: الملحوظة»
-const WEAK = 'يعمل بشكل غير جيد', isWeak = v => String(v || '').startsWith(WEAK), weakNote = v => isWeak(v) ? v.slice(WEAK.length + 2) : '';
-const stateText = (k, v) => isWeak(v) ? WEAK + (weakNote(v) ? ` (${weakNote(v)})` : '') : k === 'آثار مياه' ? { 'سليم': 'لا', 'مفيش': 'لا', 'عطلان': 'نعم', 'فيه': 'نعم' }[v] || v : { 'سليم': 'يعمل', 'عطلان': 'لا يعمل' }[v] || v;
+const WEAK = 'يعمل بشكل غير جيد', isWeak = v => String(v || '').startsWith(WEAK), CANT_TEST = 'لا يمكن تجربته', isCant = v => String(v || '').startsWith(CANT_TEST);
+// الاختيارين دول بس اللي بيتكتب معاهم ملحوظة
+const baseState = v => isWeak(v) ? WEAK : isCant(v) ? CANT_TEST : v, partNote = v => isWeak(v) || isCant(v) ? v.slice(baseState(v).length + 2) : '';
+const stateText = (k, v) => isWeak(v) || isCant(v) ? baseState(v) + (partNote(v) ? ` (${partNote(v)})` : '') : k === 'آثار مياه' ? { 'سليم': 'لا', 'مفيش': 'لا', 'عطلان': 'نعم', 'فيه': 'نعم' }[v] || v : { 'سليم': 'يعمل', 'عطلان': 'لا يعمل' }[v] || v;
 // بتظهر رمادي، ومش في الحاجات اللي بتتشاف بالعين
-const CANT_TEST = 'لا يمكن تجربته', canSkip = k => k !== 'آثار مياه' && k !== 'الخرابيش';
+const canSkip = k => k !== 'آثار مياه' && k !== 'الخرابيش';
 const weakPick = (group, n) => `<label class="weak"><input type="radio" name="${group}" data-n="${n}" value="${WEAK}"><span>${WEAK}</span></label>`;
 const weakBox = n => `<div class="weak-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M5.5 13l6.5 6.5 6.5-6.5"/></svg><input type="text" maxlength="100" placeholder="اكتب الملحوظة" aria-label="ملحوظة على ${n}" autocomplete="off" enterkeyhint="done"></div>`;
 // قيمة الاختيار ومعاها الملحوظة لو مكتوبة
 function pickedState(radio) {
-  const note = radio.value === WEAK ? radio.closest('.insp').querySelector('.weak-note input').value.trim() : '';
-  return note ? `${WEAK}: ${note}` : radio.value;
+  const note = radio.value === WEAK || radio.value === CANT_TEST ? radio.closest('.insp').querySelector('.weak-note input').value.trim() : '';
+  return note ? `${radio.value}: ${note}` : radio.value;
 }
 const inspText = (k, v) => k === POWER_OFF || k === NOT_CHECKED ? k : `${k}: ${stateText(k, v)}`;
 // مكونات فحص الاستلام حسب المنتج والموديل. عدّل أو ضيف مكونات من هنا، ورسمة كل مكوّن في inspIcons

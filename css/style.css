@@ -220,8 +220,10 @@ button.plan > span { box-sizing:border-box; }
 #checkParts .insp:has(.weak) .seg .none { grid-column:span 6; }
 .seg .weak input:checked + span { background:#b45309; color:#fff; }
 .weak-note { display:none; flex:1 0 100%; }
-.insp:has(.weak input:checked) .weak-note { display:block; }
+.insp:has(:is(.weak, .skip) input:checked) .weak-note { display:block; }
 .weak-note svg { display:block; width:26px; height:26px; margin:0 calc(25% - 13px) 4px 0; color:#b45309; animation:note-arrow .5s ease-in-out 3 alternate; }
+.insp:has(.skip input:checked) .weak-note svg { margin-right:calc(75% - 13px); color:#4b5563; }
+.insp:not(:has(.weak)):has(.skip input:checked) .weak-note svg { margin-right:calc(80% - 13px); }
 @keyframes note-arrow { from { transform:translateY(-5px); } to { transform:none; } }
 @media (prefers-reduced-motion: reduce) { .weak-note svg { animation:none; } }
 #checkParts .missing { margin:0 -10px; padding-inline:10px; border-radius:12px; background:#fff1f2; box-shadow:inset 0 0 0 2px var(--bad); }

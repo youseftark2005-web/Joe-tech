@@ -297,7 +297,7 @@ async function saveEdit(form) {
 function repairCard(x) {
   if (String(x.id) === editingId) return editForm(x);
   const insp = Object.entries(x.inspection || {}).map(([k, v]) =>
-    `<span class="tag ${v === 'عطلان' || k === POWER_OFF ? 'bad' : isWeak(v) ? 'mid' : k === NOT_CHECKED || v === CANT_TEST ? '' : 'good'}">${esc(inspText(k, v))}</span>`).join('');
+    `<span class="tag ${v === 'عطلان' || k === POWER_OFF ? 'bad' : isWeak(v) ? 'mid' : k === NOT_CHECKED || isCant(v) ? '' : 'good'}">${esc(inspText(k, v))}</span>`).join('');
   const types = (x.repair_types || []).map(t =>
     `<span class="tag">${typeIcon(t)}${esc(t)}</span>`).join('');
   const { color, fault } = splitDetails(x.device_details);
