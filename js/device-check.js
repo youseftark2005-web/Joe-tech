@@ -331,7 +331,7 @@ async function repairSheet(x, kind) {
   const egp = n => `${(+n || 0).toLocaleString('ar-EG')} جنيه`;
   const prices = kind === 'none' ? [] : kind === 'full' ? [['تكلفة القطعة', x.part_cost], ['السعر', x.price], ['الربح', x.profit]] : [['السعر', x.price]];
   const end = H - 350 - (prices.length ? prices.length * 84 + 40 : 0);
-  const insp = Object.entries(x.inspection || {}).map(([k, v]) => `${k}: ${v}`).join('، ');
+  const insp = Object.entries(x.inspection || {}).map(([k, v]) => inspText(k, v)).join('، ');
   [['العطل', fault], ['التشخيص', x.diagnosis], ['فحص الاستلام', insp], ['ملاحظات الفني', kind === 'full' ? x.notes : '']].filter(([, v]) => v).forEach(([name, value], i, all) => {
     if (y + 140 > end) return;
     line(y - 20); y += 48;

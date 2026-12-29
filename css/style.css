@@ -249,6 +249,8 @@ button.plan > span { box-sizing:border-box; }
 .pick .ic { position:absolute; left:10px; top:50%; width:32px; height:32px; margin-top:-16px; padding:7px; border-radius:50%; background:var(--brand); color:#fff; pointer-events:none; }
 .insp { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 0; border-bottom:1px solid var(--line); }
 .insp:last-child { border:0; }
+#inspect .insp-state { margin:0 0 6px; }
+#inspect:has(.insp-state input:checked[data-n="لم يتم فحص الجهاز"]) .insp { display:none; }
 .insp > span { display:flex; align-items:center; gap:9px; font-weight:600; font-size:14px; }
 .insp > span .ic { color:var(--brand); }
 .seg { flex:none; max-width:100%; display:flex; gap:4px; background:var(--bg); padding:3px; border-radius:12px; }

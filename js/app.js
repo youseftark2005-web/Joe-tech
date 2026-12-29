@@ -14,7 +14,8 @@ function show(id) {
 $('family').innerHTML = Object.keys(families).map(k => `<option>${k}</option>`).join('');
 $('devices').innerHTML = Object.keys(families).map(k =>
   `<button type="button" class="device" data-family="${k}">${icon(familyIcons[k])}<span>${k}</span></button>`).join('');
-$('inspect').innerHTML = inspItems.map((n, i) => `<div class="insp">
+$('inspect').innerHTML = `<div class="chips insp-state">${[POWER_OFF, NOT_CHECKED].map(n =>
+  `<label class="chip"><input type="checkbox" data-n="${n}" value="نعم"><span>${n}</span></label>`).join('')}</div>` + inspItems.map((n, i) => `<div class="insp">
   <span>${icon(inspIcons[n])}${n}</span>
   <div class="seg">
     <label class="good"><input type="radio" name="insp${i}" data-n="${n}" value="سليم"><span>سليم</span></label>
@@ -26,6 +27,10 @@ $('brandIcon').innerHTML = appLogo('var(--page)', 'var(--on)', 'var(--sky)');
 $('hero').innerHTML = appLogo('var(--on)', 'var(--page)', 'var(--sky)');
 showLogoPreview('');
 intakePicker = photoPicker('intakePhotos', 'ضيف صورة');
+// «لم يتم فحص الجهاز» بتخفي المكونات (في style.css) وبتمسح اللي متعلّم عليه فيها
+$('inspect').addEventListener('change', e => {
+  if (e.target.dataset.n === NOT_CHECKED && e.target.checked) $('inspect').querySelectorAll('.insp input').forEach(i => { i.checked = false; });
+});
 // ضغطة تانية على نفس الاختيار بتلغيه
 let checkedBefore = null;
 const inspRadio = e => e.target.closest('.seg label')?.querySelector('input') || null;
