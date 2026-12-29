@@ -19,10 +19,9 @@ const device3d = (() => {
   const clock = size => `<em style="font-size:${size}px">9:41</em>`;
 
   function ipad(model, color) {
-    const pro = /Pro/.test(model);
-    const home = !pro && /^(silver|spacegray|gold)$/.test(color); // الأجيال اللي فيها زرار هوم
-    const [w, h] = /mini/.test(model) ? [122, 184] : /12\.9|13/.test(model) ? [178, 238] : /11/.test(model) ? [150, 214] : [156, 214];
-    const white = home && color !== 'spacegray';
+    const home = padHome(model), pro = /Pro/.test(model) && !home; // الأجيال اللي فيها زرار هوم
+    const [w, h] = /mini/.test(model) ? [122, 184] : /12\.9|\b13\b/.test(model) ? [178, 238] : /\b11\b/.test(model) ? [150, 214] : [156, 214];
+    const white = home && !/spacegray|black/.test(color);
     const front = at(`inset:1.5px;border-radius:${home ? 10 : 13}px;background:${white ? '#f7f7f5' : '#08090c'}`)
       + (home
         ? screen('19px 8px', 2, clock(26)) + at(`left:50%;bottom:4px;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;border:1.5px solid ${white ? '#c5c5c2' : '#3a3d44'}`)
@@ -42,9 +41,9 @@ const device3d = (() => {
 
   function macbook(model, color) {
     const size = +model.match(/\d+/)[0];
-    const w = { 11: 184, 12: 178, 13: 204, 14: 208, 15: 224, 16: 234 }[size];
+    const w = { 11: 184, 12: 178, 13: 204, 14: 208, 15: 224, 16: 234, 17: 246 }[size];
     const pro = /Pro/.test(model), air = /Air/.test(model);
-    const notch = size === 14 || size === 16 || (air && (size === 15 || /midnight|starlight|skyblue/.test(color)));
+    const notch = macNotch(model, size);
     const h = w * .66, d = w * .69, t = pro ? 7 : 5.5;
     const y = 62; // مستوى الترابيزة
     const lid = solid(w, h, 3, {
@@ -111,6 +110,8 @@ const device3d = (() => {
       + (ultra ? solid(6, 30, 8, { x: -w / 2 - 1, r: 3, c: '#f07422' }) : solid(5, 34, 6, { x: w / 2, y: 20, r: 3 }));
   }
 
+  const macShape = model => Object.keys(mac).find(k => model.startsWith(k));
+
   function airpods(model) {
     if (/Max/.test(model)) {
       const cup = s => solid(86, 108, 26, { x: s * 72, y: 42, rot: 'rotateY(90deg)', r: 36, puff: 9 })
@@ -148,7 +149,7 @@ const device3d = (() => {
     const body = family === 'آيباد' ? ipad(model, key)
       : family === 'ساعة أبل' ? watch(model, key)
       : family === 'إيربودز' ? airpods(model)
-      : mac[model] ? mac[model]() : macbook(model, key);
+      : macShape(model) ? mac[macShape(model)]() : macbook(model, key);
     return `<div class="spin device3d" tabindex="0" aria-label="اسحب علشان تلف الجهاز" style="--c:${hex}">
       <div class="tilt" style="transform:rotateX(${pose[family][0]}deg)"><div class="turn">${body}</div></div></div>`;
   }

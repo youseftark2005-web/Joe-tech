@@ -140,7 +140,7 @@ function renderInspect() {
 function setFamily() {
   const name = $('family').value;
   const f = families[name];
-  $('model').innerHTML = f.models.map(m => `<option>${m}</option>`).join('');
+  $('model').innerHTML = modelLine(f.models[0]) ? modelGroups(name) : f.models.map(m => `<option>${m}</option>`).join('');
   $('types').innerHTML = typeChips(f.types);
   $('partType').innerHTML = partChips(f.types);
   document.querySelectorAll('.device').forEach(b => b.classList.toggle('active', b.dataset.family === name));

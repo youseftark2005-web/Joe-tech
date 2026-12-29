@@ -14,8 +14,7 @@ let allChecks = [], checkUrls = {}, checkEditing = null, checkClock = null;
 $('checkParts').innerHTML = checkItems.map(([name, shape, options], i) => `<div class="insp"><span>${icon(shape)}${name}</span>
   <div class="seg">${options.map((o, n) => `<label class="${n === 0 ? 'good' : n === options.length - 1 ? 'bad' : 'mid'}"><input type="radio" name="check${i}" data-n="${name}" value="${o}"><span>${stateText(name, o)}</span></label>`).join('')}${options[0] === 'سليم' ? weakPick(`check${i}`, name) : ''}${canSkip(name) ? `<label class="skip"><input type="radio" name="check${i}" data-n="${name}" value="${CANT_TEST}"><span>${CANT_TEST}</span></label>` : ''}<label class="none"><input type="radio" name="check${i}" data-n="${name}" value="${NOT_THERE}"><span>${NOT_THERE}</span></label></div>${options[0] === 'سليم' ? weakBox(name) : ''}</div>`).join('');
 $('checkState').innerHTML = checkStates.map(o => `<label><input type="radio" name="checkState" value="${o}"><span>${o}</span></label>`).join('');
-$('checkModel').innerHTML = '<option value="">اختار الجهاز</option>' + Object.entries(families).map(([family, f]) =>
-  `<optgroup label="${family}">${f.models.map(m => `<option value="${family === 'ساعة أبل' ? 'Apple Watch ' : ''}${m}">${m}</option>`).join('')}</optgroup>`).join('');
+$('checkModel').innerHTML = '<option value="">اختار الجهاز</option>' + Object.keys(families).map(family => modelGroups(family, family === 'ساعة أبل' ? 'Apple Watch ' : '')).join('');
 
 $('checkBattery').innerHTML = '<option value="">اختار</option>' + Array.from({ length: 100 }, (_, i) => `<option value="${100 - i}">${100 - i}%</option>`).join('');
 
@@ -38,6 +37,7 @@ function checkReset(x) {
   $('checkCustName').value = v.customer_name || '';
   $('checkCustPhone').value = v.customer_phone || '';
   const model = $('checkModel');
+  if (v.model && ![...model.options].some(o => o.value === v.model)) model.add(new Option(v.model, v.model)); // اسم قديم مش في القايمة
   model.value = v.model || '';
   $('checkSerial').value = v.serial || '';
   setSerialShot('checkSerial', null, v.serial_photo || null, checkUrls[v.serial_photo] || '');

@@ -463,10 +463,10 @@ const real3d = (() => {
 
   // ---------- آيباد ----------
   function ipad(model, [key, , hex]) {
-    const g = new THREE.Group(), pro = /Pro/.test(model), home = !pro && /^(silver|spacegray|gold)$/.test(key);
-    const [w, h, t] = /mini/.test(model) ? home ? [134.8, 203.2, 6.3] : [134.8, 195.4, 6.3] : /13/.test(model) ? [215.5, 281.6, 5.6] : /12\.9/.test(model) ? [214.9, 280.6, 6.4]
+    const g = new THREE.Group(), home = padHome(model), pro = /Pro/.test(model) && !home;
+    const [w, h, t] = /mini/.test(model) ? home ? [134.8, 203.2, 6.3] : [134.8, 195.4, 6.3] : /\b13\b/.test(model) ? [215.5, 281.6, 5.6] : /12\.9/.test(model) ? [214.9, 280.6, 6.4]
       : pro ? [178.5, 247.6, 5.9] : /Air/.test(model) ? home ? [169.5, 240, 6.4] : [178.5, 247.6, 6.3] : home ? [174.1, 250.6, 7.5] : [179.5, 248.6, 7];
-    const r = home ? 11 : 14, edge = home ? 3 : .9, body = metal(hex, .38, .8), white = home && key !== 'spacegray', lip = home ? .9 : .8;
+    const r = home ? 11 : 14, edge = home ? 3 : .9, body = metal(hex, .38, .8), white = home && !/spacegray|black/.test(key), lip = home ? .9 : .8;
     add(g, slab(w, h, t, r, edge, { e: 2.2, n: 18 }), body);
     const fw = w - 2 * lip, fh = h - 2 * lip, fr = r - lip;
     const map = touchScreen(fw, fh, fr, { px: 5, bezel: home ? (/mini|Air/.test(model) ? 6 : 8) : pro ? 7.4 : 9, home: home ? 20 : 0, white, hex, tablet: true });
@@ -498,8 +498,8 @@ const real3d = (() => {
 
   function macbook(model, [key, , hex]) {
     const g = new THREE.Group(), size = +model.match(/\d+/)[0], pro = /Pro/.test(model), air = /Air/.test(model);
-    const [w, d, t] = { 11: [300, 192, 9], 12: [280.5, 196.5, 8], 13: pro ? [304, 212, 11] : [304, 213, 8], 14: [312.6, 221.2, 11.5], 15: pro ? [349, 241, 11.5] : [340, 237.6, 8], 16: [355.7, 248.1, 12.5] }[size];
-    const notch = size === 14 || size === 16 || air && (size === 15 || /midnight|starlight|skyblue/.test(key));
+    const [w, d, t] = { 11: [300, 192, 9], 12: [280.5, 196.5, 8], 13: pro ? [304, 212, 11] : [304, 213, 8], 14: [312.6, 221.2, 11.5], 15: pro ? [349, 241, 11.5] : [340, 237.6, 8], 16: [355.7, 248.1, 12.5], 17: [392.8, 267, 13] }[size];
+    const notch = macNotch(model, size);
     const body = metal(hex, .4, .78), black = /1[46]/.test(size) || pro;
     const flat = group(g);
     flat.rotation.x = -Math.PI / 2; // س يمين، ص لورا، ع لفوق
@@ -583,7 +583,7 @@ const real3d = (() => {
   }
 
   function desktop(model, [key, , hex]) {
-    const g = new THREE.Group(), studio = /Studio/.test(model), small = !studio && key === 'silver';
+    const g = new THREE.Group(), studio = /Studio/.test(model), small = !studio && /2024|2026/.test(model);
     const [w, h, r] = studio ? [197, 95, 31] : small ? [127, 50, 27] : [197, 36, 31], body = metal(hex, .4, .78);
     const flat = group(g);
     flat.rotation.x = -Math.PI / 2;
@@ -807,9 +807,9 @@ const real3d = (() => {
     if (family === 'آيباد') return ipad(model, color);
     if (family === 'ساعة أبل') return watch(model, color);
     if (family === 'إيربودز') return /Max/.test(model) ? headphones(color) : buds(model);
-    if (model === 'iMac') return imac(color);
+    if (/^iMac/.test(model)) return imac(color);
     if (/Mac (mini|Studio)/.test(model)) return desktop(model, color);
-    return model === 'Mac Pro' ? tower(color) : macbook(model, color);
+    return /^Mac Pro/.test(model) ? tower(color) : macbook(model, color);
   }
   return { build, pose, keep: () => lensMap };
 })();

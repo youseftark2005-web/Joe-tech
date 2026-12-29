@@ -23,18 +23,18 @@ const realPhoto = (() => {
       if (pro) return n >= 17 ? 'phone-17pro' : 'phone-14pro';
       return n === 15 ? 'phone-15' : /e$/.test(m) ? 'phone-16e' : 'phone-16';
     }
-    if (family === 'آيباد') return /Pro/.test(model) ? 'pad-pro' : /^(silver|spacegray|gold)$/.test(key) ? `pad-home${lightHome(key) ? '-w' : ''}` : 'pad-air'; // الألوان القديمة = زرار هوم
+    if (family === 'آيباد') return padHome(model) ? `pad-home${lightHome(key) ? '-w' : ''}` : /Pro/.test(model) ? 'pad-pro' : 'pad-air';
     if (family === 'ساعة أبل') {
       if (/Ultra/.test(model)) return 'watch-ultra';
       const n = +(model.match(/Series (\d+)/) || [0, 5])[1];
       return n < 4 ? 'watch-old' : n < 7 ? 'watch-mid' : 'watch-new';
     }
     if (family === 'إيربودز') return /Max/.test(model) ? 'pods-max' : /Pro/.test(model) ? 'pods-pro' : / [12]$/.test(model) ? 'pods-tall' : 'pods-short';
-    if (/^iMac/.test(model)) return 'imac-new';
-    if (/Mac mini/.test(model)) return key === 'spacegray' ? 'mini-old' : 'mini-new';
+    if (/^iMac/.test(model)) return /\(M\d/.test(model) ? 'imac-new' : 'imac-old';
+    if (/Mac mini/.test(model)) return /2024|2026/.test(model) ? 'mini-new' : 'mini-old';
     if (/Mac Studio/.test(model)) return 'studio';
     if (/^Mac Pro/.test(model)) return 'macpro';
-    return /Pro 1[46]|Air 15/.test(model) || /Air/.test(model) && /midnight|starlight|skyblue/.test(key) ? 'mac-notch' : 'mac-old';
+    return macNotch(model, +model.match(/\d+/)[0]) ? 'mac-notch' : 'mac-old';
   }
 
   const source = name => `img/real/${name}.webp`;
