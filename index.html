@@ -165,8 +165,8 @@
       </div>
       <h2 class="sec">الحساب</h2>
       <div class="card">
-        <label for="partType">نوع القطعة</label>
-        <div class="pick"><select id="partType"></select><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+        <label id="partLabel">نوع القطعة (ممكن أكتر من قطعة)</label>
+        <div class="chips" id="partType" role="group" aria-labelledby="partLabel"></div>
         <div class="two">
           <div><label for="partCost">تكلفة القطعة</label><input id="partCost" type="number" inputmode="decimal" min="0" value="0"></div>
           <div><label for="price">سعر الشغل</label><input id="price" type="number" inputmode="decimal" min="0" value="0"></div>

@@ -118,7 +118,7 @@ function setFamily() {
   const f = families[name];
   $('model').innerHTML = f.models.map(m => `<option>${m}</option>`).join('');
   $('types').innerHTML = typeChips(f.types);
-  $('partType').innerHTML = partOptions(f.types);
+  $('partType').innerHTML = partChips(f.types);
   document.querySelectorAll('.device').forEach(b => b.classList.toggle('active', b.dataset.family === name));
   renderColors();
   theme(null);
@@ -163,7 +163,7 @@ async function saveRepair() {
     repair_types: repairTypes,
     priority: 'عادي',
     notes: $('notes').value,
-    part_type: $('partType').value,
+    part_type: joinParts([...document.querySelectorAll('#partType input:checked')].map(i => i.value)),
     part_cost: +$('partCost').value || 0,
     price: +$('price').value || 0,
     inspection,
@@ -193,19 +193,19 @@ function gallery(paths, title, urls = allUrls) {
 }
 
 // أنواع الصيانة، وتحتها أعطال البوردة لو البوردة متعلّم عليها
-function typeChips(types, chosen = []) {
-  const chip = (t, label = t) => `<label class="chip"><input type="checkbox" name="type" value="${esc(t)}" ${chosen.includes(t) ? 'checked' : ''}><span>${typeIcon(t)}${esc(label)}</span></label>`;
+function typeChips(types, chosen = [], name = 'type') {
+  const chip = (t, label = t) => `<label class="chip"><input type="checkbox" name="${name}" value="${esc(t)}" ${chosen.includes(t) ? 'checked' : ''}><span>${typeIcon(t)}${esc(label)}</span></label>`;
   const all = [...new Set([...types, ...chosen])].filter(t => !boardFaults.includes(t));
   return all.map(t => chip(t)).join('') + (all.includes(BOARD)
     ? `<div class="board"><b>عطل البوردة</b><div class="chips">${boardFaults.map(t => chip(t, t.slice(7))).join('')}</div></div>` : '');
 }
-// اختيارات نوع القطعة = كل أنواع الصيانة للجهاز، ومعاها أعطال البوردة
-function partOptions(types, chosen = '') {
-  const all = types.includes(BOARD) ? [...types, ...boardFaults] : [...types];
-  if (chosen && !all.includes(chosen)) all.push(chosen);
-  return '<option value="">اختار القطعة</option>' + all.map(t => `<option value="${esc(t)}" ${t === chosen ? 'selected' : ''}>${esc(t)}</option>`).join('');
+// القطع = نفس أنواع الصيانة للجهاز، وينفع كذا قطعة. بتتحفظ في part_type وبينها «، »
+function partChips(types, saved) {
+  const chosen = (saved || '').split('، ').filter(Boolean);
+  if (chosen.some(t => boardFaults.includes(t)) && !chosen.includes(BOARD)) chosen.push(BOARD);
+  return typeChips(types, chosen, 'part');
 }
-const pickArrow = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const joinParts = list => cleanTypes(list).join('، ');
 
 // لو شال علامة البوردة، أعطالها ماتتحفظش
 const cleanTypes = list => list.includes(BOARD) ? list : list.filter(t => !boardFaults.includes(t));
@@ -233,7 +233,8 @@ function editForm(x) {
     <label>تشخيص الفني لعطل الجهاز<textarea name="diagnosis" rows="3">${esc(x.diagnosis)}</textarea></label>
     <label>ملاحظات الفني<textarea name="notes" rows="3">${esc(x.notes)}</textarea></label>
     <label>وقت إصلاح الجهاز<input name="repair_at" type="datetime-local" value="${toInput(x.repair_at)}"></label>
-    <label>نوع القطعة<div class="pick"><select name="part_type">${partOptions(families[x.family]?.types || [], x.part_type || '')}</select>${pickArrow}</div></label>
+    <label>نوع القطعة (ممكن أكتر من قطعة)</label>
+    <div class="chips">${partChips(families[x.family]?.types || [], x.part_type)}</div>
     <div class="two">
       <label>تكلفة القطعة<input name="part_cost" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.part_cost)}"></label>
       <label>سعر الشغل<input name="price" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.price)}"></label>
@@ -259,7 +260,7 @@ async function saveEdit(form) {
     device_details: joinDetails(f.get('color'), f.get('fault').trim()),
     notes: f.get('notes'),
     repair_types: cleanTypes(f.getAll('type')),
-    part_type: f.get('part_type'),
+    part_type: joinParts(f.getAll('part')),
     part_cost: +f.get('part_cost') || 0,
     price: +f.get('price') || 0
   }).eq('id', form.dataset.edit);
