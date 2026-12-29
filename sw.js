@@ -1,6 +1,6 @@
 // بيخلي التطبيق يفتح بسرعة، ويفتح حتى لو النت ضعيف
 // البيانات نفسها (Supabase) مابتتخزنش هنا
-const CACHE = 'joe-tech-v3';
+const CACHE = 'joe-tech-v4';
 const LIBS = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -13,6 +13,13 @@ async function keep(request, response) {
   return response;
 }
 
+// بيسأل السيرفر كل مرة، علشان المتصفح مايرجّعش نسخة قديمة من عنده بعد التحديث
+async function fresh(request) {
+  if (request.mode !== 'navigate') return fetch(request, { cache: 'no-cache' });
+  const response = await fetch(request.url, { cache: 'no-cache' });
+  return response.redirected ? fetch(request) : response;
+}
+
 self.addEventListener('fetch', e => {
   const { request } = e, url = new URL(request.url);
   if (request.method !== 'GET') return;
@@ -22,7 +29,7 @@ self.addEventListener('fetch', e => {
   if (!own || url.pathname.includes('/img/') || url.pathname.includes('/icons/')) {
     e.respondWith(caches.match(request).then(hit => hit || fetch(request).then(r => keep(request, r))));
   } else {
-    e.respondWith(fetch(request).then(r => keep(request, r)).catch(async () =>
+    e.respondWith(fresh(request).then(r => keep(request, r)).catch(async () =>
       (await caches.match(request)) || (request.mode === 'navigate' ? (await caches.match('./')) || Response.error() : Response.error())));
   }
 });
