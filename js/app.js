@@ -218,12 +218,21 @@ $('checkList').addEventListener('click', e => {
 $('imei').addEventListener('input', () => scanSay(''));
 $('model').addEventListener('change', () => { renderInspect(); renderColors(); theme(phoneColor && phoneColor[2]); });
 $('search').addEventListener('input', renderRepairs);
+$('boxes').addEventListener('click', e => {
+  const box = e.target.closest('[data-box]');
+  if (!box) return;
+  boxNow = box.dataset.box;
+  $('search').value = $('listSaid').textContent = '';
+  renderRepairs();
+  $('boxes').querySelector(`[data-box="${boxNow}"]`).focus();
+});
 $('list').addEventListener('click', e => {
   const button = e.target.closest('[data-delete]');
   if (button) busy(button, () => delRepair(button.dataset.delete));
-  const print = e.target.closest('[data-print]'), hand = e.target.closest('[data-hand]');
+  const print = e.target.closest('[data-print]');
   if (print) busy(print, () => printRepair(print.dataset.id, print.dataset.print));
-  if (hand) busy(hand, async () => { await setDelivered('repairs', allRepairs.find(x => String(x.id) === hand.dataset.hand)); await loadRepairs(); });
+  const move = e.target.closest('[data-move]');
+  if (move) busy(move, () => moveRepair(move.dataset.id, move.dataset.move));
   const reveal = e.target.closest('[data-code]');
   if (reveal) {
     const hidden = reveal.textContent === 'إظهار';

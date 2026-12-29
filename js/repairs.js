@@ -113,6 +113,25 @@ async function setDelivered(table, x) {
   if (error) throw new Error(error.message);
 }
 
+// ---------- خانات الأجهزة ----------
+// الجهاز بيبقى في خانة واحدة: التسليم من delivered_at، والباقي من status (الجديد بيدخل «أجهزة في الانتظار»)
+const FIXING = 'قيد الإصلاح', NEW = 'جديد';
+const boxes = { fix: 'إصلاحات قيد الانتظار', wait: 'أجهزة في الانتظار', done: 'تم التسليم' };
+let boxNow = 'wait';
+const boxOf = x => x.delivered_at ? 'done' : x.status === FIXING ? 'fix' : 'wait';
+const moveBox = x => `<div class="move"><b>الجهاز في خانة${x.delivered_at ? `<small>اتسلم ${orderWhen(x.delivered_at)}</small>` : ''}</b>
+  <div>${Object.entries(boxes).map(([k, name]) => `<button type="button" data-move="${k}" data-id="${esc(x.id)}" aria-pressed="${boxOf(x) === k}">${name}</button>`).join('')}</div></div>`;
+async function moveRepair(id, to) {
+  msg();
+  const x = allRepairs.find(r => String(r.id) === id);
+  if (!x || boxOf(x) === to) return;
+  const change = to === 'done' ? { delivered_at: new Date().toISOString() } : { delivered_at: null, status: to === 'fix' ? FIXING : NEW };
+  const { error } = await sb.from('repairs').update(change).eq('id', x.id);
+  if (error) return msg(error.message);
+  await loadRepairs();
+  $('listSaid').textContent = `${x.model} اتنقل إلى «${boxes[to]}»`;
+}
+
 // المكونات بتتغير مع الجهاز. اللي متعلّم عليه بيفضل لو المكوّن موجود في الجهاز الجديد
 let inspNow = '';
 function renderInspect() {
@@ -208,6 +227,8 @@ async function saveRepair() {
   intakePicker.clear();
   setFamily();
   calc();
+  boxNow = 'wait';
+  $('search').value = '';
   show('tabList');
 }
 
@@ -331,7 +352,7 @@ function repairCard(x) {
       <div><small>السعر</small>${esc(x.price)}</div>
       <div class="gain"><small>الربح</small>${esc(x.profit)}</div>
     </div>
-    ${handBox(x)}
+    ${moveBox(x)}
     <details class="prints"><summary class="btn">طباعة</summary><div class="prints-row">
       <button type="button" class="btn soft" data-print="price" data-id="${esc(x.id)}">بالسعر، من غير الربح</button>
       <button type="button" class="btn soft" data-print="none" data-id="${esc(x.id)}">من غير سعر</button>
@@ -347,10 +368,13 @@ function repairCard(x) {
 
 function renderRepairs() {
   const q = digits($('search').value).toLowerCase();
-  const shown = allRepairs.filter(x =>
+  $('boxes').innerHTML = Object.entries(boxes).map(([k, name]) =>
+    `<button type="button" data-box="${k}" aria-pressed="${!q && boxNow === k}"><b>${allRepairs.filter(x => boxOf(x) === k).length}</b>${name}</button>`).join('');
+  // البحث بيدوّر في الخانات كلها
+  const shown = allRepairs.filter(x => (q || boxOf(x) === boxNow) &&
     [x.customer_name, x.customer_phone, x.imei, x.model, x.family, x.tech_name, x.device_details, x.diagnosis, x.notes].join(' ').toLowerCase().includes(q));
   $('list').innerHTML = shown.map(repairCard).join('') ||
-    `<div class="card empty">${icon('phone')}<p>مفيش أجهزة</p></div>`;
+    `<div class="card empty">${icon('phone')}<p>${q ? 'مفيش جهاز بالبيانات دي' : `مفيش أجهزة في «${boxes[boxNow]}»`}</p></div>`;
 }
 
 async function loadRepairs() {
