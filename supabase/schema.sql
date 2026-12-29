@@ -422,6 +422,11 @@ alter table public.repairs add constraint repairs_serial_photo check (length(ser
 alter table public.device_checks drop constraint if exists checks_serial_photo;
 alter table public.device_checks add constraint checks_serial_photo check (length(serial_photo) <= 200);
 
+-- اسم العميل ورقمه في كشف الجهاز
+alter table public.device_checks add column if not exists customer_name text, add column if not exists customer_phone text;
+alter table public.device_checks drop constraint if exists checks_customer;
+alter table public.device_checks add constraint checks_customer check (length(customer_name) <= 120 and length(customer_phone) <= 30);
+
 -- حد يومي لكل حساب
 create or replace function public.daily_limit() returns trigger
 language plpgsql security definer set search_path = '' as $$

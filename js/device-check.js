@@ -35,6 +35,8 @@ function checkReset(x) {
   shopFine();
   $('checkShop').value = v.shop_name || ''; // فاضية في كل كشف جديد
   $('checkTech').value = x ? v.tech_name || '' : me.tech_name || '';
+  $('checkCustName').value = v.customer_name || '';
+  $('checkCustPhone').value = v.customer_phone || '';
   const model = $('checkModel');
   model.value = v.model || '';
   $('checkSerial').value = v.serial || '';
@@ -107,6 +109,8 @@ async function saveCheck() {
   const row = {
     shop_name: shop,
     tech_name: $('checkTech').value.trim(),
+    customer_name: $('checkCustName').value.trim(),
+    customer_phone: digits($('checkCustPhone').value),
     model: $('checkModel').value,
     serial: digits($('checkSerial').value).toUpperCase(),
     battery_health: pods ? null : +$('checkBattery').value,
@@ -135,6 +139,8 @@ function checkCard(x) {
     return `<span class="tag ${value === NOT_THERE || value === CANT_TEST ? '' : isWeak(value) ? 'mid' : n === 0 ? 'good' : n > 0 && n < options.length - 1 ? 'mid' : 'bad'}">${esc(name)}: ${esc(stateText(name, value))}</span>`;
   }).join('');
   const facts = [
+    ['العميل', esc(x.customer_name)],
+    ['التليفون', x.customer_phone && `<a href="tel:${esc(x.customer_phone.replace(/[^\d+]/g, ''))}"><bdi dir="ltr">${esc(x.customer_phone)}</bdi></a>`],
     ['الجهاز', `<bdi>${esc(x.model)}</bdi>`],
     ['السيريال', x.serial && `<bdi dir="ltr">${esc(x.serial)}</bdi>`],
     ['حالة الجهاز', esc(x.condition)],
@@ -231,15 +237,15 @@ async function checkSheet(x) {
   put('كشف جهاز', W / 2, x.tech_name ? 326 : 262, 38, 400, 'center');
   line(366, 5);
 
-  // لو فيه ملحوظات على المكونات، السطور بتقرّب علشان تكفّي
+  // لو فيه ملحوظات، السطور بتقرّب علشان تكفّي
   const weakNotes = checkItems.map(([name]) => [name, weakNote((x.parts || {})[name])]).filter(([, note]) => note).map(([name, note]) => `${name}: ${note}`).join('، ');
-  const step = weakNotes ? 60 : 78;
+  const tight = Boolean(weakNotes || x.notes), step = tight ? 60 : 78;
   let y = 446;
-  [['الجهاز', x.model], ['السيريال / IMEI', x.serial], ['حالة الجهاز', x.condition], ['صحة البطارية', x.battery_health ? `${x.battery_health}%` : ''], ['عدد الشحنات', x.battery_cycles != null ? String(x.battery_cycles) : ''], ['التسليم', x.delivered_at ? `تم، ${checkDay(new Date(x.delivered_at))}` : '']]
+  [['العميل', x.customer_name], ['التليفون', x.customer_phone], ['الجهاز', x.model], ['السيريال / IMEI', x.serial], ['حالة الجهاز', x.condition], ['صحة البطارية', x.battery_health ? `${x.battery_health}%` : ''], ['عدد الشحنات', x.battery_cycles != null ? String(x.battery_cycles) : ''], ['التسليم', x.delivered_at ? `تم، ${checkDay(new Date(x.delivered_at))}` : '']]
     .filter(([, v]) => v).forEach(([name, value]) => {
       put(name, right, y, 36, 400, 'right', 330, '#4b5563');
       put(String(value), right - 360, y, 40, 800, 'right', W - 2 * edge - 360);
-      y += weakNotes ? 60 : 70;
+      y += tight ? 60 : 70;
     });
 
   y += 6; line(y); y += 72;
@@ -251,7 +257,7 @@ async function checkSheet(x) {
     const start = i < half ? right : right - col - 70, base = y + 58 + (i % half) * step;
     put(name, start, base, 34, 400, 'right', col * .6);
     put(weak ? WEAK : stateText(name, value), start - col, base, 34, bad ? 800 : 600, 'left', col * .38, bad ? '#b91c1c' : weak ? '#92400e' : none ? '#6b7280' : ink);
-    c.fillStyle = '#d1d5db'; c.fillRect(start - col, base + (weakNotes ? 16 : 22), col, 2);
+    c.fillStyle = '#d1d5db'; c.fillRect(start - col, base + (tight ? 16 : 22), col, 2);
   });
   if (!rows.length) put('ماتسجلش فحص للمكونات', right, y + 58, 34);
   y += 58 + Math.max(1, half) * step;
