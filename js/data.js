@@ -177,7 +177,7 @@ const POWER_OFF = 'فاصل باور', NOT_CHECKED = 'لم يتم فحص الج�
 // المحفوظ في قاعدة البيانات «سليم» و«عطلان»، واللي بيظهر «يعمل» و«لا يعمل»، علشان الأجهزة القديمة تتغير معاهم
 // «يعمل بشكل غير جيد» بتتحفظ ومعاها ملحوظتها: «يعمل بشكل غير جيد: الملحوظة»
 const WEAK = 'يعمل بشكل غير جيد', isWeak = v => String(v || '').startsWith(WEAK), weakNote = v => isWeak(v) ? v.slice(WEAK.length + 2) : '';
-const stateText = (k, v) => isWeak(v) ? WEAK + (weakNote(v) ? ` (${weakNote(v)})` : '') : k === 'آثار مياه' ? { 'سليم': 'مفيش', 'عطلان': 'فيه' }[v] || v : { 'سليم': 'يعمل', 'عطلان': 'لا يعمل' }[v] || v;
+const stateText = (k, v) => isWeak(v) ? WEAK + (weakNote(v) ? ` (${weakNote(v)})` : '') : k === 'آثار مياه' ? { 'سليم': 'لا', 'مفيش': 'لا', 'عطلان': 'نعم', 'فيه': 'نعم' }[v] || v : { 'سليم': 'يعمل', 'عطلان': 'لا يعمل' }[v] || v;
 // بتظهر رمادي، ومش في الحاجات اللي بتتشاف بالعين
 const CANT_TEST = 'لا يمكن تجربته', canSkip = k => k !== 'آثار مياه' && k !== 'الخرابيش';
 const weakPick = (group, n) => `<label class="weak"><input type="radio" name="${group}" data-n="${n}" value="${WEAK}"><span>${WEAK}</span></label>`;
