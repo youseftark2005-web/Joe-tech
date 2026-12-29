@@ -13,7 +13,7 @@ function show(id) {
 
 $('family').innerHTML = Object.keys(families).map(k => `<option>${k}</option>`).join('');
 $('devices').innerHTML = Object.keys(families).map(k =>
-  `<button type="button" class="device" data-family="${k}">${icon(familyIcons[k])}<span>${k}</span></button>`).join('');
+  `<button type="button" class="device" data-family="${k}"><img src="${familyPhoto(k)}" alt="" draggable="false"><span>${k}</span></button>`).join('');
 $('inspect').innerHTML = `<div class="chips insp-state">${[POWER_OFF, NOT_CHECKED].map(n =>
   `<label class="chip"><input type="checkbox" data-n="${n}" value="نعم"><span>${n}</span></label>`).join('')}</div><div id="inspList"></div>`;
 document.querySelectorAll('[data-icon]').forEach(b => b.insertAdjacentHTML('afterbegin', icon(b.dataset.icon)));

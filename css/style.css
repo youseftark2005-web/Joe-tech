@@ -44,10 +44,14 @@ button:disabled { opacity:.55; }
 .btn.soft { background:var(--soft); color:var(--brand); }
 .btn.danger { background:#fff1f2; color:var(--bad); }
 
-.devices { display:grid; grid-template-columns:repeat(5, 1fr); gap:7px; }
-.device { display:flex; flex-direction:column; align-items:center; gap:5px; min-width:0; padding:12px 3px 10px; border:0; border-radius:16px; background:var(--deep); color:var(--on); font-size:11.5px; line-height:1.35; font-weight:600; }
-.device .ic { width:32px; height:32px; color:inherit; }
-.device.active { background:var(--on); color:var(--page); }
+.devices { display:grid; grid-template-columns:repeat(6, 1fr); gap:9px; }
+.device { grid-column:span 2; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:8px; min-width:0; padding:12px 6px 10px; border:0; border-radius:18px; background:linear-gradient(#fff, #e6ebf3); color:#1b2433; font-size:13px; line-height:1.35; font-weight:600; box-shadow:0 4px 14px rgba(0,0,0,.14); }
+.device:nth-child(-n+2) { grid-column:span 3; }
+.device img { display:block; width:100%; height:88px; object-fit:contain; filter:drop-shadow(0 5px 6px rgba(20,30,50,.28)); transition:transform .25s; }
+.device:nth-child(-n+2) img { height:118px; }
+.device.active { box-shadow:0 0 0 3px var(--page), 0 0 0 6px var(--on); font-weight:800; }
+.device.active img { transform:scale(1.05); }
+@media (prefers-reduced-motion: reduce) { .device img { transition:none; } }
 
 .chips { display:flex; flex-wrap:wrap; gap:8px; }
 .chip { margin:0; cursor:pointer; }
@@ -335,6 +339,9 @@ button.plan > span { box-sizing:border-box; }
 .stage small { margin:0; color:var(--on2); }
 .stage strong { position:relative; font-size:24px; line-height:1.4; font-weight:800; }
 .mock { position:relative; height:290px; display:flex; align-items:center; justify-content:center; }
+.real-shot { position:relative; display:block; max-width:min(330px, 86vw); max-height:290px; filter:drop-shadow(0 14px 16px rgba(0,0,0,.3)); }
+.glow.wide { top:-10px; width:min(400px, 100%); height:350px; background:radial-gradient(closest-side, var(--sky) 45%, transparent); opacity:.75; }
+.turn-btn { position:relative; margin-top:6px; padding:9px 20px; border:0; border-radius:99px; background:var(--on); color:var(--page); font-size:13px; font-weight:800; }
 .spin { --w:112px; --t:14px; width:240px; height:230px; perspective:900px; cursor:grab; touch-action:pan-y; user-select:none; }
 .spin:active { cursor:grabbing; }
 .turn { position:relative; width:100%; height:100%; transform-style:preserve-3d; }
@@ -424,7 +431,7 @@ form .chips { margin-top:12px; }
 .fault small { font-weight:400; }
 button:focus-visible, a:focus-visible, .spin:focus-visible, .phone3d:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
 
-.device:focus-visible, .swatch:focus-visible, .spin:focus-visible, .phone3d:focus-visible { outline-color:var(--on); }
+.device:focus-visible, .turn-btn:focus-visible, .swatch:focus-visible, .spin:focus-visible, .phone3d:focus-visible { outline-color:var(--on); }
 
 /* قطع الأيفون اللي بتتحرك في الخلفية */
 #bench { position:fixed; inset:0; overflow:hidden; pointer-events:none; }
