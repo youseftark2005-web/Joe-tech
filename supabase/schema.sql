@@ -525,7 +525,8 @@ create trigger push_test after insert on public.push_devices for each row execut
 
 -- ---------- ورقة العميل: الضمان وصفحة المتابعة (t.html) ----------
 alter table public.repairs add column if not exists track_code text not null default replace(gen_random_uuid()::text, '-', ''),
-  add column if not exists warranty jsonb not null default '{}', add column if not exists show_price boolean not null default false;
+  add column if not exists warranty jsonb not null default '{}', add column if not exists show_price boolean not null default false,
+  add column if not exists received_at timestamptz;
 alter table public.repairs drop constraint if exists repairs_receipt;
 alter table public.repairs add constraint repairs_receipt check (track_code ~ '^[0-9a-f]{32}$' and jsonb_typeof(warranty) = 'object' and length(warranty::text) <= 3000);
 create unique index if not exists repairs_track_code on public.repairs (track_code);
@@ -543,7 +544,7 @@ language sql stable security definer set search_path = '' as $$
     'price', case when r.show_price then r.price end,
     'step', case when r.delivered_at is not null then 'done' when r.status = 'جاهز للاستلام' then 'ready' when r.status = 'قيد الإصلاح' then 'fix'
       when coalesce(btrim(r.diagnosis), '') <> '' then 'diag' else 'wait' end,
-    'received_at', r.created_at, 'repair_at', r.repair_at, 'delivered_at', r.delivered_at,
+    'received_at', coalesce(r.received_at, r.created_at), 'repair_at', r.repair_at, 'delivered_at', r.delivered_at,
     'shop', p.shop_name, 'phone', p.phone, 'address', p.address,
     'logo', case when p.logo_url like 'data:image/%' then p.logo_url end)
   from public.repairs r left join public.profiles p on p.user_id = r.user_id

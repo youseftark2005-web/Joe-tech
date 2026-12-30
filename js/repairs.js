@@ -193,9 +193,34 @@ function toInput(iso) {
   return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
+// ---------- الاستلام ومدة الإصلاح ----------
+// المدة بتتحسب من وقت الاستلام، وبتتحفظ كميعاد (repair_at) علشان الورقة وصفحة العميل
+const receivedOf = x => x.received_at || x.created_at;
+const counted = (n, one, two, few) => n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 && n % 1 === 0 ? `${n} ${few}` : `${n} ${one}`;
+const daysAndHours = total => { const days = Math.floor(total / 24); return [days, Math.round((total - days * 24) * 10) / 10]; };
+const spellWord = total => { const [d, h] = daysAndHours(total); return [d && counted(d, 'يوم', 'يومين', 'أيام'), h && counted(h, 'ساعة', 'ساعتين', 'ساعات')].filter(Boolean).join(' و'); };
+const hoursOf = x => { const n = x.repair_at ? Math.round((new Date(x.repair_at) - new Date(receivedOf(x))) / 36e4) / 10 : 0; return n > 0 ? n : 0; };
+const afterHours = (from, hours) => +hours > 0 ? new Date(+new Date(from) + hours * 36e5).toISOString() : null;
+const spellHours = (days, hours) => (+days || 0) * 24 + (+hours || 0);
+const badSpell = (days, hours) => +days < 0 || +hours < 0 || spellHours(days, hours) > 8784;
+const SPELL_HINT = 'راجع مدة الإصلاح: الأيام والساعات بالموجب، ولحد سنة';
+const dayHour = t => new Date(t).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+// لو الفني ماغيّرش وقت الاستلام، بيفضل «دلوقتي» لحد ما يحفظ
+let receivedByHand = false;
+function freshReceived() {
+  if (!receivedByHand) $('receivedAt').value = toInput(new Date());
+  const spell = [$('repairDays').value, $('repairHours').value], ready = !badSpell(...spell) && afterHours($('receivedAt').value || new Date(), spellHours(...spell));
+  $('readyAt').textContent = ready ? `هيبقى جاهز: ${dayHour(ready)}` : '';
+}
+$('receivedAt').addEventListener('input', () => { receivedByHand = Boolean($('receivedAt').value); if (receivedByHand) freshReceived(); });
+$('receivedAt').addEventListener('blur', freshReceived);
+['repairDays', 'repairHours'].forEach(id => $(id).addEventListener('input', freshReceived));
+
 async function saveRepair() {
   msg();
   if (+$('price').value < 0 || +$('partCost').value < 0) return msg('السعر والتكلفة ماينفعش يكونوا بالسالب');
+  if (badSpell($('repairDays').value, $('repairHours').value)) return msg(SPELL_HINT);
+  const received = receivedByHand ? toTime($('receivedAt').value) : new Date().toISOString();
   const inspection = {};
   document.querySelectorAll('#inspect input:checked').forEach(i => { inspection[i.dataset.n] = pickedState(i); });
   const repairTypes = cleanTypes([...document.querySelectorAll('#types input:checked')].map(i => i.value));
@@ -211,7 +236,8 @@ async function saveRepair() {
     imei: digits($('imei').value).toUpperCase(),
     passcode: $('passcode').value,
     diagnosis: $('diagnosis').value.trim(),
-    repair_at: toTime($('repairAt').value),
+    received_at: received,
+    repair_at: afterHours(received, spellHours($('repairDays').value, $('repairHours').value)),
     tech_name: $('tech').value,
     device_details: joinDetails(phoneColor ? phoneColor[1] : '', $('details').value.trim()),
     repair_types: repairTypes,
@@ -229,7 +255,9 @@ async function saveRepair() {
     return msg(error.message);
   }
 
-  ['custName', 'custPhone', 'imei', 'passcode', 'details', 'diagnosis', 'notes', 'repairAt'].forEach(id => { $(id).value = ''; });
+  ['custName', 'custPhone', 'imei', 'passcode', 'details', 'diagnosis', 'notes', 'repairDays', 'repairHours'].forEach(id => { $(id).value = ''; });
+  receivedByHand = false;
+  freshReceived();
   $('passcode').dataset.old = '';
   passSync($('passcode').parentElement);
   setSerialShot('imei');
@@ -305,7 +333,11 @@ function editForm(x) {
     <label>اسم الفني<input name="tech_name" readonly value="${esc(x.tech_name)}"></label>
     <label>تشخيص الفني لعطل الجهاز<textarea name="diagnosis" rows="3">${esc(x.diagnosis)}</textarea></label>
     <label>ملاحظات الفني<textarea name="notes" rows="3">${esc(x.notes)}</textarea></label>
-    <label>وقت إصلاح الجهاز<input name="repair_at" type="datetime-local" value="${toInput(x.repair_at)}"></label>
+    <label>وقت استلام الجهاز<input name="received_at" type="datetime-local" value="${toInput(receivedOf(x))}"></label>
+    <fieldset class="spell"><legend>مدة إصلاح الجهاز</legend>
+      <label class="hours"><input name="days" type="number" inputmode="numeric" min="0" max="365" placeholder="0" value="${daysAndHours(hoursOf(x))[0] || ''}"><span>يوم</span></label>
+      <label class="hours"><input name="hours" type="number" inputmode="decimal" min="0" max="999" step="any" placeholder="0" value="${daysAndHours(hoursOf(x))[1] || ''}"><span>ساعة</span></label>
+    </fieldset>
     <label>نوع القطعة (ممكن أكتر من قطعة)</label>
     <div class="chips">${partChips(families[x.family]?.types || [], x.part_type)}</div>
     <div class="two">
@@ -321,14 +353,19 @@ function editForm(x) {
 
 async function saveEdit(form) {
   msg();
-  const f = new FormData(form);
+  const f = new FormData(form), was = allRepairs.find(r => String(r.id) === form.dataset.edit);
+  if (badSpell(f.get('days'), f.get('hours'))) return msg(SPELL_HINT);
+  // اللي ماتغيّرش بيفضل زي ما هو بالظبط
+  const same = name => form.elements[name].value === form.elements[name].defaultValue;
+  const received = same('received_at') || !f.get('received_at') ? receivedOf(was) : toTime(f.get('received_at'));
   const { error } = await sb.from('repairs').update({
     customer_name: f.get('customer_name').trim(),
     customer_phone: digits(f.get('customer_phone')),
     imei: digits(f.get('imei')).toUpperCase(),
     passcode: f.get('passcode'),
     diagnosis: f.get('diagnosis').trim(),
-    repair_at: toTime(f.get('repair_at')),
+    received_at: received,
+    repair_at: ['received_at', 'days', 'hours'].every(same) ? was.repair_at : afterHours(received, spellHours(f.get('days'), f.get('hours'))),
     tech_name: f.get('tech_name'),
     device_details: joinDetails(f.get('color'), f.get('fault').trim()),
     notes: f.get('notes'),
@@ -393,7 +430,8 @@ function repairCard(x) {
     ['IMEI / تسلسلي', x.imei && `<bdi dir="ltr">${esc(x.imei)}</bdi>`],
     ['الباسورد', x.passcode === NO_PASS ? NO_PASS : x.passcode && `<bdi dir="ltr">••••••</bdi><button type="button" class="reveal" data-code="${esc(x.id)}">إظهار</button>`],
     ['نوع القطعة', esc(x.part_type)],
-    ['وقت الإصلاح', x.repair_at && new Date(x.repair_at).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })]
+    ['وقت الاستلام', dayHour(receivedOf(x))],
+    ['مدة الإصلاح', hoursOf(x) ? `${spellWord(hoursOf(x))}<br><small>جاهز ${dayHour(x.repair_at)}</small>` : x.repair_at && dayHour(x.repair_at)]
   ].filter(([, value]) => value).map(([name, value]) => `<dt>${name}</dt><dd>${value}</dd>`).join('');
   return `<article class="card repair">
     <header>
