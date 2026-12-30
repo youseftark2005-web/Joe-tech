@@ -564,3 +564,4 @@ button:focus-visible, a:focus-visible, .spin:focus-visible, .phone3d:focus-visib
 .sub-talk .ic { width:20px; height:20px; }
 .req { margin-inline-start:4px; color:var(--bad); font-size:12px; font-style:normal; }
 .must { margin-top:0; }
+.prints-row small { margin:0; color:inherit; font-size:.88em; font-weight:600; }
