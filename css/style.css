@@ -604,3 +604,6 @@ button:focus-visible, a:focus-visible, .spin:focus-visible, .phone3d:focus-visib
 #readyAt.bad { color:var(--bad); font-weight:700; font-size:14px; }
 .btn.go { margin:12px 0 0; background:#0b7a43; color:#fff; font-size:17px; font-weight:800; min-height:56px; }
 #listSaid .link { display:inline-flex; width:auto; min-height:44px; margin:0; padding:0 10px; font-weight:800; }
+#listSaid .btn.wa { margin:6px 0 0; background:#0b7a43; color:#fff; }
+#listSaid .link { color:var(--on); text-decoration:underline; }
+#listSaid .btn.wa { text-decoration:none; }

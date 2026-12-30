@@ -56,7 +56,7 @@ async function deviceLook(d) {
 function draw(d) {
   const phone = (d.phone || '').replace(/\D/g, ''), stage = stageOf(d), at = stage === 'late' ? 2 : stages.indexOf(stage);
   const coming = d.repair_at && new Date(d.repair_at) > Date.now(); // ميعاد لسه ماجاش
-  const small = [when(d.received_at, true), '', '', stage === 'ready' ? 'جهازك جاهز، تقدر تيجي تستلمه' : coming && at < 3 ? `الميعاد المتوقع: ${when(d.repair_at, true)}` : '', d.delivered_at ? when(d.delivered_at, true) : ''];
+  const small = [when(d.received_at, true), '', '', coming && at < 3 ? `الميعاد المتوقع: ${when(d.repair_at, true)}` : '', d.delivered_at ? when(d.delivered_at, true) : ''];
 
   const theme = make('button', 'theme', mark('moon'));
   theme.type = 'button'; theme.setAttribute('aria-label', 'الوضع الليلي'); theme.setAttribute('aria-pressed', document.documentElement.classList.contains('dark'));
@@ -76,8 +76,13 @@ function draw(d) {
       if (i === at) li.setAttribute('aria-current', 'step');
       return li;
     })), at < 3 && coming ? make('p', 'sub plan', 'المراحل ماشية على المدة اللي اتفقت عليها مع المحل.') : null);
-  // اعتذار التأخير: أول حاجة بعد اسم المحل
-  const sorry = stage === 'late' ? make('section', 'sorry', make('h3', '', 'بنعتذر لك عن التأخير'), make('p', '', 'جهازك محتاج وقت زيادة علشان يطلع مظبوط. استنى شوية، وأول ما يبقى جاهز هتلاقيها مكتوبة هنا.')) : null;
+  // الخبر المهم أول حاجة بعد اسم المحل: تأخير، جاهز، أو اتسلم
+  const news = {
+    late: ['بنعتذر لك عن التأخير', 'جهازك محتاج وقت زيادة علشان يطلع مظبوط. استنى شوية، وأول ما يبقى جاهز هتلاقيها مكتوبة هنا.'],
+    ready: ['جهازك جاهز للاستلام', `تقدر تيجي تستلمه من ${[d.shop || 'المحل', d.address].filter(Boolean).join('، ')}.`],
+    done: ['تم تسليم جهازك', 'شكرًا لثقتك فينا.']
+  }[stage];
+  const sorry = news ? make('section', `sorry ${stage}`, make('h3', '', news[0]), make('p', '', news[1])) : null;
 
   const info = make('section', '', make('h3', '', 'التفاصيل'), make('dl', '', ...details(d).map(([name, value, ltr]) => make('div', '', make('dt', '', name), make('dd', '', ltr ? make('bdi', '', value) : value)))));
 
@@ -150,4 +155,4 @@ document.documentElement.classList.toggle('dark', dark ? dark === '1' : matchMed
 load();
 addEventListener('hashchange', load);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
-setInterval(() => { if (!document.hidden) load(); }, 60000);
+setInterval(() => { if (!document.hidden) load(); }, 15000);
