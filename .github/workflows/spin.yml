@@ -1,0 +1,13 @@
+name: spin
+on:
+  push:
+    paths: [js/phone3d.js, js/model-view.js, js/real3d.js, android/test/spin.py, .github/workflows/spin.yml]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install playwright && playwright install --with-deps chromium
+      - run: python3 android/test/spin.py
