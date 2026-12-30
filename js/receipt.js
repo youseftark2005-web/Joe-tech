@@ -1,6 +1,7 @@
 // ---------- ورقة الجهاز المطبوعة ----------
 // price = السعر بس (للعميل)، none = من غير سعر، full = السعر والتكلفة والربح (للمحل)
 // الباسورد مابيتطبعش، وملاحظات الفني بتظهر في ورقة المحل بس
+const dayOnly = d => `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
 const receiptNo = x => `R-${String(x.id).padStart(6, '0')}`;
 const changedParts = x => (x.part_type || '').split('، ').filter(Boolean);
 // لو الفني ماختارش القطعة، الضمان بيبقى على الصيانة نفسها
@@ -12,14 +13,38 @@ const warrantyTimes = ['شهر', 'شهرين', ...[3, 4, 5, 6, 7, 8, 9, 10].map(
 const warrantyOptions = (now = '') => ['', ...new Set([...warrantyTimes, now].filter(Boolean))]
   .map(t => `<option value="${esc(t)}" ${t === now ? 'selected' : ''}>${esc(t) || 'من غير ضمان'}</option>`).join('');
 
+// اللوجو والعنوان من جوه الطباعة. الاتنين اختياري وبيتحفظوا في «حسابي»
+const logoView = () => safeUrl(me.logo_url) ? `<img src="${esc(safeUrl(me.logo_url))}" alt="لوجو المحل">` : icon('camera');
+const logoWord = () => safeUrl(me.logo_url) ? 'غيّر اللوجو' : 'حط صورة اللوجو هنا';
+async function savePrintLogo(input) {
+  const file = input.files[0];
+  if (!file) return;
+  msg();
+  const logo_url = (await resizeImage(file, 400)).toDataURL('image/png');
+  const { error } = await sb.from('profiles').update({ logo_url }).eq('user_id', user.id);
+  if (error) throw new Error(error.message);
+  await loadProfile(true);
+  document.querySelectorAll('[data-logo-view]').forEach(el => { el.innerHTML = logoView(); });
+  document.querySelectorAll('[data-logo-word]').forEach(el => { el.textContent = logoWord(); });
+}
+$('list').addEventListener('change', e => {
+  const input = e.target.closest('[data-print-logo]');
+  if (input) busy(input, () => savePrintLogo(input).finally(() => { input.value = ''; }));
+});
+
 // خانات الضمان والزراير جوه كارت الجهاز
 function printBox(x) {
   const items = underWarranty(x);
-  return `<details class="prints"><summary class="btn">طباعة</summary><div class="prints-row" data-receipt="${esc(x.id)}">
+  return `<details class="prints"><summary class="btn">${x.delivered_at ? 'اطبع الفاتورة' : 'طباعة'}</summary><div class="prints-row" data-receipt="${esc(x.id)}">
       ${items.length ? `<fieldset class="warranty"><legend>الضمان على كل قطعة</legend>${items.map(part =>
     `<label><span>${esc(part)}</span><select data-part="${esc(part)}">${warrantyOptions((x.warranty || {})[part])}</select></label>`).join('')}</fieldset>`
     : '<p class="muted">علشان تكتب الضمان، دوس «تعديل» واختار القطعة اللي غيرتها.</p>'}
-      ${me.address && me.terms ? '' : '<button type="button" class="link" data-shop-info>ضيف عنوان محلك وشروط الضمان علشان يظهروا في الورقة</button>'}
+      <fieldset class="warranty shop-print"><legend>محلك على الورقة <small>(اختياري)</small></legend>
+        <div class="logo-edit"><div class="avatar" data-logo-view>${logoView()}</div><label class="btn soft"><b data-logo-word>${logoWord()}</b><input type="file" accept="image/*" data-print-logo></label></div>
+        <label class="address"><span>عنوان المحل</span><input data-print-address maxlength="200" autocomplete="street-address" placeholder="اكتب العنوان هنا" value="${esc(me.address)}"></label>
+        <p class="muted">بتكتبهم مرة واحدة وبيتحفظوا. لو سبتهم فاضيين الورقة هتتطبع عادي.</p>
+        ${me.terms ? '' : '<button type="button" class="link" data-shop-info>ضيف شروط الضمان كمان</button>'}
+      </fieldset>
       <button type="button" class="btn soft" data-print="price" data-id="${esc(x.id)}">بالسعر بس <small>(للعميل، من غير الربح)</small></button>
       <button type="button" class="btn soft" data-print="none" data-id="${esc(x.id)}">من غير سعر</button>
       <button type="button" class="btn soft" data-print="full" data-id="${esc(x.id)}">بالسعر والتكلفة والربح <small>(ليك إنت)</small></button>
@@ -134,12 +159,13 @@ async function repairSheet(x, kind) {
   const logo = await loadShopLogo(safeUrl(me.logo_url));
   let nameAt = R;
   if (logo) {
-    const s = Math.min(130 / logo.width, 130 / logo.height), w = logo.width * s, h = logo.height * s;
-    c.drawImage(logo, R - w, 84 + (130 - h) / 2, w, h); nameAt = R - w - 26;
+    const s = Math.min(150 / logo.width, 150 / logo.height), w = logo.width * s, h = logo.height * s;
+    c.drawImage(logo, R - w, 68 + (150 - h) / 2, w, h); nameAt = R - w - 26;
   }
   put(me.shop_name || '', nameAt, 142, 52, 800, 'right', 760);
   put([me.address, me.phone && ltr(me.phone)].filter(Boolean).join('، '), nameAt, 198, 29, 400, 'right', 860, grey);
-  put(kind === 'full' ? 'ورقة المحل' : x.delivered_at ? 'إيصال تسليم' : 'إيصال استلام', L, 138, 40, 800, 'left', 420);
+  const bill = Boolean(x.delivered_at); // اتسلم: فاتورة من غير QR
+  put(bill ? 'فاتورة' : kind === 'full' ? 'ورقة المحل' : 'إيصال استلام', L, 142, bill ? 56 : 40, 800, 'left', 420);
   put(`${ltr(receiptNo(x))}`, L, 194, 32, 600, 'left', 420, grey);
 
   // الموديل هو العنوان
@@ -161,43 +187,60 @@ async function repairSheet(x, kind) {
   });
 
   // الرسمة شمال، والقطع وضمانها يمين
-  const low = 1620, high = y + 44, items = underWarranty(x), most = Math.max(3, Math.floor((low - high - 90) / 78)), shown = items.length > most ? items.slice(0, most - 1) : items;
+  const low = bill && kind === 'none' ? 1880 : 1620, high = y + 44, items = underWarranty(x), most = Math.max(3, Math.floor((low - high - 90) / 84)), shown = items.length > most ? items.slice(0, most - 1) : items;
   c.save(); c.translate(L, low); c.rotate(-Math.PI / 2); drawBarcode(c, receiptNo(x), 0, 0, Math.min(560, low - high), 62); c.restore();
   const spots = drawLayers(c, x, shown, 190, high, 640, low - high);
   const from = 880;
-  put(changedParts(x).length ? 'اللي اتغير' : 'الصيانة', R, high + 44, 30, 400, 'right', 320, grey);
-  put('الضمان من يوم التسليم', from, high + 44, 30, 400, 'left', 340, grey);
+  put(changedParts(x).length ? 'اللي اتغير' : 'الصيانة', R, high + 44, 34, 600, 'right', 300, grey);
+  put('الضمان', from + 160, high + 44, 38, 800, 'center', 320);
   // الترتيب على حسب مكان القطعة في الرسمة، علشان الخطوط ماتتقاطعش
   const rows = shown.map(part => [part, spots[partSpot(part)]]).sort((a, b) => (a[1]?.[1] ?? 9999) - (b[1]?.[1] ?? 9999));
-  const gapY = Math.min(118, (low - high - (items.length > shown.length ? 130 : 90)) / Math.max(1, rows.length));
+  const gapY = Math.min(138, (low - high - (items.length > shown.length ? 130 : 90)) / Math.max(1, rows.length));
   rows.forEach(([part, spot], i) => {
     const base = high + 70 + gapY * (i + 1) - 14;
-    put(part, R, base - 18, 42, 800, 'right', 350); put((x.warranty || {})[part] || 'من غير ضمان', from, base - 18, 36, 600, 'left', 290);
+    put(part, R, base - 22, 42, 800, 'right', 330);
+    // الضمان في خانة سودا لوحدها، ولو الجهاز اتسلم بيتكتب لحد يوم إيه
+    const time = (x.warranty || {})[part], till = time && warrantyEnd(time, x.delivered_at), tall = Math.min(till ? 104 : 80, gapY - 14), boxY = base - tall;
+    c.beginPath(); c.roundRect(from, boxY, 320, tall, [16, 16, 0, 0]);
+    if (time) { c.fillStyle = ink; c.fill(); } else { c.lineWidth = 3; c.strokeStyle = '#8b94a3'; c.stroke(); }
+    if (till && tall >= 92) { put(time, from + 160, boxY + 50, 46, 800, 'center', 290, '#fff'); put(`لحد ${dayOnly(till)}`, from + 160, boxY + 88, 28, 600, 'center', 290, '#fff'); }
+    else put(till ? `${time}، لحد ${dayOnly(till)}` : time || 'من غير ضمان', from + 160, boxY + tall / 2 + 16, time ? 46 : 32, time ? 800 : 600, 'center', 292, time ? '#fff' : grey);
     rule(base, 3, from - 30, R);
     if (!spot) return;
     // حرف أبيض حوالين الخط علشان يبان فوق الأجزاء السودا
     [['#fff', 10], [ink, 3]].forEach(([tone, thick]) => { c.lineWidth = thick; c.strokeStyle = tone; c.beginPath(); c.moveTo(from - 30, base + 1.5); c.lineTo(spot[0], spot[1]); c.stroke(); });
     c.beginPath(); c.arc(spot[0], spot[1], 11, 0, 7); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 5; c.stroke();
   });
-  if (items.length > shown.length) put(`و${items.length - shown.length} كمان: ${items.slice(shown.length).join('، ')}`, R, low - 6, 28, 400, 'right', R - from, grey);
+  if (items.length > shown.length) put(`و${items.length - shown.length} كمان: ${items.slice(shown.length).map(p => `${p} (${(x.warranty || {})[p] || 'من غير ضمان'})`).join('، ')}`, R, low - 6, 28, 400, 'right', R - from, grey);
 
-  // المتابعة والسعر
+  // الإجمالي في خانة لوحده. والمتابعة بالـ QR طول ما الجهاز لسه في المحل
   rule(low + 34, 7);
-  const q = low + 66;
-  drawQr(c, TRACK_PAGE + x.track_code, R - 252, q, 252);
-  put('جهازك فين دلوقتي؟', R - 290, q + 74, 42, 800, 'right', kind === 'none' ? 1000 : 480);
-  split('وجّه كاميرا الموبايل على الكود وهتعرف حالته والضمان باقي فيه كام يوم.', 29, 400, kind === 'none' ? 1000 : 470).slice(0, 3).forEach((l, i) => put(l, R - 290, q + 128 + i * 44, 29, 400));
-  if (kind !== 'none') {
-    const main = kind === 'full' ? x.profit : x.price;
-    put(kind === 'full' ? 'الربح' : 'الإجمالي', L, q + 48, 32, 400, 'left', 300, grey);
-    c.font = '800 128px Alexandria, Cairo, system-ui, sans-serif';
-    const size = Math.floor(128 * Math.min(1, 440 / c.measureText(money(main)).width));
-    put('جنيه', L, q + 172, 38, 600, 'left', 110); put(money(main), L + 92, q + 172, size, 800, 'left', 450);
-    if (kind === 'full') put(`السعر ${money(x.price)}، تكلفة القطعة ${money(x.part_cost)}`, L, q + 232, 32, 600, 'left', 560);
+  const q = low + 66, bottomRow = !bill || kind !== 'none';
+  const moneyBox = (x0, y0, w, h, name, value, strong) => {
+    c.beginPath(); c.roundRect(x0, y0, w, h, 18); c.lineWidth = strong ? 7 : 3; c.strokeStyle = ink; c.stroke();
+    const size = Math.round(h * (strong ? .46 : .36)), wide = w > 900;
+    if (wide) { put(name, x0 + w - 40, y0 + h / 2 + 20, 56, 800, 'right', w * .35); }
+    else put(name, x0 + w - 24, y0 + (h < 130 ? 36 : 44), h < 130 ? 25 : 31, 600, 'right', w - 48, grey);
+    const base = wide ? y0 + h / 2 + size * .36 : y0 + h - (h < 130 ? 20 : 44);
+    c.font = '600 34px Alexandria, Cairo, system-ui, sans-serif';
+    const unit = c.measureText('جنيه').width;
+    put('جنيه', x0 + 28, base, 34, 600, 'left', 110); put(money(value), x0 + 28 + unit + 18, base, size, 800, 'left', w * (wide ? .55 : 1) - unit - 74);
+  };
+  if (!bill) {
+    drawQr(c, TRACK_PAGE + x.track_code, R - 252, q, 252);
+    const tw = kind === 'none' ? 1000 : 450;
+    put('جهازك فين دلوقتي؟', R - 290, q + 74, 42, 800, 'right', tw);
+    split('وجّه كاميرا الموبايل على الكود، وهتعرف حالته وضمانه.', 29, 400, tw).slice(0, 3).forEach((l, i) => put(l, R - 290, q + 128 + i * 44, 29, 400));
+  }
+  if (kind === 'price') moneyBox(L, q, bill ? full : 600, bill ? 220 : 252, 'الإجمالي', x.price, true);
+  if (kind === 'full') {
+    const w = bill ? (full - 48) / 3 : 288;
+    if (bill) [['الإجمالي', x.price, true], ['تكلفة القطعة', x.part_cost], ['الربح', x.profit]].forEach(([n, v, strong], i) => moneyBox(R - (i + 1) * w - i * 24, q, w, 220, n, v, strong));
+    else { moneyBox(L, q, 600, 128, 'الإجمالي', x.price, true); moneyBox(L + w + 24, q + 144, w, 108, 'تكلفة القطعة', x.part_cost); moneyBox(L, q + 144, w, 108, 'الربح', x.profit); }
   }
 
   // ملاحظات الفني (المحل بس) والشروط على عمودين
-  let at = q + 252 + 36;
+  let at = bottomRow ? q + 252 + 36 : low + 66;
   const bottom = H - 78;
   if (kind === 'full' && x.notes) {
     rule(at); at += 42; put('ملاحظات الفني', R, at, 28, 800);
@@ -205,7 +248,7 @@ async function repairSheet(x, kind) {
     at += 26;
   }
   if (me.terms) {
-    rule(at); at += 40; put('الشروط والأحكام', R, at, 27, 800);
+    if (bottomRow) rule(at); at += 40; put('الشروط والأحكام', R, at, 27, 800);
     const colW = (full - 50) / 2, terms = me.terms.split('\n').map(l => l.trim()).filter(Boolean).map(l => /^[•\-*]/.test(l) ? l : `• ${l}`);
     let size = 26, lines, gap;
     do { size--; gap = Math.round(size * 1.55); lines = terms.flatMap(t => split(t, size, 400, colW)); } while (size > 18 && Math.ceil(lines.length / 2) * gap > bottom - at - 8);
@@ -222,6 +265,13 @@ async function printRepair(id, kind) {
   msg();
   // الضمان بيتحفظ مع الجهاز، علشان يظهر للعميل في صفحة المتابعة كمان
   const warranty = Object.fromEntries([...form.querySelectorAll('[data-part]')].map(i => [i.dataset.part, i.value.trim()]).filter(([, v]) => v));
+  const address = form.querySelector('[data-print-address]').value.trim();
+  if (address !== (me.address || '')) {
+    const { error } = await sb.from('profiles').update({ address }).eq('user_id', user.id);
+    if (error) { $('listSaid').textContent = 'العنوان ماتحفظش. اتأكد من النت ودوس تاني.'; $('listSaid').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    await loadProfile(true);
+    document.querySelectorAll('[data-print-address]').forEach(i => { i.value = address; });
+  }
   // السعر بيظهر للعميل في المتابعة لو الورقة بتاعته مطبوعة بالسعر بس
   const show_price = kind === 'full' ? Boolean(x.show_price) : kind === 'price';
   if (show_price !== Boolean(x.show_price) || JSON.stringify(Object.entries(warranty).sort()) !== JSON.stringify(Object.entries(x.warranty || {}).sort())) {

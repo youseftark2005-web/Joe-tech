@@ -582,3 +582,13 @@ button:focus-visible, a:focus-visible, .spin:focus-visible, .phone3d:focus-visib
 #paperPages img + img { margin-top:14px; }
 .paper-acts { display:grid; grid-template-columns:2fr 1fr; gap:10px; }
 .paper-acts .btn { margin:0; }
+.shop-print .logo-edit { margin-top:8px; }
+.shop-print .avatar img { object-fit:contain; background:#fff; }
+.shop-print .logo-edit .btn b { font-weight:700; }
+.shop-print label.address { grid-template-columns:1fr; gap:4px; }
+.shop-print .muted { margin:8px 0 0; font-size:13.5px; }
+.warranty label { grid-template-columns:minmax(0, 1fr) minmax(148px, 1.4fr); }
+.warranty select { padding-inline:12px 8px; font-size:15.5px; }
+.warranty legend small { display:inline; margin:0; font-weight:600; }
+.shop-print .logo-edit label.btn { display:flex; justify-content:center; padding-inline:10px; }
+.shop-print .logo-edit .btn b { font-size:15.5px; text-align:center; }
