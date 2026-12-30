@@ -97,10 +97,6 @@ const layersOf = (family, model) => {
     { all: 'شاشة', parts: [['', 9, 8, 82, 84, 70]] },
     { parts: [['بوردة', 14, 12, 72, 28, 8], ['بطارية', 18, 46, 52, 40, 8], ['سبيكر', 76, 50, 9, 30, 4], ['كراون', 93, 26, 9, 16, 4]] },
     { all: 'ضهر', parts: [['', 24, 28, 52, 44, 99]] }] };
-  if (family === 'إيربودز') return { w: 560, h: 430, r: 150, list: [
-    { all: '', parts: [['سماعة شمال', 13, 22, 30, 40, 99], ['', 23, 56, 10, 30, 12], ['سماعة يمين', 57, 22, 30, 40, 99], ['', 67, 56, 10, 30, 12], ['سبيكر', 23, 32, 10, 14, 99], ['مايك', 25, 80, 6, 7, 99], ['بطارية السماعة', 67, 66, 10, 14, 6]] },
-    { parts: [['بطارية العلبة', 28, 22, 44, 40, 6], ['', 34, 74, 32, 12, 4]] },
-    { all: 'علبة الشحن', parts: [['', 46, 82, 8, 5, 3]] }] };
   const pad = family === 'آيباد';
   return { w: pad ? 460 : 330, h: pad ? 620 : 650, r: pad ? 34 : 54, list: [
     { all: 'باغة', parts: [['', 4, 2.4, 92, 95.2, 40]] },
@@ -110,8 +106,119 @@ const layersOf = (family, model) => {
 };
 const partSpot = name => /بوردة/.test(name) ? 'بوردة' : name;
 
+// ---------- الإيربودز: رسمة لوحدها، من قدام، وكل حتة مفصولة عن التانية ----------
+// size = العرض والطول، وdraw بترسم وبترجّع مكان كل قطعة بنفس المقاسات
+function podsArt(c, model, changed) {
+  const ink = '#111827', line = '#5d6675', spots = {}, max = /Max/.test(model), tips = /Pro/.test(model), isOn = name => changed.has(name);
+  // جسم مدوّر: ضل خفيف من الجنب، ولو اتغير بيبقى أسود
+  const body = (path, x0, x1, on, soft) => {
+    c.beginPath(); path();
+    if (on) c.fillStyle = ink;
+    else { const g = c.createLinearGradient(x0, 0, x1, 0); [[0, '#cfd5de'], [.16, '#f3f5f8'], [.5, '#fff'], [.82, '#eef1f5'], [1, '#c3cad5']].forEach(([at, tone]) => g.addColorStop(at, tone)); c.fillStyle = g; }
+    c.fill(); c.lineWidth = soft ? 2.2 : 3.4; c.strokeStyle = on ? ink : line; c.stroke();
+  };
+  const thin = (path, on, width = 2.2) => { c.beginPath(); path(); c.lineWidth = width; c.strokeStyle = on ? '#9aa4b3' : '#8b94a3'; c.stroke(); };
+  const solid = (path, tone) => { c.beginPath(); path(); c.fillStyle = tone; c.fill(); };
+  const guide = (x, y0, y1) => { c.save(); c.setLineDash([5, 9]); thin(() => { c.moveTo(x, y0); c.lineTo(x, y1); }, false, 2); c.restore(); };
+
+  if (max) return { w: 640, h: 690, spots, draw() {
+    // الطوق وشبكته
+    c.lineCap = 'round';
+    const arc = (r, width, tone, from = 1.1, to = 1.9) => { c.beginPath(); c.ellipse(320, 330, r, r * 1.12, 0, Math.PI * from, Math.PI * to); c.lineWidth = width; c.strokeStyle = tone; c.stroke(); };
+    arc(232, 30, line); arc(232, 23, '#f1f3f6'); arc(206, 20, '#c9d0da', 1.2, 1.8); arc(206, 15, '#e6eaf0', 1.2, 1.8);
+    c.lineCap = 'butt';
+    [[-1, 'سماعة شمال'], [1, 'سماعة يمين']].forEach(([side, name]) => {
+      const X = n => 320 + side * n, box = (from, to, y, h, r) => () => c.roundRect(Math.min(X(from), X(to)), y, Math.abs(to - from), h, r), on = isOn(name);
+      body(box(214, 232, 252, 112, 8), X(214), X(232), false, true);                 // الدراع المعدن
+      c.save(); c.setLineDash([5, 9]); thin(() => { c.moveTo(X(60), 500); c.lineTo(X(190), 500); }, false, 2); c.restore();
+      body(box(190, 294, 360, 280, 50), X(190), X(294), on);                         // جسم السماعة
+      thin(box(204, 280, 376, 248, 40), on);
+      body(box(126, 160, 400, 200, 17), X(126), X(160), isOn('سبيكر'));              // السبيكر
+      [430, 465, 500, 535, 570].forEach(y => thin(() => { c.moveTo(X(134), y); c.lineTo(X(152), y); }, isOn('سبيكر')));
+      body(box(44, 100, 372, 256, 28), X(44), X(100), false);                        // المخدة
+      thin(box(58, 86, 396, 208, 14), false);
+      spots[name] = [X(272), 420, on];
+      if (side > 0) {
+        if (isOn('بطارية السماعة')) { solid(box(216, 268, 452, 96, 10), on ? '#fff' : ink); spots['بطارية السماعة'] = [X(242), 500]; }
+        body(box(246, 276, 344, 16, 7), X(246), X(276), false, true);                // الزرار
+        solid(() => c.arc(X(262), 622, 7, 0, 7), isOn('مايك') ? ink : '#8b94a3'); spots['مايك'] = [X(262), 622];
+        spots['سبيكر'] = [X(143), 420]; spots['تنضيف'] = [X(72), 390];
+      }
+    });
+  } };
+
+  const Z = 1.27, low = 70; // السماعات أكبر سنة، وباقي الأجزاء نازلة تحتها
+  return { w: 520, h: 960 + low, spots, draw() {
+    const shell = isOn('علبة الشحن');
+    [92, 428].forEach(x => { guide(x, 140, 470 + low); guide(x, 540 + low, 770 + low); });
+    // الغطا
+    body(() => c.roundRect(50, 6, 420, 136, [104, 104, 20, 20]), 50, 470, shell);
+    thin(() => { c.moveTo(60, 124); c.lineTo(460, 124); }, shell);
+    thin(() => { c.moveTo(118, 44); c.quadraticCurveTo(148, 24, 196, 22); }, shell, 5);
+
+    // السماعتين
+    [[-1, 'سماعة شمال'], [1, 'سماعة يمين']].forEach(([side, name]) => {
+      const on = isOn(name), cx = 260 + side * 132, cy = 246;
+      c.save(); c.translate(cx, cy); c.scale(side * Z, Z);
+      // الساق
+      c.save(); c.rotate(-.07);
+      body(() => c.roundRect(6, -8, 44, tips ? 176 : 206, [16, 16, 21, 21]), 6, 50, on);
+      const end = tips ? 168 : 198;
+      thin(() => { c.moveTo(8, end - 24); c.lineTo(48, end - 24); }, on);
+      solid(() => c.roundRect(18, end - 9, 20, 6, 3), isOn('مايك') ? (on ? '#fff' : ink) : '#7b8494');
+      if (tips) solid(() => c.roundRect(43, 62, 5, 44, 3), on ? '#5d6675' : '#c3cad5');
+      if (isOn('بطارية السماعة')) { solid(() => c.roundRect(15, 48, 25, 82, 9), on ? '#fff' : ink); solid(() => c.roundRect(22, 42, 11, 8, 2), on ? '#fff' : ink); }
+      c.restore();
+      // سنّ السيليكون
+      if (tips) {
+        body(() => { c.moveTo(-34, -40); c.bezierCurveTo(-62, -58, -92, -48, -96, -12); c.bezierCurveTo(-98, 22, -72, 40, -40, 32); c.closePath(); }, -98, -34, false);
+        thin(() => { c.moveTo(-60, -47); c.bezierCurveTo(-72, -24, -72, 8, -58, 33); }, false);
+        solid(() => c.ellipse(-90, -8, 7, 17, .08, 0, 7), '#5d6675');
+      }
+      // الراس
+      body(() => { c.moveTo(-46, 6); c.bezierCurveTo(-52, -44, -18, -66, 18, -62); c.bezierCurveTo(56, -56, 66, -18, 54, 16); c.bezierCurveTo(44, 46, 14, 58, -10, 52); c.bezierCurveTo(-32, 46, -44, 32, -46, 6); }, -50, 62, on);
+      const grille = isOn('سبيكر');
+      c.save(); c.rotate(-.35);
+      solid(() => c.ellipse(tips ? 8 : -26, tips ? -30 : -14, tips ? 17 : 12, tips ? 8 : 25, 0, 0, 7), on ? '#fff' : grille ? ink : '#5d6675');
+      c.restore();
+      thin(() => { c.moveTo(34, -40); c.quadraticCurveTo(50, -22, 46, 6); }, on, 3);
+      c.restore();
+      spots[name] = [cx + side * 26 * Z, cy + 26 * Z];
+      if (side > 0) { spots['سبيكر'] = [cx + (tips ? -3 : -30) * Z, cy + (tips ? -31 : -4) * Z]; spots['مايك'] = [cx + 38 * Z, cy + (end - 4) * Z]; spots['بطارية السماعة'] = [cx + 33 * Z, cy + 88 * Z]; }
+      else spots['تنضيف'] = [cx + (tips ? 88 : 34) * Z, cy - 8 * Z];
+    });
+    c.translate(0, low);
+
+    // الحاضنة اللي السماعتين بيقعدوا فيها
+    body(() => c.roundRect(62, 498, 396, 82, [22, 22, 40, 40]), 62, 458, false);
+    body(() => c.ellipse(260, 500, 198, 30, 0, 0, 7), 62, 458, false);
+    [-1, 1].forEach(side => { solid(() => c.ellipse(260 + side * 92, 499, 62, 17, 0, 0, 7), '#5d6675'); solid(() => c.ellipse(260 + side * 104, 502, 28, 11, 0, 0, 7), '#2b3340'); });
+
+    // بطارية العلبة
+    const cell = isOn('بطارية العلبة');
+    body(() => c.roundRect(150, 624, 220, 104, 16), 150, 370, cell);
+    thin(() => c.roundRect(162, 636, 196, 80, 9), cell);
+    solid(() => c.roundRect(238, 610, 44, 16, 4), cell ? ink : '#8b94a3');
+    thin(() => { c.moveTo(184, 676); c.lineTo(212, 676); c.moveTo(198, 662); c.lineTo(198, 690); c.moveTo(308, 676); c.lineTo(336, 676); }, cell, 5);
+    spots['بطارية العلبة'] = [330, 652 + low];
+
+    // جسم العلبة
+    body(() => c.roundRect(50, 772, 420, 176, [20, 20, 118, 118]), 50, 470, shell);
+    thin(() => { c.moveTo(60, 790); c.lineTo(460, 790); }, shell);
+    solid(() => c.arc(260, 836, 7, 0, 7), shell ? '#fff' : '#7b8494');
+    solid(() => c.roundRect(232, 932, 56, 9, 5), shell ? '#fff' : '#5d6675');
+    thin(() => { c.moveTo(82, 852); c.quadraticCurveTo(92, 908, 142, 926); }, shell, 5);
+    spots['علبة الشحن'] = [420, 830 + low];
+  } };
+}
+
 // بترسم الطبقات جوه المساحة، وبترجّع مكان كل قطعة اتغيرت
 function drawLayers(c, x, items, left, top, width, height) {
+  if (x.family === 'إيربودز') {
+    const wanted = new Set(items), art = podsArt(c, x.model || '', wanted), k = Math.min(width / art.w, height / art.h), dx = left + (width - art.w * k) / 2, dy = top + (height - art.h * k) / 2;
+    c.save(); c.translate(dx, dy); c.scale(k, k); art.draw(); c.restore();
+    return Object.fromEntries(Object.entries(art.spots).filter(([name]) => wanted.has(name)).map(([name, [px, py]]) => [name, [dx + px * k, dy + py * k]]));
+  }
   const { w, h, r, list } = layersOf(x.family, x.model || ''), changed = new Set(items.map(partSpot)), body = changed.has('هاوسينج');
   const ux = .86, uy = .22, vx = -.68, vy = .36, flat = w * uy + h * vy, step = flat * .84;
   const k = Math.min(width / (w * ux - h * vx), height / (flat + step * (list.length - 1) + 14));
