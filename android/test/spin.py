@@ -1,0 +1,29 @@
+# لف الأجهزة 3D بالمكتبات الحقيقية: المجسم بيترسم، وبيلف لوحده في الأول، وبيلف بالإيد
+import http.server, threading
+from playwright.sync_api import sync_playwright
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8770), Q); threading.Thread(target=srv.serve_forever, daemon=True).start()
+bad, fails = [], []
+with sync_playwright() as p:
+    b = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+    pg = b.new_page(viewport={'width': 390, 'height': 844}, has_touch=True)
+    pg.on('pageerror', lambda e: bad.append(str(e))); pg.on('console', lambda m: m.type in ('error', 'warning') and print('CON', m.text[:200]))
+    pg.goto('http://127.0.0.1:8770/'); pg.wait_for_timeout(2500)
+    print('libs', pg.evaluate("[!!window.THREE&&THREE.REVISION, !!window.gsap&&gsap.version, !!window.Draggable]"))
+    pg.evaluate("()=>{try{intro.finish()}catch(e){};$('authBox').classList.add('hidden');$('app').classList.remove('hidden')}"); pg.wait_for_timeout(800)
+    for fam, model in [('أيفون','iPhone 17 Pro'),('أيفون','iPhone 15'),('أيفون','iPhone 6'),('أيفون','iPhone Air'),('آيباد',None),('ماك بوك / ماك',None),('ساعة أبل',None),('إيربودز',None)]:
+        pg.evaluate("([f,m])=>{turning=false;$('family').value=f;setFamily();if(m){$('model').value=m;$('model').dispatchEvent(new Event('change'))}scrollTo(0,0)}", [fam, model]); pg.wait_for_timeout(1500)
+        btn = pg.locator('.turn-btn'); photo = pg.locator('.real-shot').count(); label = btn.inner_text() if btn.count() else '-'
+        if btn.count(): btn.click()
+        pg.wait_for_timeout(700)
+        q = "phone3d.object&&document.querySelector('canvas.phone3d')?.isConnected?phone3d.object.quaternion.toArray().map(v=>+v.toFixed(3)):null"
+        a = pg.evaluate(q); pg.wait_for_timeout(2600); c = pg.evaluate(q); box = pg.locator('canvas.phone3d').bounding_box() if pg.locator('canvas.phone3d').count() else None; d = None
+        if box:
+            x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+            pg.mouse.move(x, y); pg.mouse.down(); [pg.mouse.move(x + i * 12, y) for i in range(1, 8)]; d = pg.evaluate(q); pg.mouse.up(); pg.wait_for_timeout(1300)
+        ink = pg.evaluate("(()=>{if(!phone3d.object)return 0;phone3d.redraw();const s=document.querySelector('canvas.phone3d'),c=document.createElement('canvas');c.width=c.height=60;const x=c.getContext('2d');x.drawImage(s,0,0,60,60);return [...x.getImageData(0,0,60,60).data].filter((v,i)=>i%4===3&&v>200).length})()")
+        ok = bool(a and c and d and a != c and c != d and ink > 200); ok or fails.append(model or fam)
+        print('OK ' if ok else 'BAD', fam, model, '| photo', photo, label, '| intro', a, '->', c, '| drag', d, '| ink', ink)
+    b.close()
+print('errors', bad, 'fails', fails); assert not bad and not fails
