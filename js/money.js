@@ -4,7 +4,7 @@ const moneySpans = { day: 'النهاردة', week: 'آخر 7 أيام', month: 
 let moneySpan = 'month', moneyRows = [], moneyMore = 0, moneyLine = null;
 const MONEY_PAGE = 20;
 const num = v => Number(v) || 0;
-const pounds = v => `${v < 0 ? '−' : ''}${priceText(Math.abs(Math.round(v * 100) / 100))}`;
+const pounds = v => `${v < 0 ? '\u200e−' : ''}${priceText(Math.abs(Math.round(v * 100) / 100))}`;
 const calm = () => !window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dayStart = (d, back = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - back);
 
@@ -72,6 +72,9 @@ function renderMoney(moving = true) {
     ${bars.length ? `<div class="mbox chart"><small>الربح ${moneySpan === 'week' ? 'كل يوم' : moneySpan === 'month' ? 'كل أسبوع' : 'كل شهر، آخر 6 شهور'}</small>
       <p id="moneyPick" role="status">${best[2] > 0 ? `الأعلى: ${best[1]}، ${pounds(best[2])} جنيه` : 'مفيش ربح في المدة دي'}</p>
       <div class="mbars">${bars.map(([short, long, v]) => `<button type="button" data-bar="${esc(long)}" data-value="${v}" aria-label="${esc(long)}: ${pounds(v)} جنيه"><span><i class="${v < 0 ? 'loss' : v ? '' : 'none'}" style="height:${v ? Math.max(6, Math.abs(v) / top * 100) : 3}%"></i></span>${short}</button>`).join('')}</div></div>` : ''}`;
+  $('moneyPrint').innerHTML = `${icon('printer')}اطبع أرباح: ${moneySpans[moneySpan]}`;
+  $('moneyPrint').disabled = !rows.length;
+  $('moneySaid').textContent = '';
   $('moneyNote').textContent = s.noPrice ? `${priceText(s.noPrice)} ${s.noPrice > 2 && s.noPrice < 11 ? 'أجهزة' : 'جهاز'} من غير سعر بيع، فالربح ممكن يكون ناقص. عدّل السعر من «الأجهزة».` : '';
   const shown = rows.slice(0, MONEY_PAGE + moneyMore);
   $('moneyList').innerHTML = shown.length ? `<ul class="card mrows">${shown.map(moneyRow).join('')}</ul>${rows.length > shown.length ? '<button type="button" class="btn soft" id="moneyNext">باقي الأجهزة</button>' : ''}` : `<div class="card empty">${icon('coins')}<p>مفيش أجهزة في المدة دي</p></div>`;
@@ -111,6 +114,58 @@ function unlit(box) {
   if (!calm() && !(moneyLine && moneyLine.isActive())) gsap.to(box, { rotationY: 0, rotationX: 0, duration: .4, overwrite: true, clearProps: 'transform' });
 }
 
+// ---------- طباعة المدة المختارة: المجموع فوق، وتحته كل جهاز، على قد ما يحتاج ورق ----------
+async function moneySheets(span, now = new Date()) {
+  const from = moneyFrom(span), rows = moneyRows.filter(x => new Date(x.created_at) >= from), s = moneySum(rows);
+  const first = span === 'all' ? new Date(rows[rows.length - 1].created_at) : from;
+  const day = d => d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+  const when = span === 'day' ? checkDay(now) : `من ${day(first)} لـ ${day(now)}`;
+  const papers = [], muted = '#4b5563';
+  let p, y, i = 0;
+  const cols = p => [[p.right, 'right', 500], [p.right - 720, 'center', 210], [p.right - 960, 'center', 210], [p.right - 1190, 'center', 210]];
+  const heads = () => {
+    const at = cols(p);
+    ['الجهاز', 'اشتريت بـ', 'بعت بـ', 'الربح'].forEach((t, k) => p.put(t, at[k][0], y, 34, 800, at[k][1], at[k][2]));
+    p.put('التاريخ', p.edge, y, 34, 800, 'left', 150);
+    p.line(y + 24, 3); y += 78;
+  };
+  do {
+    p = await newPaper();
+    papers.push(p);
+    if (papers.length === 1) {
+      p.put(me.shop_name || 'تقرير الأرباح', p.W / 2, 170, 74, 800, 'center', p.W - 2 * p.edge);
+      p.put(`أرباح ${span === 'all' ? 'كل المدة' : moneySpans[span]}`, p.W / 2, 246, 44, 800, 'center');
+      p.put(when, p.W / 2, 306, 36, 400, 'center', p.W - 2 * p.edge, muted);
+      p.line(346, 5);
+      y = 426;
+      [['عدد الأجهزة', priceText(s.count)], ['اشتريت قطع بـ', `${pounds(s.bought)} جنيه`], ['بعت بـ', `${pounds(s.sold)} جنيه`], ['لسه ماتسلمش', s.leftCount ? `${priceText(s.leftCount)}، بـ ${pounds(s.left)} جنيه` : 'كله اتسلم']].forEach(([name, value]) => {
+        p.put(name, p.right, y, 40, 400, 'right', 500, muted); p.put(value, p.edge, y, 42, 800, 'left', 800); y += 70;
+      });
+      p.line(y - 34, 3);
+      p.put(s.gain < 0 ? 'صافي الخسارة' : 'صافي الربح', p.right, y + 44, 54, 800);
+      p.put(`${pounds(Math.abs(s.gain))} جنيه`, p.edge, y + 44, 62, 800, 'left', 900, s.gain < 0 ? '#b91c1c' : '#047857');
+      p.line(y + 82, 5); y += 172;
+    } else y = 150;
+    heads();
+    for (; i < rows.length && y < p.H - 250; i++) {
+      const x = rows[i], at = cols(p), gain = num(x.profit), part = (x.repair_types || []).join('، ') || x.part_type || '';
+      p.put(x.model || '-', at[0][0], y, 36, 800, 'right', at[0][2]);
+      if (part) p.put(part, at[0][0], y + 38, 27, 400, 'right', at[0][2], muted);
+      [num(x.part_cost), num(x.price), gain].forEach((v, k) => p.put(pounds(v), at[k + 1][0], y + 14, 36, k === 2 ? 800 : 600, 'center', at[k + 1][2], k === 2 ? (gain < 0 ? '#b91c1c' : '#047857') : p.ink));
+      p.put(new Date(x.created_at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }), p.edge, y + 14, 30, 400, 'left', 170);
+      p.line(y + 62, 1, '#d1d5db'); y += 110;
+    }
+  } while (i < rows.length);
+  papers.forEach((paper, k) => {
+    paper.foot(now);
+    if (papers.length > 1) paper.put(`${k + 1} من ${papers.length}`, paper.W / 2, paper.H - 110, 34, 600, 'center');
+  });
+  return papers.map(paper => paper.canvas);
+}
+async function printMoney() {
+  await printPaper(await moneySheets(moneySpan), `أرباح ${moneySpans[moneySpan]}`, `arbah-${moneySpan}`, 'moneySaid');
+}
+
 async function openMoney() {
   const { data, error } = await fetchAll('repairs');
   if (error) return msg(error.message);
@@ -119,6 +174,7 @@ async function openMoney() {
   renderMoney();
 }
 
+$('moneyPrint').addEventListener('click', e => busy(e.currentTarget, printMoney));
 $('moneySpans').addEventListener('click', e => {
   const b = e.target.closest('[data-span]');
   if (!b || b.dataset.span === moneySpan) return;

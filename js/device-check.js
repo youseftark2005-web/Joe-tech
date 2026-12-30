@@ -278,23 +278,34 @@ async function checkSheet(x) {
   return canvas;
 }
 
-async function printPaper(canvas, title, file, said) {
+// papers: ورقة واحدة أو أكتر
+async function printPaper(papers, title, file, said) {
+  papers = [].concat(papers);
   const say = text => { $(said).textContent = text; if (text) $(said).scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   say('');
   if (inClaude) {
     // صفحة المعاينة مابتسمحش بالطباعة، فبننزّل الورقة صورة جاهزة للطباعة
     const saver = await window.claude.use('downloads').catch(() => null);
     if (!saver) return say('الطباعة مش متاحة في النافذة دي. افتح الصفحة من المتصفح.');
-    const data = await new Promise(done => canvas.toBlob(done, 'image/png'));
     try {
-      await saver.save({ filename: `${file}.png`, data });
-      say('الورقة نزلت صورة مقاس A4. افتحها واطبعها.');
+      for (const [i, canvas] of papers.entries()) {
+        const data = await new Promise(done => canvas.toBlob(done, 'image/png'));
+        await saver.save({ filename: `${file}${i ? `-${i + 1}` : ''}.png`, data });
+      }
+      say(papers.length > 1 ? `نزلت ${papers.length} ورقات صور مقاس A4. افتحها واطبعها.` : 'الورقة نزلت صورة مقاس A4. افتحها واطبعها.');
     } catch (e) { say('الورقة مانزلتش. دوس اطبع تاني ووافق على التنزيل.'); }
     return;
   }
   const sheet = $('printSheet');
-  sheet.src = canvas.toDataURL('image/png');
-  await sheet.decode();
+  document.querySelectorAll('.print-page').forEach(p => p.remove());
+  const pages = papers.map((canvas, i) => {
+    const img = i ? Object.assign(document.createElement('img'), { className: 'print-page', alt: '' }) : sheet;
+    img.src = canvas.toDataURL('image/png');
+    canvas.width = canvas.height = 0; // الأوراق الكتير بتاكل ذاكرة الموبايل
+    return img;
+  });
+  sheet.after(...pages.slice(1));
+  await Promise.all(pages.map(p => p.decode()));
   const before = document.title;
   document.title = title;
   document.body.classList.add('printing');
