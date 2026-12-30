@@ -1,0 +1,13 @@
+name: money
+on:
+  push:
+    paths: [js/money.js, android/test/money.py, .github/workflows/money.yml]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install playwright && playwright install --with-deps chromium
+      - run: python3 android/test/money.py
