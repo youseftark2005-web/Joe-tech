@@ -32,6 +32,14 @@ $('list').addEventListener('change', e => {
   if (input) busy(input, () => savePrintLogo(input).finally(() => { input.value = ''; }));
 });
 
+$('list').addEventListener('click', e => {
+  const button = e.target.closest('[data-ready-terms]');
+  if (!button) return;
+  const box = button.closest('.shop-print').querySelector('[data-print-terms]');
+  if (box.value.trim() && box.value.trim() !== readyTerms && !confirm('الشروط الجاهزة هتتحط مكان اللي مكتوب. تمام؟')) return;
+  box.value = readyTerms; box.focus();
+});
+
 // خانات الضمان والزراير جوه كارت الجهاز
 function printBox(x) {
   // الضمان بيتكتب مع الفاتورة بس، بعد «تم التسليم»
@@ -44,7 +52,9 @@ function printBox(x) {
         <div class="logo-edit"><div class="avatar" data-logo-view>${logoView()}</div><label class="btn soft"><b data-logo-word>${logoWord()}</b><input type="file" accept="image/*" data-print-logo></label></div>
         <label class="address"><span>عنوان المحل</span><input data-print-address maxlength="200" autocomplete="street-address" placeholder="اكتب العنوان هنا" value="${esc(me.address)}"></label>
         <p class="muted">بتكتبهم مرة واحدة وبيتحفظوا. لو سبتهم فاضيين الورقة هتتطبع عادي.</p>
-        ${me.terms ? '' : '<button type="button" class="link" data-shop-info>ضيف شروط الضمان كمان</button>'}
+        <label class="address"><span>الشروط والأحكام</span><textarea data-print-terms rows="6" maxlength="1500" placeholder="كل شرط في سطر">${esc(me.terms)}</textarea></label>
+        <button type="button" class="link" data-ready-terms>حط شروط جاهزة وعدّل عليها</button>
+        ${x.delivered_at ? '' : '<p class="muted">الشروط اللي فيها كلمة «ضمان» بتظهر في الفاتورة بس، بعد التسليم.</p>'}
       </fieldset>
       <button type="button" class="btn soft" data-print="price" data-id="${esc(x.id)}">بالسعر بس <small>(للعميل، من غير الربح)</small></button>
       <button type="button" class="btn soft" data-print="none" data-id="${esc(x.id)}">من غير سعر</button>
@@ -292,12 +302,14 @@ async function printRepair(id, kind) {
   msg();
   // الضمان بيتحفظ مع الجهاز، علشان يظهر للعميل في صفحة المتابعة كمان
   const warranty = !x.delivered_at ? x.warranty || {} : Object.fromEntries([...form.querySelectorAll('[data-part]')].map(i => [i.dataset.part, i.value.trim()]).filter(([, v]) => v));
-  const address = form.querySelector('[data-print-address]').value.trim();
-  if (address !== (me.address || '')) {
-    const { error } = await sb.from('profiles').update({ address }).eq('user_id', user.id);
-    if (error) { $('listSaid').textContent = 'العنوان ماتحفظش. اتأكد من النت ودوس تاني.'; $('listSaid').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  // العنوان والشروط بيتحفظوا في بيانات المحل، فبيظهروا في كل الورق
+  const shop = { address: form.querySelector('[data-print-address]').value.trim(), terms: form.querySelector('[data-print-terms]').value.trim() };
+  if (shop.address !== (me.address || '') || shop.terms !== (me.terms || '')) {
+    const { error } = await sb.from('profiles').update(shop).eq('user_id', user.id);
+    if (error) { $('listSaid').textContent = 'العنوان والشروط ماتحفظوش. اتأكد من النت ودوس تاني.'; $('listSaid').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     await loadProfile(true);
-    document.querySelectorAll('[data-print-address]').forEach(i => { i.value = address; });
+    document.querySelectorAll('[data-print-address]').forEach(i => { i.value = shop.address; });
+    document.querySelectorAll('[data-print-terms]').forEach(i => { i.value = shop.terms; });
   }
   // السعر بيظهر للعميل في المتابعة لو الورقة بتاعته مطبوعة بالسعر بس
   const show_price = kind === 'full' ? Boolean(x.show_price) : kind === 'price';
