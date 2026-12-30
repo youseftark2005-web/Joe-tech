@@ -117,7 +117,7 @@ async function setDelivered(table, x) {
 // نفس المراحل اللي العميل بيشوفها في صفحة المتابعة:
 // fix = الإصلاح (أي جهاز جديد بيدخل هنا)، wait = جاهز للاستلام، done = العميل استلم
 const FIXING = 'قيد الإصلاح', READY = 'جاهز للاستلام', NEW = 'جديد';
-const boxes = { fix: 'إصلاحات قيد الانتظار', wait: 'أجهزة في الانتظار', done: 'تم التسليم' };
+const boxes = { fix: 'أجهزة يتم العمل عليها', wait: 'أجهزة في انتظار استلام العميل', done: 'تم التسليم' };
 let boxNow = 'fix';
 const boxOf = x => x.delivered_at ? 'done' : x.status === READY ? 'wait' : 'fix';
 const moveButton = (x, to, text) => `<button type="button" class="btn go" data-move="${to}" data-id="${esc(x.id)}">${text}</button>`;

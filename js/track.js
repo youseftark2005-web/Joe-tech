@@ -136,7 +136,7 @@ async function saveImage(d) {
 }
 
 async function load() {
-  const code = location.hash.slice(1);
+  const code = location.hash.slice(1) || new URLSearchParams(location.search).get('c') || ''; // ?c= من زرار رسالة الواتساب
   if (!/^[0-9a-f]{32}$/.test(code)) return note('اللينك ناقص. صوّر الكود اللي في الورقة تاني.');
   try {
     const r = await fetch(API, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ code }), cache: 'no-store' });
