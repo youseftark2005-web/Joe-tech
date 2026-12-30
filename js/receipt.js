@@ -7,12 +7,17 @@ const changedParts = x => (x.part_type || '').split('، ').filter(Boolean);
 const underWarranty = x => changedParts(x).length ? changedParts(x) : (x.repair_types || []);
 const paperTime = t => { const d = new Date(t); return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}، ${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() < 12 ? 'ص' : 'م'}`; };
 
+// الفني بينقي المدة من سهم، من غير كتابة
+const warrantyTimes = ['شهر', 'شهرين', ...[3, 4, 5, 6, 7, 8, 9, 10].map(n => `${n} شهور`), '11 شهر', 'سنة', 'سنتين', '3 سنين', '4 سنين', '5 سنين'];
+const warrantyOptions = (now = '') => ['', ...new Set([...warrantyTimes, now].filter(Boolean))]
+  .map(t => `<option value="${esc(t)}" ${t === now ? 'selected' : ''}>${esc(t) || 'من غير ضمان'}</option>`).join('');
+
 // خانات الضمان والزراير جوه كارت الجهاز
 function printBox(x) {
   const items = underWarranty(x);
   return `<details class="prints"><summary class="btn">طباعة</summary><div class="prints-row" data-receipt="${esc(x.id)}">
       ${items.length ? `<fieldset class="warranty"><legend>الضمان على كل قطعة</legend>${items.map(part =>
-    `<label><span>${esc(part)}</span><input data-part="${esc(part)}" list="warrantyTimes" maxlength="40" autocomplete="off" placeholder="مثلاً: 3 شهور" value="${esc((x.warranty || {})[part])}"></label>`).join('')}</fieldset>`
+    `<label><span>${esc(part)}</span><select data-part="${esc(part)}">${warrantyOptions((x.warranty || {})[part])}</select></label>`).join('')}</fieldset>`
     : '<p class="muted">علشان تكتب الضمان، دوس «تعديل» واختار القطعة اللي غيرتها.</p>'}
       ${me.address && me.terms ? '' : '<button type="button" class="link" data-shop-info>ضيف عنوان محلك وشروط الضمان علشان يظهروا في الورقة</button>'}
       <button type="button" class="btn soft" data-print="price" data-id="${esc(x.id)}">بالسعر بس <small>(للعميل، من غير الربح)</small></button>
