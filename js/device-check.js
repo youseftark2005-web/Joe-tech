@@ -18,6 +18,23 @@ $('checkModel').innerHTML = '<option value="">اختار الجهاز</option>' 
 
 $('checkBattery').innerHTML = '<option value="">اختار</option>' + Array.from({ length: 100 }, (_, i) => `<option value="${100 - i}">${100 - i}%</option>`).join('');
 
+// ---------- صورة الموديل ولونه ----------
+// الساعات مكتوبة في القايمة «Apple Watch Series 9»، واسمها في الصور «Series 9»
+function checkLook(name) {
+  const model = String(name || '').replace(/^Apple Watch /, ''), family = Object.keys(families).find(f => families[f].models.includes(model));
+  return family ? { family, model } : null;
+}
+let checkColor = '';
+function showCheckColors(chosen = '') {
+  const look = checkLook($('checkModel').value), keys = look ? (modelColors[look.model] || '').split(' ').filter(k => colorInfo[k]) : [];
+  checkColor = keys.some(k => colorInfo[k][0] === chosen) ? chosen : '';
+  $('checkColorBox').classList.toggle('hidden', !keys.length);
+  $('checkColors').innerHTML = keys.map(k => `<button type="button" class="check-swatch ${colorInfo[k][0] === checkColor ? 'active' : ''}" data-check-color="${colorInfo[k][0]}" style="background:${colorInfo[k][1]}" title="${colorInfo[k][0]}" aria-label="${colorInfo[k][0]}" aria-pressed="${colorInfo[k][0] === checkColor}"></button>`).join('');
+  $('checkColorName').textContent = checkColor || 'اختار اللون علشان الصورة تطلع بلون الجهاز';
+}
+$('checkColors').addEventListener('click', e => { const b = e.target.closest('[data-check-color]'); if (b) showCheckColors(b.dataset.checkColor === checkColor ? '' : b.dataset.checkColor); });
+$('checkModel').addEventListener('change', () => showCheckColors(checkColor));
+
 const checkDay = d => d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const checkHour = d => d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
 // التاريخ والوقت تحت الكشف بيمشوا لوحدهم، وبيثبتوا على وقت الحفظ لو بتعدّل كشف قديم
@@ -39,6 +56,7 @@ function checkReset(x) {
   const model = $('checkModel');
   if (v.model && ![...model.options].some(o => o.value === v.model)) model.add(new Option(v.model, v.model)); // اسم قديم مش في القايمة
   model.value = v.model || '';
+  showCheckColors(v.color || '');
   $('checkSerial').value = v.serial || '';
   setSerialShot('checkSerial', null, v.serial_photo || null, checkUrls[v.serial_photo] || '');
   $('checkBattery').value = v.battery_health || '';
@@ -112,6 +130,7 @@ async function saveCheck() {
     customer_name: $('checkCustName').value.trim(),
     customer_phone: digits($('checkCustPhone').value),
     model: $('checkModel').value,
+    color: checkColor || null,
     serial: digits($('checkSerial').value).toUpperCase(),
     battery_health: pods ? null : +$('checkBattery').value,
     battery_cycles: pods ? null : +$('checkCycles').value,
@@ -141,15 +160,17 @@ function checkCard(x) {
   const facts = [
     ['العميل', esc(x.customer_name)],
     ['التليفون', x.customer_phone && `<a href="tel:${esc(x.customer_phone.replace(/[^\d+]/g, ''))}"><bdi dir="ltr">${esc(x.customer_phone)}</bdi></a>`],
-    ['الجهاز', `<bdi>${esc(x.model)}</bdi>`],
     ['السيريال', x.serial && `<bdi dir="ltr">${esc(x.serial)}</bdi>`],
     ['حالة الجهاز', esc(x.condition)],
     ['صحة البطارية', x.battery_health && `${esc(x.battery_health)}%`],
     ['عدد الشحنات', x.battery_cycles != null && esc(x.battery_cycles)]
   ].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  const look = checkLook(x.model);
   return `<article class="card">
     <header class="sheet-top"><h2>${esc(x.shop_name)}</h2>${x.tech_name ? `<p>الفني: ${esc(x.tech_name)}</p>` : ''}</header>
-    <dl class="facts">${facts}</dl>
+    <div class="check-dev"><div class="grow">${look ? `<span class="dev-kind">${icon(familyIcons[look.family])}${esc(look.family)}</span>` : ''}<b><bdi>${esc(x.model)}</bdi></b>${x.color ? `<small>${esc(x.color)}</small>` : ''}</div>
+      ${look ? `<div class="dev-pic dev-look" data-family="${esc(look.family)}" data-model="${esc(look.model)}" data-color="${esc(x.color)}">${icon(familyIcons[look.family])}</div>` : ''}</div>
+    ${facts ? `<dl class="facts">${facts}</dl>` : ''}
     <div class="tags">${tags}</div>
     ${x.notes ? `<p>${esc(x.notes)}</p>` : ''}
     <footer class="sheet-end"><span>${checkDay(when)}</span><span>${checkHour(when)}</span></footer>
@@ -167,6 +188,7 @@ async function loadChecks() {
   checkUrls = await photoUrls(data.map(x => x.serial_photo).filter(Boolean));
   $('checkSaid').textContent = '';
   $('checkList').innerHTML = data.map(checkCard).join('') || '<div class="card empty"><p>مفيش كشوفات لسه. املا الكشف اللي فوق واحفظه.</p></div>';
+  watchLooks();
 }
 
 function openChecks() {
@@ -240,13 +262,17 @@ async function checkSheet(x) {
   // لو فيه ملحوظات، السطور بتقرّب علشان تكفّي
   const weakNotes = checkItems.map(([name]) => [name, partNote((x.parts || {})[name])]).filter(([, note]) => note).map(([name, note]) => `${name}: ${note}`).join('، ');
   const tight = Boolean(weakNotes || x.notes), step = tight ? 60 : 78;
+  // صورة الجهاز شمال البيانات
+  const about = checkLook(x.model), look = about && await paperLook(about, x.color || '', 330), room = W - 2 * edge - 360 - (look ? look.width + 40 : 0);
+  if (look) c.drawImage(look, edge, 404);
   let y = 446;
-  [['العميل', x.customer_name], ['التليفون', x.customer_phone], ['الجهاز', x.model], ['السيريال / IMEI', x.serial], ['حالة الجهاز', x.condition], ['صحة البطارية', x.battery_health ? `${x.battery_health}%` : ''], ['عدد الشحنات', x.battery_cycles != null ? String(x.battery_cycles) : ''], ['التسليم', x.delivered_at ? `تم، ${checkDay(new Date(x.delivered_at))}` : '']]
+  [['العميل', x.customer_name], ['التليفون', x.customer_phone], ['الجهاز', x.model], ['اللون', x.color], ['السيريال / IMEI', x.serial], ['حالة الجهاز', x.condition], ['صحة البطارية', x.battery_health ? `${x.battery_health}%` : ''], ['عدد الشحنات', x.battery_cycles != null ? String(x.battery_cycles) : ''], ['التسليم', x.delivered_at ? `تم، ${checkDay(new Date(x.delivered_at))}` : '']]
     .filter(([, v]) => v).forEach(([name, value]) => {
       put(name, right, y, 36, 400, 'right', 330, '#4b5563');
-      put(String(value), right - 360, y, 40, 800, 'right', W - 2 * edge - 360);
+      put(String(value), right - 360, y, 40, 800, 'right', room);
       y += tight ? 60 : 70;
     });
+  if (look) y = Math.max(y, 404 + look.height + 24);
 
   y += 6; line(y); y += 72;
   put('مكونات الجهاز', right, y, 42, 800);
