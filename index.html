@@ -181,7 +181,13 @@
     <section id="tabList" class="hidden">
       <div class="stats">
         <div><small>الأجهزة</small><b id="statCount">0</b></div>
-        <div><small>إجمالي الربح</small><b id="statProfit">0</b></div>
+        <button type="button" id="profitCard" class="pcard" data-tab="tabMoney">
+          <span class="pc-in"><span class="pc-top"><small>الأرباح</small><i>التفاصيل</i></span>
+            <b><span id="statProfit">0</span><em>جنيه</em></b>
+            <svg id="profitLine" viewBox="0 0 120 34" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <span id="profitMonth" class="pc-month"></span></span>
+          <span class="pc-shine"></span>
+        </button>
       </div>
       <div id="boxes" class="boxes" role="group" aria-label="خانات الأجهزة"></div>
       <input id="search" type="search" placeholder="دوّر بالعميل أو الرقم أو IMEI أو الموديل" aria-label="بحث">
@@ -190,7 +196,7 @@
     </section>
 
     <section id="tabMoney" class="hidden">
-      <h2 class="sec">الأرباح</h2>
+      <div class="money-head"><h2 class="sec">الأرباح</h2><button type="button" data-tab="tabList">رجوع للأجهزة</button></div>
       <div id="moneySpans" class="mspans" role="group" aria-label="المدة"></div>
       <button type="button" id="moneyPrint" class="mprint"></button>
       <p id="moneySaid" class="check-said" role="status"></p>
@@ -402,7 +408,6 @@
     <nav class="tabs">
       <button data-tab="tabNew" data-icon="plus" class="active">جهاز جديد</button>
       <button data-tab="tabList" data-icon="list">الأجهزة</button>
-      <button data-tab="tabMoney" data-icon="coins">الأرباح</button>
       <button data-tab="tabPanic" data-icon="panic">Panic</button>
       <button data-tab="tabCheck" data-icon="check">كشف جهاز</button>
       <button data-tab="tabStore" data-icon="store">المتجر<b id="storeBadge" aria-label="طلبات جديدة"></b></button>

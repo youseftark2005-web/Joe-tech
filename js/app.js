@@ -5,9 +5,11 @@ function show(id) {
   msg();
   editingId = null;
   bench.go(id);
-  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === (id === 'tabMoney' ? 'tabList' : id)));
   window.scrollTo(0, 0);
   Object.keys(tabs).forEach(t => $(t).classList.toggle('hidden', t !== id));
+  glowCard(id === 'tabList');
+  if (id === 'tabList') cardShown = null; // الكارت يعدّ من الأول كل ما يفتح الخانة
   if (tabs[id]) tabs[id]();
 }
 
@@ -71,7 +73,7 @@ if (inClaude) document.querySelectorAll('.privacy').forEach(a => a.classList.add
 window.androidBack = () => {
   if (!$('delBox').classList.contains('hidden')) { closeDelete(); return true; }
   if ($('app').classList.contains('hidden') || !$('tabNew').classList.contains('hidden')) return false;
-  show('tabNew');
+  show($('tabMoney').classList.contains('hidden') ? 'tabNew' : 'tabList');
   return true;
 };
 $('renewBtn').addEventListener('click', showLock);

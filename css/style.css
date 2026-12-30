@@ -292,7 +292,8 @@ button.plan > span { box-sizing:border-box; }
 .profit { display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding:12px 16px; border-radius:14px; background:#ecfdf5; }
 .profit b { font-size:22px; color:var(--good); }
 
-.stats { display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; padding:20px 6px 18px; color:var(--on); }
+.stats { display:grid; grid-template-columns:minmax(84px, 1fr) minmax(0, 2.1fr); align-items:center; gap:12px; padding:12px 0 16px 0; color:var(--on); }
+.stats > div { padding-inline-start:6px; }
 
 .stats b { display:block; font-size:32px; line-height:1.3; color:inherit; }
 .stats small { color:var(--on2); font-size:13px; }
@@ -483,6 +484,29 @@ button:focus-visible, a:focus-visible, .spin:focus-visible, .phone3d:focus-visib
 #updateBtn b { display:block; font-weight:800; }
 #updateBtn small { color:#d1fae5; font-size:13px; }
 @media print { #updateBtn { display:none; } }
+
+/* كارت الأرباح في «الأجهزة» */
+@property --turn { syntax:'<angle>'; inherits:true; initial-value:0deg; }
+.pcard { --x:20%; --y:0%; position:relative; isolation:isolate; overflow:hidden; display:block; width:100%; padding:2px; border:0; border-radius:24px; text-align:start; color:#fff;
+  background:conic-gradient(from var(--turn), #0f766e, #5eead4 12%, #ecfdf5 18%, #5eead4 24%, #0f766e 40%, #134e4a 60%, #fde68a 78%, #0f766e); box-shadow:0 12px 28px rgba(0,0,0,.3); }
+.pcard.minus { background:conic-gradient(from var(--turn), #9f1239, #fda4af 14%, #fff1f2 18%, #fda4af 24%, #9f1239 45%, #4c0519 70%, #9f1239); }
+.pc-in { position:relative; display:block; overflow:hidden; padding:12px 16px 10px; border-radius:22px; background:radial-gradient(180px circle at var(--x) var(--y), rgba(94,234,212,.32), transparent 70%), linear-gradient(150deg, #0b3b36, #052420 70%); }
+.minus .pc-in { background:radial-gradient(180px circle at var(--x) var(--y), rgba(253,164,175,.3), transparent 70%), linear-gradient(150deg, #5b1027, #2b0612 70%); }
+.pc-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.stats .pc-top small { color:#a7f3d0; font-size:14px; font-weight:700; }
+.pc-top i { padding:2px 10px; border-radius:99px; background:rgba(255,255,255,.14); color:#fff; font-size:12px; font-style:normal; font-weight:600; }
+.stats .pcard b { display:flex; align-items:baseline; gap:6px; font-size:clamp(26px, 8.6vw, 38px); line-height:1.35; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.stats .long b { font-size:clamp(20px, 6.4vw, 30px); }
+.pcard em { font-size:13px; font-style:normal; font-weight:600; color:#d1fae5; }
+.stats .minus .pc-top small, .minus em, .stats .minus .pc-month { color:#fecdd3; }
+#profitLine { display:block; width:100%; height:30px; overflow:visible; }
+.pc-line { fill:none; stroke:#5eead4; stroke-width:2.5; stroke-linecap:round; vector-effect:non-scaling-stroke; }
+.pc-area { fill:#5eead4; fill-opacity:.16; }
+.minus .pc-line { stroke:#fda4af; } .minus .pc-area { fill:#fda4af; }
+.pc-month { display:block; margin-top:4px; color:#d1fae5; font-size:13px; font-weight:600; }
+.pc-shine { position:absolute; top:-20%; bottom:-20%; left:0; width:38%; transform:translateX(-260%); background:linear-gradient(100deg, transparent, rgba(255,255,255,.28), transparent); pointer-events:none; }
+.money-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.money-head button { min-height:44px; padding:8px 16px; border:0; border-radius:99px; background:var(--on); color:var(--page); font-size:13px; font-weight:800; }
 
 /* الأرباح */
 .mspans { display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; margin-bottom:12px; padding:4px; border-radius:16px; background:var(--deep); }
