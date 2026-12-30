@@ -553,4 +553,29 @@ $$;
 revoke all on function public.track_repair(text) from public, anon, authenticated;
 grant execute on function public.track_repair(text) to anon, authenticated;
 
+-- ---------- رسالة واتساب للعميل لما جهازه يبقى جاهز (functions/customer-ready) ----------
+alter table public.repairs add column if not exists ready_sent_at timestamptz, add column if not exists ready_error text;
+alter table public.repairs drop constraint if exists repairs_ready_error;
+alter table public.repairs add constraint repairs_ready_error check (length(ready_error) <= 300);
+grant select on public.repairs to service_role;
+grant update (ready_sent_at, ready_error) on public.repairs to service_role;
+create or replace function public.tell_customer_ready() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform net.http_post(
+    url := 'https://wdtrmganassusghrafyw.supabase.co/functions/v1/customer-ready',
+    body := jsonb_build_object('id', new.id),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-hook-secret', (select hook_secret from public.push_config where id = 1)),
+    timeout_milliseconds := 10000);
+  return null;
+exception when others then
+  raise warning 'tell_customer_ready: %', sqlerrm;
+  return null;
+end $$;
+revoke all on function public.tell_customer_ready() from public, anon, authenticated;
+drop trigger if exists customer_ready on public.repairs;
+create trigger customer_ready after update of status on public.repairs for each row
+  when (new.status = 'جاهز للاستلام' and old.status is distinct from new.status and new.delivered_at is null and new.ready_sent_at is null and coalesce(new.customer_phone, '') <> '')
+  execute function public.tell_customer_ready();
+
 notify pgrst, 'reload schema';
