@@ -154,7 +154,6 @@ async function repairSheet(x, kind) {
   put('شكرًا لثقتك فينا', R, H - 178, 38, 800, 'right', full * .5);
   put([me.shop_name, me.address].filter(Boolean).join('، '), R, H - 128, 30, 400, 'right', full * .68);
   if (me.phone) { put('للتواصل', L, H - 178, 30, 400, 'left', full * .28, grey); put(ltr(me.phone), L, H - 128, 36, 800, 'left', full * .28); }
-  put('JOE Tech', W / 2, H - 62, 24, 400, 'center', 400, grey);
   return canvas;
 }
 
