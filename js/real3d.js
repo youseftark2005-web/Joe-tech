@@ -97,9 +97,11 @@ const real3d = (() => {
   const metal = (hex, rough = .34, metalness = .82) => new THREE.MeshStandardMaterial({ color: tint(hex), metalness, roughness: rough, side: THREE.DoubleSide });
   const plastic = (hex, rough = .5) => new THREE.MeshStandardMaterial({ color: tint(hex), metalness: 0, roughness: rough, envMapIntensity: .78, side: THREE.DoubleSide });
   const gloss = (hex, rough = .3) => new THREE.MeshPhysicalMaterial({ color: tint(hex), metalness: 0, roughness: rough, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: .62 });
-  const lit = map => new THREE.MeshBasicMaterial({ map, toneMapped: false });
+  // الطبقات اللي لازقة في بعض: رقم أكبر = أقرب للعين، علشان مايظهرش خطوط ولا مثلثات
+  const layer = n => ({ polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -8 * n });
+  const lit = map => new THREE.MeshBasicMaterial({ map, toneMapped: false, ...layer(1) });
   // طبقة زجاج فوق الشاشة: بتضيف انعكاس الإضاءة بس
-  const shine = () => new THREE.MeshPhysicalMaterial({ color: 0, metalness: 0, roughness: .03, envMapIntensity: .42, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const shine = () => new THREE.MeshPhysicalMaterial({ color: 0, metalness: 0, roughness: .03, envMapIntensity: .42, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, ...layer(2) });
 
   function painted(w, h, draw) {
     const c = document.createElement('canvas');
@@ -342,7 +344,7 @@ const real3d = (() => {
     const left = tilted[photoKey] || .012, crop = [left, .008, .988, .992];
     const skin = () => new THREE.MeshPhysicalMaterial({
       map: maps[1], emissiveMap: maps[1], emissive: 0xffffff, emissiveIntensity: .42, color: new THREE.Color(.42, .42, .42),
-      roughness: .45, clearcoat: pro && !/^X/.test(m) ? .25 : .9, clearcoatRoughness: pro ? .35 : .06
+      roughness: .45, clearcoat: pro && !/^X/.test(m) ? .25 : .9, clearcoatRoughness: pro ? .35 : .06, ...layer(1)
     });
     const flatBack = /^(6|7)/.test(m) || /^SE 1/.test(m);
     if (!flatBack) add(rear, slab(fw + .3, fh + .3, .5, fr + .15, .24, { e, n: 20 }), gloss(hex, .3), 0, 0, t / 2 - .22);

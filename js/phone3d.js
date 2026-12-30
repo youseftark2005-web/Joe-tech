@@ -21,7 +21,8 @@ const phone3d = (() => {
       turn(...step);
       draw();
     });
-    camera = new THREE.PerspectiveCamera(28, 1, .1, 30);
+    // المدى ضيّق على قد الجهاز (1.75)، علشان الشاشة والزجاج اللي فوقها مايتداخلوش وهو بيلف
+    camera = new THREE.PerspectiveCamera(28, 1, 3, 8);
     camera.position.z = 5;
     scene = new THREE.Scene();
 
