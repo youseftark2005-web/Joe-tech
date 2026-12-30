@@ -118,16 +118,16 @@ async function setDelivered(table, x) {
 const FIXING = 'قيد الإصلاح', READY = 'جاهز للاستلام', NEW = 'جديد';
 const boxes = { fix: 'إصلاحات قيد الانتظار', wait: 'أجهزة في الانتظار', done: 'تم التسليم' };
 let boxNow = 'wait';
-const boxOf = x => x.delivered_at ? 'done' : [FIXING, READY].includes(x.status) ? 'fix' : 'wait';
+const boxOf = x => x.delivered_at ? 'done' : x.status === FIXING ? 'fix' : 'wait'; // الجاهز بيستنى العميل في «أجهزة في الانتظار»
 const moveBox = x => `<div class="move"><b>الجهاز في خانة${x.delivered_at ? `<small>اتسلم ${orderWhen(x.delivered_at)}</small>` : ''}</b>
   <div>${Object.entries(boxes).map(([k, name]) => `<button type="button" data-move="${k}" data-id="${esc(x.id)}" aria-pressed="${boxOf(x) === k}">${name}</button>`).join('')}</div>
-  ${boxOf(x) === 'fix' ? `<button type="button" class="ready" data-ready="${esc(x.id)}" aria-pressed="${x.status === READY}">${x.status === READY ? 'جاهز للاستلام ✓' : 'خلص؟ دوس هنا: جاهز للاستلام'}</button>` : ''}</div>`;
+  ${!x.delivered_at ? `<button type="button" class="ready" data-ready="${esc(x.id)}" aria-pressed="${x.status === READY}">${x.status === READY ? 'جاهز للاستلام ✓' : 'خلص؟ دوس هنا: جاهز للاستلام'}</button>` : ''}</div>`;
 // العميل بيشوفها في صفحة المتابعة
 async function toggleReady(id) {
   msg();
   const x = allRepairs.find(r => String(r.id) === id);
   if (!x) return;
-  const { error } = await sb.from('repairs').update({ status: x.status === READY ? FIXING : READY }).eq('id', x.id);
+  const { error } = await sb.from('repairs').update({ status: x.status === READY ? NEW : READY }).eq('id', x.id);
   if (error) return msg(error.message);
   await loadRepairs();
 }
