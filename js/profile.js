@@ -3,6 +3,8 @@ const profileFields = [
   ['pTech', 'tech_name'],
   ['pPhone', 'phone'],
   ['pShop', 'shop_name'],
+  ['pAddress', 'address'],
+  ['pTerms', 'terms'],
   ['pLogo', 'logo_url']
 ];
 

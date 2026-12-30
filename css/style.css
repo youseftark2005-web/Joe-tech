@@ -566,3 +566,8 @@ button:focus-visible, a:focus-visible, .spin:focus-visible, .phone3d:focus-visib
 .must { margin-top:0; }
 .prints-row small { margin:0; color:inherit; font-size:.88em; font-weight:600; }
 @media (max-width:380px) { .device-card .actions, article .actions { flex-wrap:wrap; } article .actions label.btn { flex:1 0 100%; grid-column:1 / -1; } }
+.warranty { margin:0; padding:12px 14px 14px; border:1px solid var(--line); border-radius:14px; }
+.warranty legend { padding:0 6px; font-weight:800; }
+.warranty label { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.2fr); align-items:center; gap:10px; margin:8px 0 0; font-weight:600; }
+.prints-row .link { min-height:44px; white-space:normal; }
+.warranty label span { outline:0 !important; }

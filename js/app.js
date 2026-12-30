@@ -235,6 +235,7 @@ $('list').addEventListener('click', e => {
   if (button) busy(button, () => delRepair(button.dataset.delete));
   const print = e.target.closest('[data-print]');
   if (print) busy(print, () => printRepair(print.dataset.id, print.dataset.print));
+  if (e.target.closest('[data-shop-info]')) { show('tabProf'); $('pAddress').focus(); }
   const move = e.target.closest('[data-move]');
   if (move) busy(move, () => moveRepair(move.dataset.id, move.dataset.move));
   const reveal = e.target.closest('[data-code]');
