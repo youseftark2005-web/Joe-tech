@@ -592,3 +592,14 @@ button:focus-visible, a:focus-visible, .spin:focus-visible, .phone3d:focus-visib
 .warranty legend small { display:inline; margin:0; font-weight:600; }
 .shop-print .logo-edit label.btn { display:flex; justify-content:center; padding-inline:10px; }
 .shop-print .logo-edit .btn b { font-size:15.5px; text-align:center; }
+.hours { position:relative; }
+.hours input { padding-inline-end:70px !important; }
+.hours span { position:absolute; inset-inline-end:16px; top:50%; transform:translateY(-50%); color:var(--muted); font-weight:600; pointer-events:none; }
+#readyAt:empty { display:none; }
+.spell { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0 0; padding:0; border:0; min-width:0; }
+.spell legend { padding:0; margin-bottom:6px; font-size:14px; font-weight:600; }
+.spell .hours { margin:0; }
+.hours input { appearance:textfield; -moz-appearance:textfield; }
+.hours input::-webkit-inner-spin-button { appearance:none; -webkit-appearance:none; margin:0; }
+#readyAt { margin-top:8px; }
+.hours span { outline:0 !important; }

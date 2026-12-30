@@ -174,13 +174,14 @@ async function repairSheet(x, kind) {
   rule(456, 7);
   const facts = [['العميل', x.customer_name], ['التليفون', x.customer_phone && ltr(x.customer_phone)], ['الفني', x.tech_name],
     ['الحالة', x.status === READY && !x.delivered_at ? READY : { done: 'تم التسليم', fix: 'قيد الإصلاح', wait: 'في الانتظار' }[boxOf(x)]],
-    x.delivered_at ? ['اتسلم', paperTime(x.delivered_at)] : x.repair_at ? ['ميعاد الإصلاح', paperTime(x.repair_at)] : ['استلمناه', paperTime(x.created_at)]].filter(([, v]) => v);
+    ['وقت الاستلام', paperTime(receivedOf(x))],
+    x.delivered_at ? ['اتسلم', paperTime(x.delivered_at)] : ['مدة الإصلاح', hoursOf(x) ? spellWord(hoursOf(x)) : x.repair_at && paperTime(x.repair_at)]].filter(([, v]) => v);
   const col = full / facts.length;
-  facts.forEach(([name, value], i) => { put(name, R - i * col, 516, 27, 400, 'right', col - 24, grey); put(String(value), R - i * col, 564, 34, 600, 'right', col - 24); });
+  facts.forEach(([name, value], i) => { put(name, R - i * col, 516, 27, 400, 'right', col - 24, grey); String(value).split('، ').slice(0, 2).forEach((v, n, all) => put(v, R - i * col, 562 + n * 38, n ? 28 : all.length > 1 ? 31 : 34, 600, 'right', col - 24)); });
 
   // العطل
   const insp = Object.entries(x.inspection || {}).map(([k, v]) => inspText(k, v)).join('، ');
-  let y = 610;
+  let y = 624;
   [[fault, 46, 800, 2], [x.diagnosis && `التشخيص: ${x.diagnosis}`, 31, 400, 3], [insp && `فحص الاستلام: ${insp}`, 28, 400, 2]].filter(([t]) => t).forEach(([t, size, weight, max]) => {
     cut(split(t, size, weight, full), max).forEach(l => { y += Math.round(size * 1.5); put(l, R, y, size, weight, 'right', full, size === 28 ? grey : ink); });
     y += 8;

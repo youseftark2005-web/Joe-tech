@@ -1,5 +1,5 @@
 // تشغيل التطبيق وربط الأزرار
-const tabs = { tabNew: null, tabPanic: null, tabList: loadRepairs, tabMoney: openMoney, tabCheck: openChecks, tabStore: openStore, tabJoe: openJoe, tabSubs: openSubs, tabProf: () => loadProfile() };
+const tabs = { tabNew: freshReceived, tabPanic: null, tabList: loadRepairs, tabMoney: openMoney, tabCheck: openChecks, tabStore: openStore, tabJoe: openJoe, tabSubs: openSubs, tabProf: () => loadProfile() };
 
 function show(id) {
   msg();
@@ -80,6 +80,8 @@ window.androidBack = () => {
 $('renewBtn').addEventListener('click', showLock);
 $('daysBtn').addEventListener('click', () => show('tabSubs'));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && user && mySub) showDaysLeft(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) freshReceived(); });
+freshReceived();
 $('subPlans').addEventListener('click', e => {
   const edit = e.target.closest('[data-edit-plan]');
   if (edit) return editPlan(edit.dataset.editPlan);
