@@ -21,6 +21,7 @@
 <body>
 <div id="bench" aria-hidden="true"></div>
 <img id="printSheet" alt="">
+<datalist id="warrantyTimes"><option value="أسبوع"><option value="شهر"><option value="3 شهور"><option value="6 شهور"><option value="سنة"></datalist>
   <header class="topbar">
     <div class="brandmark" id="brandIcon"></div>
     <img id="logo" class="hidden" alt="لوجو المحل">
@@ -399,6 +400,9 @@
 <label for="pTech">اسم الفني</label><input id="pTech" autocomplete="name" maxlength="80">
       <label for="pShop">اسم المحل</label><input id="pShop" maxlength="80">
       <label for="pPhone">رقم التليفون</label><input id="pPhone" type="tel" dir="ltr" autocomplete="tel" maxlength="20"><small>الرقم ثابت مع الحساب، ولو عايز تغيّره كلّم صاحب المتجر.</small>
+      <label for="pAddress">عنوان المحل</label><input id="pAddress" maxlength="200" autocomplete="street-address" placeholder="الشارع والمنطقة والمدينة"><small>بيتطبع في ورقة العميل، وبيظهر في صفحة المتابعة.</small>
+      <label for="pTerms">شروط الضمان (بتتطبع تحت في الورقة)</label><textarea id="pTerms" rows="5" maxlength="1500" placeholder="كل شرط في سطر"></textarea>
+      <button type="button" id="termsReady" class="link">حط شروط جاهزة وعدّل عليها</button>
       <button id="saveProfileBtn" class="btn">حفظ</button>
       <button id="signOutBtn" class="btn soft">خروج</button>
       <a class="link privacy" href="privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a>
@@ -442,6 +446,8 @@
 <script src="js/panic.js"></script>
 <script src="js/panic-ai.js"></script>
 <script src="js/device-check.js"></script>
+<script src="js/qr.js"></script>
+<script src="js/receipt.js"></script>
 <script src="js/store.js"></script>
 <script src="js/money.js"></script>
 <script src="js/background.js"></script>

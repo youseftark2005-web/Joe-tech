@@ -409,11 +409,7 @@ function repairCard(x) {
       <div class="gain"><small>الربح</small>${esc(x.profit)}</div>
     </div>
     ${moveBox(x)}
-    <details class="prints"><summary class="btn">طباعة</summary><div class="prints-row">
-      <button type="button" class="btn soft" data-print="price" data-id="${esc(x.id)}">بالسعر بس <small>(للعميل، من غير الربح)</small></button>
-      <button type="button" class="btn soft" data-print="none" data-id="${esc(x.id)}">من غير سعر</button>
-      <button type="button" class="btn soft" data-print="full" data-id="${esc(x.id)}">بالسعر والتكلفة والربح <small>(ليك إنت)</small></button>
-    </div></details>
+    ${printBox(x)}
     <div class="actions">
       <label class="btn soft">${icon('camera')}صورة التسليم<input type="file" accept="image/*" multiple data-deliver="${esc(x.id)}"></label>
       <button class="btn soft" data-edit-btn="${esc(x.id)}">تعديل</button>
@@ -428,7 +424,7 @@ function renderRepairs() {
     `<button type="button" data-box="${k}" aria-pressed="${!q && boxNow === k}"><b>${allRepairs.filter(x => boxOf(x) === k).length}</b>${name}</button>`).join('');
   // البحث بيدوّر في الخانات كلها
   const shown = allRepairs.filter(x => (q || boxOf(x) === boxNow) &&
-    [x.customer_name, x.customer_phone, x.imei, x.model, x.family, x.tech_name, x.device_details, x.diagnosis, x.notes].join(' ').toLowerCase().includes(q));
+    [receiptNo(x), x.customer_name, x.customer_phone, x.imei, x.model, x.family, x.tech_name, x.device_details, x.diagnosis, x.notes].join(' ').toLowerCase().includes(q));
   $('list').innerHTML = shown.map(repairCard).join('') ||
     `<div class="card empty">${icon('phone')}<p>${q ? 'مفيش جهاز بالبيانات دي' : `مفيش أجهزة في «${boxes[boxNow]}»`}</p></div>`;
   watchLooks();
