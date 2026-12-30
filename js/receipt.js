@@ -301,7 +301,9 @@ async function repairSheet(x, kind) {
   }
   put(me.shop_name || '', nameAt, 142, 52, 800, 'right', 760);
   put([me.address, me.phone && ltr(me.phone)].filter(Boolean).join('، '), nameAt, 198, 29, 400, 'right', 860, grey);
-  const bill = Boolean(x.delivered_at); // اتسلم: فاتورة من غير QR
+  const bill = Boolean(x.delivered_at); // اتسلم: فاتورة
+  // الكود: متابعة الجهاز في الإيصال، والضمان في الفاتورة. فاتورة من غير أي ضمان مالهاش كود
+  const coded = !bill || underWarranty(x).some(part => (x.warranty || {})[part]);
   put(bill ? 'فاتورة' : kind === 'full' ? 'ورقة المحل' : 'إيصال استلام', L, 142, bill ? 56 : 40, 800, 'left', 420);
   put(`${ltr(receiptNo(x))}`, L, 194, 32, 600, 'left', 420, grey);
 
@@ -327,7 +329,7 @@ async function repairSheet(x, kind) {
   });
 
   // الرسمة شمال، والقطع وضمانها يمين
-  const low = bill && kind === 'none' ? 1880 : 1620, high = y + 44, items = underWarranty(x), most = Math.max(3, Math.floor((low - high - 90) / 84)), shown = items.length > most ? items.slice(0, most - 1) : items;
+  const low = !coded && kind === 'none' ? 1880 : 1620, high = y + 44, items = underWarranty(x), most = Math.max(3, Math.floor((low - high - 90) / 84)), shown = items.length > most ? items.slice(0, most - 1) : items;
   c.save(); c.translate(L, low); c.rotate(-Math.PI / 2); drawBarcode(c, receiptNo(x), 0, 0, Math.min(560, low - high), 62); c.restore();
   const spots = drawLayers(c, x, shown, 190, high, 640, low - high);
   const from = 880;
@@ -356,9 +358,9 @@ async function repairSheet(x, kind) {
   });
   if (items.length > shown.length) put(`و${items.length - shown.length} كمان: ${items.slice(shown.length).map(p => bill ? `${p} (${(x.warranty || {})[p] || 'من غير ضمان'})` : p).join('، ')}`, R, low - 6, 28, 400, 'right', R - from, grey);
 
-  // الإجمالي في خانة لوحده. والمتابعة بالـ QR طول ما الجهاز لسه في المحل
+  // الإجمالي في خانة لوحده، والكود جنبه
   rule(low + 34, 7);
-  const q = low + 66, bottomRow = !bill || kind !== 'none';
+  const q = low + 66, bottomRow = coded || kind !== 'none';
   const moneyBox = (x0, y0, w, h, name, value, strong) => {
     c.beginPath(); c.roundRect(x0, y0, w, h, 18); c.lineWidth = strong ? 7 : 3; c.strokeStyle = ink; c.stroke();
     const size = Math.round(h * (strong ? .46 : .36)), wide = w > 900;
@@ -369,16 +371,16 @@ async function repairSheet(x, kind) {
     const unit = c.measureText('جنيه').width;
     put('جنيه', x0 + 28, base, 34, 600, 'left', 110); put(money(value), x0 + 28 + unit + 18, base, size, 800, 'left', w * (wide ? .55 : 1) - unit - 74);
   };
-  if (!bill) {
+  if (coded) {
     drawQr(c, TRACK_PAGE + x.track_code, R - 252, q, 252);
     const tw = kind === 'none' ? 1000 : 450;
-    put('جهازك فين دلوقتي؟', R - 290, q + 74, 42, 800, 'right', tw);
-    split('وجّه كاميرا الموبايل على الكود، وهتعرف جهازك وصل لإيه.', 29, 400, tw).slice(0, 3).forEach((l, i) => put(l, R - 290, q + 128 + i * 44, 29, 400));
+    put(bill ? 'الضمان' : 'جهازك فين دلوقتي؟', R - 290, q + 74, 42, 800, 'right', tw);
+    split(`وجّه كاميرا الموبايل على الكود، وهتعرف ${bill ? 'فاضل قد إيه في ضمانك' : 'جهازك وصل لإيه'}.`, 29, 400, tw).slice(0, 3).forEach((l, i) => put(l, R - 290, q + 128 + i * 44, 29, 400));
   }
-  if (kind === 'price') moneyBox(L, q, bill ? full : 600, bill ? 220 : 252, 'الإجمالي', x.price, true);
+  if (kind === 'price') moneyBox(L, q, coded ? 600 : full, coded ? 252 : 220, 'الإجمالي', x.price, true);
   if (kind === 'full') {
-    const w = bill ? (full - 48) / 3 : 288;
-    if (bill) [['الإجمالي', x.price, true], ['تكلفة القطعة', x.part_cost], ['الربح', x.profit]].forEach(([n, v, strong], i) => moneyBox(R - (i + 1) * w - i * 24, q, w, 220, n, v, strong));
+    const w = coded ? 288 : (full - 48) / 3;
+    if (!coded) [['الإجمالي', x.price, true], ['تكلفة القطعة', x.part_cost], ['الربح', x.profit]].forEach(([n, v, strong], i) => moneyBox(R - (i + 1) * w - i * 24, q, w, 220, n, v, strong));
     else { moneyBox(L, q, 600, 128, 'الإجمالي', x.price, true); moneyBox(L + w + 24, q + 144, w, 108, 'تكلفة القطعة', x.part_cost); moneyBox(L, q + 144, w, 108, 'الربح', x.profit); }
   }
 
