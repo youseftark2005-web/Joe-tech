@@ -603,3 +603,4 @@ button:focus-visible, a:focus-visible, .spin:focus-visible, .phone3d:focus-visib
 .hours input::-webkit-inner-spin-button { appearance:none; -webkit-appearance:none; margin:0; }
 #readyAt { margin-top:8px; }
 .hours span { outline:0 !important; }
+#readyAt.bad { color:var(--bad); font-weight:700; font-size:14px; }

@@ -210,16 +210,26 @@ let receivedByHand = false;
 function freshReceived() {
   if (!receivedByHand) $('receivedAt').value = toInput(new Date());
   const spell = [$('repairDays').value, $('repairHours').value], ready = !badSpell(...spell) && afterHours($('receivedAt').value || new Date(), spellHours(...spell));
+  $('readyAt').classList.remove('bad');
   $('readyAt').textContent = ready ? `هيبقى جاهز: ${dayHour(ready)}` : '';
 }
 $('receivedAt').addEventListener('input', () => { receivedByHand = Boolean($('receivedAt').value); if (receivedByHand) freshReceived(); });
 $('receivedAt').addEventListener('blur', freshReceived);
 ['repairDays', 'repairHours'].forEach(id => $(id).addEventListener('input', freshReceived));
 
+// المدة لازم تتكتب: بيروح للخانة ويقول الناقص جنبها
+function needSpell(text) {
+  $('readyAt').textContent = text;
+  $('readyAt').classList.add('bad');
+  $('repairDays').focus({ preventScroll: true });
+  $('repairDays').closest('.spell').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'center' });
+}
+
 async function saveRepair() {
   msg();
   if (+$('price').value < 0 || +$('partCost').value < 0) return msg('السعر والتكلفة ماينفعش يكونوا بالسالب');
-  if (badSpell($('repairDays').value, $('repairHours').value)) return msg(SPELL_HINT);
+  if (badSpell($('repairDays').value, $('repairHours').value)) return needSpell(SPELL_HINT);
+  if (!spellHours($('repairDays').value, $('repairHours').value)) return needSpell('اكتب مدة إصلاح الجهاز، بالأيام أو بالساعات');
   const received = receivedByHand ? toTime($('receivedAt').value) : new Date().toISOString();
   const inspection = {};
   document.querySelectorAll('#inspect input:checked').forEach(i => { inspection[i.dataset.n] = pickedState(i); });
@@ -355,6 +365,7 @@ async function saveEdit(form) {
   msg();
   const f = new FormData(form), was = allRepairs.find(r => String(r.id) === form.dataset.edit);
   if (badSpell(f.get('days'), f.get('hours'))) return msg(SPELL_HINT);
+  if (hoursOf(was) && !spellHours(f.get('days'), f.get('hours'))) return msg('اكتب مدة إصلاح الجهاز، بالأيام أو بالساعات');
   // اللي ماتغيّرش بيفضل زي ما هو بالظبط
   const same = name => form.elements[name].value === form.elements[name].defaultValue;
   const received = same('received_at') || !f.get('received_at') ? receivedOf(was) : toTime(f.get('received_at'));
