@@ -12,8 +12,7 @@ const phone3d = (() => {
     const canvas = renderer.domElement;
     canvas.className = 'phone3d';
     canvas.tabIndex = 0;
-    canvas.setAttribute('aria-label', 'اسحب في أي اتجاه علشان تلف الجهاز');
-    canvas.addEventListener('dblclick', faceFront);
+    canvas.setAttribute('aria-label', 'اسحب يمين وشمال علشان تلف الجهاز');
     canvas.addEventListener('keydown', e => {
       const step = { ArrowLeft: [-30, 0], ArrowRight: [30, 0], ArrowUp: [0, -30], ArrowDown: [0, 30] }[e.key];
       if (!step) return;
@@ -137,22 +136,29 @@ const phone3d = (() => {
     const canvas = renderer.domElement;
     mock.innerHTML = '';
     mock.classList.add('three');
-    mock.appendChild(canvas);
+    // مسكة اللف على قد الجهاز بس، والجوانب والسحب لفوق وتحت للسكرول
+    const grab = document.createElement('div');
+    grab.className = 'grab3d';
+    grab.addEventListener('dblclick', faceFront);
+    mock.append(canvas, grab);
     const width = mock.clientWidth || 320, height = 290;
     renderer.setSize(width, height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
 
+    grab.style.width = Math.round(Math.min(width * .62, Math.max(120, phone.userData.width / (2.49 * width / height) * width))) + 'px';
+
+    const touch = navigator.maxTouchPoints > 0;
     let lastX = 0, lastY = 0;
     const spin = () => { turn(velocity.x, velocity.y); draw(); };
     dragger = Draggable.create(document.createElement('div'), {
-      trigger: canvas,
-      type: 'x,y',
-      allowNativeTouchScrolling: false,
+      trigger: grab,
+      type: touch ? 'x' : 'x,y',
+      allowNativeTouchScrolling: touch,
       onPress() { gsap.killTweensOf(velocity); gsap.killTweensOf(phone.rotation); lastX = this.x; lastY = this.y; velocity.x = velocity.y = 0; },
       onDrag() {
         velocity.x = (this.x - lastX) * .7;
-        velocity.y = (this.y - lastY) * .7;
+        velocity.y = touch ? 0 : (this.y - lastY) * .7;
         lastX = this.x; lastY = this.y;
         spin();
       },
