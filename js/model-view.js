@@ -46,15 +46,6 @@ function renderColors() {
   pickColor(keys[0]);
 }
 
-// موبايل بتصميم عام (ضهر ووش) باللون المختار
-function realisticPhone(hex, model) {
-  const size = /Max|Plus/.test(model) ? 'large' : /mini|SE/.test(model) ? 'small' : '';
-  return `<div class="pair ${size}" style="--c:${hex}">
-    <div class="phone back"><i class="lens"></i><i class="shine"></i></div>
-    <div class="phone front"><div class="screen"><b>9:41</b><small></small></div><i class="shine"></i></div>
-  </div>`;
-}
-
 // صور جاهزة من فولدر img (وش، ضهر، جنب)
 const photoParts = name => ['front', 'back', 'side'].map(part => `img/${name}-${part}.webp`);
 const ownPhotos = [
