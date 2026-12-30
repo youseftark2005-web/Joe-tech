@@ -71,6 +71,7 @@ $('delForm').addEventListener('submit', e => { e.preventDefault(); if (!$('delGo
 if (inClaude) document.querySelectorAll('.privacy').forEach(a => a.classList.add('hidden')); // المعاينة صفحة واحدة
 // زرار الرجوع في أندرويد
 window.androidBack = () => {
+  if ($('paperView').open) { $('paperView').close(); return true; }
   if (!$('delBox').classList.contains('hidden')) { closeDelete(); return true; }
   if ($('app').classList.contains('hidden') || !$('tabNew').classList.contains('hidden')) return false;
   show($('tabMoney').classList.contains('hidden') ? 'tabNew' : 'tabList');
@@ -238,6 +239,8 @@ $('list').addEventListener('click', e => {
   if (e.target.closest('[data-shop-info]')) { show('tabProf'); $('pAddress').focus(); }
   const move = e.target.closest('[data-move]');
   if (move) busy(move, () => moveRepair(move.dataset.id, move.dataset.move));
+  const ready = e.target.closest('[data-ready]');
+  if (ready) busy(ready, () => toggleReady(ready.dataset.ready));
   const reveal = e.target.closest('[data-code]');
   if (reveal) {
     const hidden = reveal.textContent === 'إظهار';

@@ -4,36 +4,126 @@ const page = document.getElementById('track');
 const make = (tag, cls, ...kids) => { const el = document.createElement(tag); if (cls) el.className = cls; el.append(...kids.filter(k => k != null && k !== '')); return el; };
 const when = (t, hour) => new Date(t).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', ...(hour ? { hour: 'numeric', minute: '2-digit' } : {}) });
 const note = text => page.replaceChildren(make('p', 'note', text));
-let shown = '';
+let shown = '', now = null, look = null;
 
-function link(href, text, cls) { const a = make('a', cls, text); a.href = href; return a; }
+const stages = ['wait', 'diag', 'fix', 'ready', 'done'];
+const stageText = { wait: 'استلمنا جهازك', diag: 'شخّصنا العطل', fix: 'جهازك بيتصلح', ready: 'جاهز للاستلام', done: 'تم التسليم' };
+const receipt = d => `R-${String(d.number).padStart(6, '0')}`;
+const pounds = n => (+n).toLocaleString('en-US');
+
+// «3 شهور» من يوم التسليم => باقي كام يوم
+function warrantyLeft(text, start) {
+  const n = /شهرين|سنتين/.test(text) ? 2 : parseInt(text, 10) || 1, months = /سن/.test(text) ? n * 12 : /شه/.test(text) ? n : 0;
+  if (!months || !start) return null;
+  const from = new Date(start), end = new Date(from);
+  end.setMonth(end.getMonth() + months);
+  if (end.getDate() !== from.getDate()) end.setDate(0); // 31 يناير + شهر = آخر فبراير
+  return Math.ceil((end - Date.now()) / 864e5);
+}
+const daysWord = n => n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : n <= 10 ? `${n} أيام` : `${n} يوم`;
+// كل قطعة: [الاسم، المدة، الكلام، الحالة]
+function warranties(d) {
+  const parts = (d.parts || '').split('، ').filter(Boolean);
+  return (parts.length ? parts : d.work || []).map(name => {
+    const time = (d.warranty || {})[name];
+    if (!time) return [name, 'من غير ضمان', '', ''];
+    const left = warrantyLeft(time, d.delivered_at);
+    return left == null ? [name, time, '', ''] : left > 0 ? [name, time, `ساري، باقي ${daysWord(left)}`, 'live'] : [name, time, 'انتهى', 'over'];
+  });
+}
+const details = d => [['العطل', d.issue || (d.work || []).join('، ')], ['السيريال / IMEI', d.imei, true], ['تاريخ الاستلام', when(d.received_at)], ['الفني', d.tech]].filter(([, v]) => v);
+
+const paths = { call: 'M6 3h4l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v4a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z', save: 'M12 3v12m-5-5 5 5 5-5M4 20h16', moon: 'M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z' };
+function mark(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); path.setAttribute('d', paths[name]); svg.append(path);
+  return svg;
+}
+function link(href, cls, ...kids) { const a = make('a', cls, ...kids); a.href = href; return a; }
+
+// صورة الجهاز بنفس لونه
+async function deviceLook(d) {
+  const keys = (modelColors[d.model] || '').split(' ').filter(k => colorInfo[k]), key = keys.find(k => colorInfo[k][0] === d.color) || keys[0];
+  const name = key && realPhoto.design(d.family, d.model, key);
+  if (!name) return null;
+  const canvas = document.createElement('canvas');
+  await realPhoto.draw(canvas, name, colorInfo[key][1]);
+  canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', `صورة ${d.model}`);
+  return canvas;
+}
 
 function draw(d) {
-  const phone = (d.phone || '').replace(/\D/g, '');
-  const at = { wait: 0, fix: 1, done: 2 }[d.step];
-  const steps = [['استلمنا جهازك', when(d.received_at, true)],
-    ['جهازك بيتصلح', at < 2 && d.repair_at ? `الميعاد المتوقع: ${when(d.repair_at, true)}` : ''],
-    ['استلمت جهازك', d.delivered_at ? when(d.delivered_at, true) : '']];
-  const name = make('bdi', '', d.model || d.family || 'جهاز');
-  const device = make('section', '', make('h2', '', name), make('p', 'sub', [d.color, `إيصال رقم \u2066R-${String(d.number).padStart(6, '0')}\u2069`].filter(Boolean).join('، ')),
-    make('ol', '', ...steps.map(([title, small], i) => {
-      const past = i < at || at === 2, li = make('li', `step ${past ? 'past' : i === at ? 'now' : ''}`, past ? make('i') : null, make('b', '', title), small ? make('small', '', small) : null);
+  const phone = (d.phone || '').replace(/\D/g, ''), at = stages.indexOf(d.step);
+  const small = [when(d.received_at, true), '', at < 3 && d.repair_at ? `الميعاد المتوقع: ${when(d.repair_at, true)}` : '', d.step === 'ready' ? 'تقدر تيجي تستلمه' : '', d.delivered_at ? when(d.delivered_at, true) : ''];
+
+  const theme = make('button', 'theme', mark('moon'));
+  theme.type = 'button'; theme.setAttribute('aria-label', 'الوضع الليلي'); theme.setAttribute('aria-pressed', document.documentElement.classList.contains('dark'));
+  theme.addEventListener('click', () => {
+    const on = document.documentElement.classList.toggle('dark');
+    theme.setAttribute('aria-pressed', on);
+    try { localStorage.setItem('track-dark', on ? '1' : '0'); } catch (e) { /* التصفح الخاص */ }
+  });
+  const head = make('header', '', make('div', 'grow', make('h1', '', d.shop || 'متابعة الجهاز'), d.address ? make('p', '', d.address) : null, phone ? make('p', '', make('bdi', '', phone)) : null), theme);
+  if (d.logo) { const img = make('img'); img.alt = ''; img.src = d.logo; head.prepend(img); document.querySelector('link[rel=icon]').href = d.logo; }
+
+  const pic = make('div', 'pic');
+  const device = make('section', '',
+    make('div', 'top', make('div', 'grow', make('h2', '', make('bdi', '', d.model || d.family || 'جهاز')), make('p', 'sub', [d.color, `إيصال \u2066${receipt(d)}\u2069`].filter(Boolean).join('، ')), make('span', `pill ${d.step}`, stageText[d.step])), pic),
+    make('ol', '', ...stages.map((s, i) => {
+      const past = i < at || d.step === 'done', li = make('li', `step ${past ? 'past' : i === at ? 'now' : ''}`, past ? make('i') : null, make('b', '', s === 'done' ? 'استلمت جهازك' : stageText[s]), small[i] ? make('small', '', small[i]) : null);
       if (i === at) li.setAttribute('aria-current', 'step');
       return li;
     })));
 
-  const parts = (d.parts || '').split('، ').filter(Boolean), items = parts.length ? parts : d.work || [];
-  const work = items.length ? make('section', '', make('h3', '', parts.length ? 'القطع اللي اتغيرت والضمان' : 'الصيانة والضمان'),
-    make('dl', '', ...items.map(p => make('div', '', make('dt', '', p), make('dd', '', (d.warranty || {})[p] || 'من غير ضمان')))),
-    make('p', 'sub', 'الضمان بيبدأ من يوم ما تستلم الجهاز.')) : null;
+  const info = make('section', '', make('h3', '', 'التفاصيل'), make('dl', '', ...details(d).map(([name, value, ltr]) => make('div', '', make('dt', '', name), make('dd', '', ltr ? make('bdi', '', value) : value)))));
 
-  const shop = make('section', '', make('h3', '', 'محتاج تسأل؟ كلّم المحل'),
-    phone ? make('div', 'call', link(`tel:${phone}`, 'اتصال', 'btn'), link(`https://wa.me/${phone.replace(/^0/, '20')}`, 'واتساب', 'btn wa')) : null);
+  const items = warranties(d);
+  const work = items.length ? make('section', '', make('h3', '', d.parts ? 'القطع اللي اتغيرت والضمان' : 'الصيانة والضمان'),
+    make('dl', '', ...items.map(([name, time, text, state]) => make('div', '', make('dt', '', name), make('dd', '', time, text ? make('span', `left ${state}`, text) : null)))),
+    d.delivered_at ? null : make('p', 'sub', 'الضمان بيبدأ من يوم ما تستلم الجهاز.')) : null;
 
-  const head = make('header', '', make('div', '', make('h1', '', d.shop || 'متابعة الجهاز'), d.address ? make('p', '', d.address) : null, phone ? make('p', '', make('bdi', '', phone)) : null));
-  if (d.logo) { const img = make('img'); img.alt = ''; img.src = d.logo; head.prepend(img); document.querySelector('link[rel=icon]').href = d.logo; }
-  page.replaceChildren(...[head, device, work, d.shop ? shop : null, make('p', 'foot', 'الصفحة بتتحدّث لوحدها')].filter(Boolean));
+  const total = d.price != null ? make('section', 'total', make('span', '', 'الإجمالي'), make('b', '', pounds(d.price), make('small', '', ' جنيه'))) : null;
+
+  const save = make('button', 'btn line', mark('save'), 'احفظ صورة');
+  save.type = 'button'; save.addEventListener('click', () => saveImage(d));
+  const acts = make('section', 'acts', save, phone ? link(`tel:${phone}`, 'btn', mark('call'), 'اتصال') : null, phone ? link(`https://wa.me/${phone.replace(/^0/, '20')}`, 'btn wa', 'واتساب') : null);
+
+  page.replaceChildren(...[head, device, info, work, total, acts, make('p', 'foot', `الصفحة بتتحدّث لوحدها${d.shop ? `. ${d.shop} ${new Date().getFullYear()}` : ''}`)].filter(Boolean));
   document.title = d.shop || 'متابعة الجهاز';
+  look = null;
+  deviceLook(d).then(canvas => { if (canvas && now === d) { look = canvas; pic.append(canvas); } }).catch(() => { /* من غير صورة */ });
+}
+
+// صورة واحدة فيها كل البيانات، العميل يحتفظ بيها
+async function saveImage(d) {
+  await document.fonts.ready;
+  const W = 1080, P = 72, rows = [...details(d), ...warranties(d).map(([n, t, x]) => [`ضمان ${n}`, x ? `${t} (${x})` : t])];
+  if (d.price != null) rows.push(['الإجمالي', `${pounds(d.price)} جنيه`]);
+  const canvas = document.createElement('canvas'), c = canvas.getContext('2d');
+  canvas.width = W; canvas.height = 620 + rows.length * 96 + 130;
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, canvas.height); c.fillStyle = '#1b2432'; c.fillRect(0, 0, W, 210);
+  c.direction = 'rtl';
+  const put = (text, x, y, size, weight, align, max, color) => { c.fillStyle = color; c.textAlign = align; do { c.font = `${weight} ${size}px Alexandria, Cairo, system-ui, sans-serif`; } while (c.measureText(text).width > max && --size > 16); c.fillText(text, x, y); };
+  put(d.shop || '', W - P, 100, 56, 800, 'right', W - 2 * P, '#fff');
+  put([d.address, d.phone && `\u2066${d.phone}\u2069`].filter(Boolean).join('، '), W - P, 160, 30, 400, 'right', W - 2 * P, '#dfe5ee');
+  const room = look ? W - 2 * P - 280 : W - 2 * P;
+  put(`\u2066${d.model || ''}\u2069`, W - P, 320, 58, 800, 'right', room, '#111827');
+  put([d.color, `\u2066${receipt(d)}\u2069`].filter(Boolean).join('، '), W - P, 382, 34, 400, 'right', room, '#4b5563');
+  put(stageText[d.step], W - P, 470, 44, 800, 'right', room, '#0b6b3a');
+  if (look) { const s = Math.min(260 / look.width, 300 / look.height); c.drawImage(look, P, 250, look.width * s, look.height * s); }
+  rows.forEach(([name, value, ltr], i) => {
+    const y = 640 + i * 96;
+    put(name, W - P, y, 34, 400, 'right', 330, '#4b5563'); put(ltr ? `\u2066${value}\u2069` : value, P, y, 36, 600, 'left', W - 2 * P - 350, '#111827');
+    c.fillStyle = '#e3e7ed'; c.fillRect(P, y + 30, W - 2 * P, 2);
+  });
+  put(when(Date.now(), true), W / 2, canvas.height - 50, 28, 400, 'center', W - 2 * P, '#4b5563');
+  const blob = await new Promise(done => canvas.toBlob(done, 'image/png')), file = new File([blob], `${receipt(d)}.png`, { type: 'image/png' });
+  // على الموبايل بتفتح قايمة المشاركة، وفيها «حفظ الصورة»
+  if (navigator.maxTouchPoints && navigator.canShare?.({ files: [file] })) {
+    try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = link(URL.createObjectURL(blob), ''); a.download = file.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
 async function load() {
@@ -45,10 +135,13 @@ async function load() {
     const text = await r.text();
     if (text === shown) return;
     shown = text;
-    const d = JSON.parse(text);
-    if (d) draw(d); else note('مش لاقيين الجهاز ده. كلّم المحل اللي استلم منك.');
+    now = JSON.parse(text);
+    if (now) draw(now); else note('مش لاقيين الجهاز ده. كلّم المحل اللي استلم منك.');
   } catch (e) { if (!shown) note('الصفحة ماحمّلتش. اتأكد من النت وافتحها تاني.'); }
 }
+let dark = null;
+try { dark = localStorage.getItem('track-dark'); } catch (e) { /* التصفح الخاص */ }
+document.documentElement.classList.toggle('dark', dark ? dark === '1' : matchMedia('(prefers-color-scheme: dark)').matches);
 load();
 addEventListener('hashchange', load);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });

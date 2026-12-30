@@ -113,7 +113,7 @@ async function repairSheet(x, kind) {
   c.fillStyle = ink; c.fillRect(L, s, full, 3); c.fillRect(L + third, s, 3, strip); c.fillRect(L + 2 * third, s, 3, strip);
   const mid = i => R - third * (i + .5), cell = (i, n, text, weight = 800) => put(text, mid(i), s + 100 + n * 48, 34, weight, 'center', third - 36);
   ['الحالة', changedParts(x).length ? 'القطع اللي اتغيرت' : 'الصيانة', 'الضمان من يوم التسليم'].forEach((t, i) => put(t, mid(i), s + 48, 28, 400, 'center', third - 30, grey));
-  cell(0, 0, { done: 'تم التسليم', fix: 'قيد الإصلاح', wait: 'في الانتظار' }[boxOf(x)]);
+  cell(0, 0, x.status === READY && !x.delivered_at ? READY : { done: 'تم التسليم', fix: 'قيد الإصلاح', wait: 'في الانتظار' }[boxOf(x)]);
   if (!items.length) { cell(1, 0, '-'); cell(2, 0, '-'); }
   shown.forEach((part, i) => { cell(1, i, part); cell(2, i, (x.warranty || {})[part] || 'من غير ضمان'); });
   if (items.length > 6) cell(1, 5, `و${items.length - 5} كمان`);
@@ -168,10 +168,12 @@ async function printRepair(id, kind) {
   msg();
   // الضمان بيتحفظ مع الجهاز، علشان يظهر للعميل في صفحة المتابعة كمان
   const warranty = Object.fromEntries([...form.querySelectorAll('[data-part]')].map(i => [i.dataset.part, i.value.trim()]).filter(([, v]) => v));
-  if (JSON.stringify(Object.entries(warranty).sort()) !== JSON.stringify(Object.entries(x.warranty || {}).sort())) {
-    const { error } = await sb.from('repairs').update({ warranty }).eq('id', x.id);
+  // السعر بيظهر للعميل في المتابعة لو الورقة بتاعته مطبوعة بالسعر بس
+  const show_price = kind === 'full' ? Boolean(x.show_price) : kind === 'price';
+  if (show_price !== Boolean(x.show_price) || JSON.stringify(Object.entries(warranty).sort()) !== JSON.stringify(Object.entries(x.warranty || {}).sort())) {
+    const { error } = await sb.from('repairs').update({ warranty, show_price }).eq('id', x.id);
     if (error) { $('listSaid').textContent = 'الضمان ماتحفظش. اتأكد من النت ودوس تاني.'; $('listSaid').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-    x.warranty = warranty;
+    Object.assign(x, { warranty, show_price });
   }
   await printPaper(await repairSheet(x, kind), `صيانة ${x.model}`, `siyana-${slug(x.model)}-${id}`, 'listSaid');
 }

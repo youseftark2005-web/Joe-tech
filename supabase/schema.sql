@@ -525,7 +525,7 @@ create trigger push_test after insert on public.push_devices for each row execut
 
 -- ---------- ورقة العميل: الضمان وصفحة المتابعة (t.html) ----------
 alter table public.repairs add column if not exists track_code text not null default replace(gen_random_uuid()::text, '-', ''),
-  add column if not exists warranty jsonb not null default '{}';
+  add column if not exists warranty jsonb not null default '{}', add column if not exists show_price boolean not null default false;
 alter table public.repairs drop constraint if exists repairs_receipt;
 alter table public.repairs add constraint repairs_receipt check (track_code ~ '^[0-9a-f]{32}$' and jsonb_typeof(warranty) = 'object' and length(warranty::text) <= 3000);
 create unique index if not exists repairs_track_code on public.repairs (track_code);
@@ -533,13 +533,16 @@ alter table public.profiles add column if not exists address text, add column if
 alter table public.profiles drop constraint if exists profiles_receipt;
 alter table public.profiles add constraint profiles_receipt check (length(address) <= 200 and length(terms) <= 1500);
 
--- العميل بيشوف جهازه بالكود السري بس. من غير اسمه ورقمه والسيريال والأسعار والملاحظات
+-- العميل بيشوف جهازه بالكود السري بس. من غير اسمه ورقمه والباسورد والتكلفة والملاحظات، والسعر لو الورقة مطبوعة بيه
 create or replace function public.track_repair(code text) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'number', r.id, 'family', r.family, 'model', r.model, 'color', substring(r.device_details from '^اللون: ([^،]+)'),
+    'issue', regexp_replace(r.device_details, '^اللون: [^،]+(، ?)?', ''), 'imei', r.imei, 'tech', r.tech_name,
     'work', r.repair_types, 'parts', r.part_type, 'warranty', r.warranty,
-    'step', case when r.delivered_at is not null then 'done' when r.status = 'قيد الإصلاح' then 'fix' else 'wait' end,
+    'price', case when r.show_price then r.price end,
+    'step', case when r.delivered_at is not null then 'done' when r.status = 'جاهز للاستلام' then 'ready' when r.status = 'قيد الإصلاح' then 'fix'
+      when coalesce(btrim(r.diagnosis), '') <> '' then 'diag' else 'wait' end,
     'received_at', r.created_at, 'repair_at', r.repair_at, 'delivered_at', r.delivered_at,
     'shop', p.shop_name, 'phone', p.phone, 'address', p.address,
     'logo', case when p.logo_url like 'data:image/%' then p.logo_url end)
