@@ -312,7 +312,7 @@ async function repairSheet(x, kind) {
   put([color, x.imei && `السيريال / IMEI: ${ltr(x.imei)}`].filter(Boolean).join('، ') || x.family || '', modelAt, 420, 34, 400, 'right', modelAt - L, grey);
   rule(456, 7);
   const facts = [['العميل', x.customer_name], ['التليفون', x.customer_phone && ltr(x.customer_phone)], ['الفني', x.tech_name],
-    ['الحالة', x.status === READY && !x.delivered_at ? READY : { done: 'تم التسليم', fix: 'قيد الإصلاح', wait: 'في الانتظار' }[boxOf(x)]],
+    ['الحالة', { done: 'تم التسليم', fix: FIXING, wait: READY }[boxOf(x)]],
     ['وقت الاستلام', paperTime(receivedOf(x))],
     x.delivered_at ? ['اتسلم', paperTime(x.delivered_at)] : ['مدة الإصلاح', hoursOf(x) ? spellWord(hoursOf(x)) : x.repair_at && paperTime(x.repair_at)]].filter(([, v]) => v);
   const col = full / facts.length;

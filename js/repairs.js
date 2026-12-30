@@ -114,32 +114,34 @@ async function setDelivered(table, x) {
 }
 
 // ---------- خانات الأجهزة ----------
-// الجهاز بيبقى في خانة واحدة: التسليم من delivered_at، والباقي من status (الجديد بيدخل «أجهزة في الانتظار»)
+// نفس المراحل اللي العميل بيشوفها في صفحة المتابعة:
+// fix = الإصلاح (أي جهاز جديد بيدخل هنا)، wait = جاهز للاستلام، done = العميل استلم
 const FIXING = 'قيد الإصلاح', READY = 'جاهز للاستلام', NEW = 'جديد';
 const boxes = { fix: 'إصلاحات قيد الانتظار', wait: 'أجهزة في الانتظار', done: 'تم التسليم' };
-let boxNow = 'wait';
-const boxOf = x => x.delivered_at ? 'done' : x.status === FIXING ? 'fix' : 'wait'; // الجاهز بيستنى العميل في «أجهزة في الانتظار»
-const moveBox = x => `<div class="move"><b>الجهاز في خانة${x.delivered_at ? `<small>اتسلم ${orderWhen(x.delivered_at)}</small>` : ''}</b>
-  <div>${Object.entries(boxes).map(([k, name]) => `<button type="button" data-move="${k}" data-id="${esc(x.id)}" aria-pressed="${boxOf(x) === k}">${name}</button>`).join('')}</div>
-  ${!x.delivered_at ? `<button type="button" class="ready" data-ready="${esc(x.id)}" aria-pressed="${x.status === READY}">${x.status === READY ? 'جاهز للاستلام ✓' : 'خلص؟ دوس هنا: جاهز للاستلام'}</button>` : ''}</div>`;
-// العميل بيشوفها في صفحة المتابعة
-async function toggleReady(id) {
+let boxNow = 'fix';
+const boxOf = x => x.delivered_at ? 'done' : x.status === READY ? 'wait' : 'fix';
+const moveButton = (x, to, text) => `<button type="button" class="btn go" data-move="${to}" data-id="${esc(x.id)}">${text}</button>`;
+const moveBox = x => `<div class="move"><b>الجهاز في خانة<small>اتسلم ${orderWhen(x.delivered_at)}</small></b>
+  <div>${Object.entries(boxes).map(([k, name]) => `<button type="button" data-move="${k}" data-id="${esc(x.id)}" aria-pressed="${boxOf(x) === k}">${name}</button>`).join('')}</div></div>`;
+let undoMove = null; // آخر نقلة، علشان لو الفني داس بالغلط
+async function changeBox(id, change, text, undo) {
   msg();
-  const x = allRepairs.find(r => String(r.id) === id);
-  if (!x) return;
-  const { error } = await sb.from('repairs').update({ status: x.status === READY ? NEW : READY }).eq('id', x.id);
+  const { error } = await sb.from('repairs').update(change).eq('id', id);
   if (error) return msg(error.message);
   await loadRepairs();
+  undoMove = undo;
+  $('listSaid').innerHTML = esc(text) + (undo ? ' <button type="button" class="link" data-undo-move>تراجع</button>' : '');
 }
-async function moveRepair(id, to) {
-  msg();
+function moveRepair(id, to) {
   const x = allRepairs.find(r => String(r.id) === id);
   if (!x || boxOf(x) === to) return;
-  const change = to === 'done' ? { delivered_at: new Date().toISOString() } : { delivered_at: null, status: to === 'fix' ? FIXING : NEW };
-  const { error } = await sb.from('repairs').update(change).eq('id', x.id);
-  if (error) return msg(error.message);
-  await loadRepairs();
-  $('listSaid').textContent = `${x.model} اتنقل إلى «${boxes[to]}»`;
+  const change = to === 'done' ? { delivered_at: new Date().toISOString() } : { delivered_at: null, status: to === 'fix' ? FIXING : READY };
+  return changeBox(x.id, change, `${x.model} اتنقل إلى «${boxes[to]}».`, { id: x.id, model: x.model, back: { delivered_at: x.delivered_at || null, status: x.status || NEW } });
+}
+function undoLastMove() {
+  if (!undoMove) return;
+  const { id, model, back } = undoMove;
+  return changeBox(id, back, `${model} رجع مكانه.`, null);
 }
 
 // المكونات بتتغير مع الجهاز. اللي متعلّم عليه بيفضل لو المكوّن موجود في الجهاز الجديد
@@ -277,7 +279,7 @@ async function saveRepair() {
   intakePicker.clear();
   setFamily();
   calc();
-  boxNow = 'wait';
+  boxNow = 'fix';
   $('search').value = '';
   show('tabList');
 }
@@ -427,6 +429,19 @@ function watchLooks() {
   $('list').querySelectorAll('.dev-look').forEach(el => shotWatch.observe(el));
 }
 
+// قيد الإصلاح: الطباعة والتعديل وزرار «جاهز». في الانتظار: زرار التسليم بس. اتسلم: الفاتورة وباقي الأزرار
+function cardActions(x) {
+  const box = boxOf(x);
+  if (box === 'wait') return moveButton(x, 'done', 'تم التسليم');
+  return `${box === 'done' ? moveBox(x) : moveButton(x, 'wait', 'جاهز للاستلام')}
+    ${printBox(x)}
+    <div class="actions">
+      <label class="btn soft">${icon('camera')}صورة التسليم<input type="file" accept="image/*" multiple data-deliver="${esc(x.id)}"></label>
+      <button class="btn soft" data-edit-btn="${esc(x.id)}">تعديل</button>
+      <button class="btn danger" data-delete="${esc(x.id)}">مسح</button>
+    </div>`;
+}
+
 function repairCard(x) {
   if (String(x.id) === editingId) return editForm(x);
   const insp = Object.entries(x.inspection || {}).map(([k, v]) =>
@@ -467,13 +482,7 @@ function repairCard(x) {
       <div><small>السعر</small>${esc(x.price)}</div>
       <div class="gain"><small>الربح</small>${esc(x.profit)}</div>
     </div>
-    ${moveBox(x)}
-    ${printBox(x)}
-    <div class="actions">
-      <label class="btn soft">${icon('camera')}صورة التسليم<input type="file" accept="image/*" multiple data-deliver="${esc(x.id)}"></label>
-      <button class="btn soft" data-edit-btn="${esc(x.id)}">تعديل</button>
-      <button class="btn danger" data-delete="${esc(x.id)}">مسح</button>
-    </div>
+    ${cardActions(x)}
   </article>`;
 }
 
