@@ -278,7 +278,9 @@ create policy "owner sees accounts" on public.profiles for select to authenticat
 
 create or replace function public.is_active() returns boolean
 language sql stable security definer set search_path = '' as $$
-  select public.is_specialist() or exists (select 1 from public.subscriptions where user_id = (select auth.uid()) and ends_at > now());
+  -- اللي بعت «حوّلت» بيستنى موافقة صاحب التطبيق، حتى لو باقيله أيام
+  select public.is_specialist() or exists (select 1 from public.subscriptions
+    where user_id = (select auth.uid()) and ends_at > now() and asked_at is null);
 $$;
 revoke all on function public.is_active() from public, anon;
 grant execute on function public.is_active() to authenticated;
@@ -349,6 +351,9 @@ create or replace function public.keep_phone() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if auth.uid() is null then return new; end if;
+  if length(trim(coalesce(new.tech_name, ''))) < 2 or length(trim(coalesce(new.shop_name, ''))) < 2 then
+    raise exception 'اكتب اسم الفني واسم المحل';
+  end if;
   if tg_op = 'UPDATE' then
     if new.phone is not distinct from old.phone then return new; end if;
     if old.phone is not null then
@@ -356,7 +361,6 @@ begin
       raise exception 'رقم التليفون ثابت مع الحساب';
     end if;
   end if;
-  if coalesce(new.phone, '') = '' then new.phone := null; return new; end if;
   new.phone := public.clean_phone(new.phone);
   if new.phone is null then raise exception 'اكتب رقم موبايل مصري صح، 11 رقم وبيبدأ بـ 01'; end if;
   return new;
@@ -371,18 +375,16 @@ alter table public.trial_phones enable row level security;
 revoke all on public.trial_phones from anon, authenticated;
 create or replace function public.new_account() returns trigger
 language plpgsql security definer set search_path = '' as $$
-declare tel text := public.clean_phone(new.raw_user_meta_data ->> 'phone'); fresh int := 0;
+declare
+  tel text := public.clean_phone(new.raw_user_meta_data ->> 'phone'); fresh int := 0;
+  person text := left(trim(coalesce(new.raw_user_meta_data ->> 'tech_name', '')), 80);
+  shop text := left(trim(coalesce(new.raw_user_meta_data ->> 'shop_name', '')), 80);
 begin
-  insert into public.profiles (user_id, tech_name, shop_name, phone) values (
-    new.id,
-    nullif(left(trim(new.raw_user_meta_data ->> 'tech_name'), 80), ''),
-    nullif(left(trim(new.raw_user_meta_data ->> 'shop_name'), 80), ''),
-    tel)
-  on conflict (user_id) do nothing;
-  if tel is not null then
-    insert into public.trial_phones values (encode(sha256(convert_to(tel, 'UTF8')), 'hex')) on conflict do nothing;
-    get diagnostics fresh = row_count;
-  end if;
+  -- شرط الحساب: اسم الفني، واسم المحل، ورقم موبايل صح
+  if length(person) < 2 or length(shop) < 2 or tel is null then raise exception 'account_details_required'; end if;
+  insert into public.profiles (user_id, tech_name, shop_name, phone) values (new.id, person, shop, tel) on conflict (user_id) do nothing;
+  insert into public.trial_phones values (encode(sha256(convert_to(tel, 'UTF8')), 'hex')) on conflict do nothing;
+  get diagnostics fresh = row_count;
   insert into public.subscriptions (user_id, ends_at) values (new.id, case when fresh = 1 then now() + interval '7 days' else now() end)
   on conflict (user_id) do nothing;
   return new;

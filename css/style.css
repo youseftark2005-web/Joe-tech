@@ -528,3 +528,8 @@ button:focus-visible, a:focus-visible, .spin:focus-visible, .phone3d:focus-visib
 .mrow dd { margin:0; font-weight:800; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .mrow .gain { background:#ecfdf5; } .mrow .gain dd { color:var(--good); }
 .mrow .loss { background:#fff1f2; } .mrow .loss dd { color:var(--bad); }
+.sub-talk { display:flex; gap:8px; margin:10px 0 12px; }
+.sub-talk .btn { flex:1; margin:0; min-height:50px; font-size:15px; text-decoration:none; }
+.sub-talk .ic { width:20px; height:20px; }
+.req { margin-inline-start:4px; color:var(--bad); font-size:12px; font-style:normal; }
+.must { margin-top:0; }
