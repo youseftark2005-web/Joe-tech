@@ -136,6 +136,25 @@ function drawLayers(c, x, items, left, top, width, height) {
   return spots;
 }
 
+// صورة الجهاز للورق: الأسود بيفتح سنة علشان مايطلعش كتلة حبر، وحواليها خط رفيع علشان الأبيض يبان على الورق
+async function paperLook(x, color, height) {
+  try {
+    const img = await loadShopLogo(await deviceShot(x.family, x.model, color));
+    if (!img) return null;
+    const pad = 4, s = height / img.height, w = Math.round(img.width * s), look = document.createElement('canvas'), edge = document.createElement('canvas');
+    look.width = edge.width = w + 2 * pad; look.height = edge.height = height + 2 * pad;
+    const p = look.getContext('2d'), e = edge.getContext('2d');
+    p.imageSmoothingQuality = 'high'; p.drawImage(img, pad, pad, w, height);
+    const shot = p.getImageData(0, 0, look.width, look.height), d = shot.data;
+    for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) d[i + k] = 34 + 221 * (d[i + k] / 255) ** .8;
+    p.putImageData(shot, 0, 0);
+    for (let a = 0; a < 16; a++) e.drawImage(look, Math.cos(a * Math.PI / 8) * 2.4, Math.sin(a * Math.PI / 8) * 2.4);
+    e.globalCompositeOperation = 'source-in'; e.fillStyle = '#4b5563'; e.fillRect(0, 0, edge.width, edge.height);
+    e.globalCompositeOperation = 'source-over'; e.drawImage(look, 0, 0);
+    return edge;
+  } catch (err) { return null; } // الموديل مالوش صورة: الورقة بتتطبع من غيرها
+}
+
 async function repairSheet(x, kind) {
   const { canvas, c, W, H, ink, put } = await newPaper();
   const L = 100, R = W - L, full = R - L, grey = '#4b5563';
@@ -169,9 +188,11 @@ async function repairSheet(x, kind) {
   put(bill ? 'فاتورة' : kind === 'full' ? 'ورقة المحل' : 'إيصال استلام', L, 142, bill ? 56 : 40, 800, 'left', 420);
   put(`${ltr(receiptNo(x))}`, L, 194, 32, 600, 'left', 420, grey);
 
-  // الموديل هو العنوان
-  put(ltr(`${x.family === 'ساعة أبل' ? 'Watch ' : ''}${x.model || ''}`), R, 356, 118, 800, 'right', full);
-  put([color, x.imei && `السيريال / IMEI: ${ltr(x.imei)}`].filter(Boolean).join('، ') || x.family || '', R, 420, 34, 400, 'right', full, grey);
+  // الموديل هو العنوان، وجنبه صورته
+  const look = await paperLook(x, color, 206), modelAt = look ? R - look.width - 34 : R;
+  if (look) c.drawImage(look, R - look.width, 230);
+  put(ltr(`${x.family === 'ساعة أبل' ? 'Watch ' : ''}${x.model || ''}`), modelAt, 356, 118, 800, 'right', modelAt - L);
+  put([color, x.imei && `السيريال / IMEI: ${ltr(x.imei)}`].filter(Boolean).join('، ') || x.family || '', modelAt, 420, 34, 400, 'right', modelAt - L, grey);
   rule(456, 7);
   const facts = [['العميل', x.customer_name], ['التليفون', x.customer_phone && ltr(x.customer_phone)], ['الفني', x.tech_name],
     ['الحالة', x.status === READY && !x.delivered_at ? READY : { done: 'تم التسليم', fix: 'قيد الإصلاح', wait: 'في الانتظار' }[boxOf(x)]],
