@@ -7,7 +7,7 @@ gsap = re.search(r'<script src="https://cdnjs[^>]*gsap\.min\.js"[^>]*></script>'
 page = f'''<!doctype html><html lang="ar" dir="rtl"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="css/style.css"><body><main>{part}</main>{gsap}
 <script>const $=i=>document.getElementById(i),esc=x=>String(x??''),icon=()=>'',msg=()=>{{}},priceText=n=>Number(n).toLocaleString('en-US');
 const rows=[[9500,12500,0],[900,1600,1],[1200,1000,2],[1800,2900,5]].map(([c,p,d],i)=>({{id:i,model:'iPhone '+(11+i),part_cost:c,price:p,profit:p-c,created_at:new Date(Date.now()-d*864e5).toISOString(),repair_types:['شاشة']}}));
-const fetchAll=async()=>({{data:rows}});</script><script src="js/money.js"></script></body></html>'''
+const busy=(b,f)=>f();const fetchAll=async()=>({{data:rows}});</script><script src="js/money.js"></script></body></html>'''
 bad = []
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 390, 'height': 900})
