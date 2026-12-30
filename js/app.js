@@ -233,6 +233,7 @@ $('boxes').addEventListener('click', e => {
   renderRepairs();
   $('boxes').querySelector(`[data-box="${boxNow}"]`).focus();
 });
+$('listSaid').addEventListener('click', e => { const undo = e.target.closest('[data-undo-move]'); if (undo) busy(undo, undoLastMove); });
 $('list').addEventListener('click', e => {
   const button = e.target.closest('[data-delete]');
   if (button) busy(button, () => delRepair(button.dataset.delete));
@@ -240,8 +241,6 @@ $('list').addEventListener('click', e => {
   if (print) busy(print, () => printRepair(print.dataset.id, print.dataset.print));
   const move = e.target.closest('[data-move]');
   if (move) busy(move, () => moveRepair(move.dataset.id, move.dataset.move));
-  const ready = e.target.closest('[data-ready]');
-  if (ready) busy(ready, () => toggleReady(ready.dataset.ready));
   const reveal = e.target.closest('[data-code]');
   if (reveal) {
     const hidden = reveal.textContent === 'إظهار';
