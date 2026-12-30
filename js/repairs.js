@@ -532,7 +532,7 @@ const shotWatch = new IntersectionObserver(items => items.forEach(({ isIntersect
 }), { rootMargin: '400px' });
 function watchLooks() {
   shotWatch.disconnect();
-  $('list').querySelectorAll('.dev-look').forEach(el => shotWatch.observe(el));
+  document.querySelectorAll('#list .dev-look, #checkList .dev-look').forEach(el => shotWatch.observe(el));
 }
 
 // قيد الإصلاح: الطباعة والتعديل وزرار «جاهز». في الانتظار: زرار التسليم بس. اتسلم: الفاتورة وباقي الأزرار

@@ -534,6 +534,11 @@ alter table public.profiles add column if not exists address text, add column if
 alter table public.profiles drop constraint if exists profiles_receipt;
 alter table public.profiles add constraint profiles_receipt check (length(address) <= 200 and length(terms) <= 1500);
 
+-- لون الجهاز في الكشف، علشان صورته
+alter table public.device_checks add column if not exists color text;
+alter table public.device_checks drop constraint if exists checks_color;
+alter table public.device_checks add constraint checks_color check (length(color) <= 40);
+
 -- جهاز رجع بمشكلة تانية: إيصال جديد مربوط بالقديم
 alter table public.repairs add column if not exists return_of bigint references public.repairs (id) on delete set null;
 create index if not exists repairs_return_of on public.repairs (return_of) where return_of is not null;
