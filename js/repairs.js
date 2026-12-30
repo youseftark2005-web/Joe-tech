@@ -410,9 +410,9 @@ function repairCard(x) {
     </div>
     ${moveBox(x)}
     <details class="prints"><summary class="btn">طباعة</summary><div class="prints-row">
-      <button type="button" class="btn soft" data-print="price" data-id="${esc(x.id)}">بالسعر، من غير الربح</button>
+      <button type="button" class="btn soft" data-print="price" data-id="${esc(x.id)}">بالسعر بس <small>(للعميل، من غير الربح)</small></button>
       <button type="button" class="btn soft" data-print="none" data-id="${esc(x.id)}">من غير سعر</button>
-      <button type="button" class="btn soft" data-print="full" data-id="${esc(x.id)}">بالسعر والتكلفة والربح (ليك إنت)</button>
+      <button type="button" class="btn soft" data-print="full" data-id="${esc(x.id)}">بالسعر والتكلفة والربح <small>(ليك إنت)</small></button>
     </div></details>
     <div class="actions">
       <label class="btn soft">${icon('camera')}صورة التسليم<input type="file" accept="image/*" multiple data-deliver="${esc(x.id)}"></label>
