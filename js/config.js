@@ -9,5 +9,5 @@ const STORE_APP = false;
 const OCR_OPTIONS = {};
 const SITE = STORE_APP ? 'https://youseftark2005-web.github.io/Joe-tech/' : location.origin + location.pathname;
 if (STORE_APP) document.documentElement.classList.add('store');
-// صفحة متابعة العميل (t.html). رقم الجهاز السري بييجي بعد الـ #
-const TRACK_PAGE = 'https://youseftark2005-web.github.io/Joe-tech/t.html#';
+// صفحة متابعة العميل على عنوان محايد (نفس ملفات t.html). رقم الجهاز السري بييجي بعد الـ #
+const TRACK_PAGE = 'https://gehazak-feen.github.io/#';
