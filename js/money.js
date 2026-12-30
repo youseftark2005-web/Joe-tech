@@ -166,6 +166,53 @@ async function printMoney() {
   await printPaper(await moneySheets(moneySpan), `أرباح ${moneySpans[moneySpan]}`, `arbah-${moneySpan}`, 'moneySaid');
 }
 
+// ---------- كارت الأرباح في «الأجهزة»: إجمالي الربح، وخط آخر 7 أيام، وربح الشهر ----------
+let cardShown = null, cardIdle = null;
+function showProfit(rows) {
+  const total = moneySum(rows).gain, from = moneyFrom('month'), month = moneySum(rows.filter(x => new Date(x.created_at) >= from)).gain;
+  const days = moneyBars(rows, 'week').map(b => b[2]), low = Math.min(0, ...days), high = Math.max(1, ...days);
+  // الرسم من الشمال لليمين، والأحدث على الشمال زي الكلام العربي
+  const pts = days.map((v, i) => [120 - i * 20, 31 - (v - low) / (high - low) * 27]);
+  const curve = pts.map(([x, y], i) => i ? `C${pts[i - 1][0] - 10} ${pts[i - 1][1]} ${x + 10} ${y} ${x} ${y}` : `M${x} ${y}`).join('');
+  $('profitLine').innerHTML = `<path class="pc-area" d="${curve}L0 34L120 34Z"/><path class="pc-line" d="${curve}" pathLength="1"/>`;
+  $('profitMonth').textContent = `الشهر ده ${pounds(month)}`;
+  $('profitCard').classList.toggle('minus', total < 0);
+  $('profitCard').classList.toggle('long', pounds(total).length > 8);
+  $('profitCard').setAttribute('aria-label', `الأرباح: ${pounds(total)} جنيه. الشهر ده ${pounds(month)} جنيه. دوس للتفاصيل`);
+  $('statProfit').textContent = pounds(total);
+  if (total !== cardShown) playCard(cardShown || 0, total);
+  cardShown = total;
+}
+function playCard(from, total) {
+  if (cardIdle) { cardIdle.progress(1).kill(); cardIdle = null; }
+  if (calm()) return;
+  const card = $('profitCard'), at = { v: from }, line = card.querySelector('.pc-line');
+  cardIdle = gsap.timeline()
+    .from(card, { x: -46, scale: .92, opacity: 0, duration: .7, ease: 'back.out(1.6)', clearProps: 'transform,opacity' }, 0)
+    .to(at, { v: total, duration: 1.1, ease: 'power2.out', onUpdate: () => { $('statProfit').textContent = pounds(Math.round(at.v)); }, onComplete: () => { $('statProfit').textContent = pounds(total); } }, .1)
+    .fromTo(line, { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.1, ease: 'power2.out', clearProps: 'strokeDasharray,strokeDashoffset' }, .25)
+    .from(card.querySelector('.pc-area'), { opacity: 0, duration: .6 }, .8);
+}
+// النور اللي بيلف على الحافة، واللمعة اللي بتعدّي كل شوية. بيقفوا لما الخانة تتقفل
+let cardGlow = null;
+function glowCard(on) {
+  if (cardGlow) { cardGlow.kill(); cardGlow = null; }
+  if (!on || calm()) return;
+  const card = $('profitCard');
+  cardGlow = gsap.timeline({ repeat: -1 })
+    .fromTo(card, { '--turn': '0deg' }, { '--turn': '360deg', duration: 6, ease: 'none' }, 0)
+    .fromTo(card.querySelector('.pc-shine'), { xPercent: 160 }, { xPercent: -260, duration: 1.4, ease: 'power2.inOut' }, 2.2);
+}
+$('profitCard').addEventListener('pointermove', e => {
+  const r = e.currentTarget.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  e.currentTarget.style.setProperty('--x', `${x * 100}%`);
+  e.currentTarget.style.setProperty('--y', `${y * 100}%`);
+  if (e.pointerType === 'mouse' && !calm() && !(cardIdle && cardIdle.isActive())) gsap.to(e.currentTarget, { rotationY: (x - .5) * 12, rotationX: (.5 - y) * 12, transformPerspective: 600, duration: .3, overwrite: 'auto' });
+});
+$('profitCard').addEventListener('pointerleave', e => {
+  if (!calm() && !(cardIdle && cardIdle.isActive())) gsap.to(e.currentTarget, { rotationY: 0, rotationX: 0, duration: .4, overwrite: 'auto' });
+});
+
 async function openMoney() {
   const { data, error } = await fetchAll('repairs');
   if (error) return msg(error.message);

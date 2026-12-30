@@ -441,9 +441,8 @@ async function loadRepairs() {
   $('listSaid').textContent = '';
   allUrls = await photoUrls(data.flatMap(x => [x.serial_photo, ...(x.intake_photos || []), ...(x.delivery_photos || [])].filter(Boolean)));
 
-  const total = data.reduce((sum, x) => sum + (Number(x.profit) || 0), 0);
   $('statCount').textContent = data.length;
-  $('statProfit').textContent = Math.round(total * 100) / 100;
+  showProfit(data);
   renderRepairs();
 }
 
