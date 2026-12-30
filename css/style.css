@@ -618,3 +618,4 @@ button:focus-visible, a:focus-visible, .spin:focus-visible, .phone3d:focus-visib
 .move p { margin:6px 0 0; }
 .form-said { margin:12px 0 0; color:var(--bad); font-weight:700; }
 .form-said:empty { display:none; }
+#listSaid small { display:block; margin:4px 0 0; color:inherit; font-weight:400; }
