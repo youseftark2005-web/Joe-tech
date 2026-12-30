@@ -116,8 +116,8 @@ async function openOffline() {
   return false;
 }
 
-// تنبيه أحمر جنب «حسابي» في آخر أسبوع من المدة. بيودّي على «الاشتراكات»
-const LAST_DAYS = 7;
+// تنبيه أحمر جنب «حسابي» في آخر 3 أيام من المدة. بيودّي على «الاشتراكات»
+const LAST_DAYS = 3;
 function showDaysLeft() {
   const left = mySub && !isWaiting(mySub) ? daysLeft(mySub) : 0, on = left > 0 && left <= LAST_DAYS;
   const fresh = on && $('daysBtn').classList.contains('hidden');
