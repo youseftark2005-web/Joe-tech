@@ -34,9 +34,10 @@ $('list').addEventListener('change', e => {
 
 // خانات الضمان والزراير جوه كارت الجهاز
 function printBox(x) {
+  // الضمان بيتكتب مع الفاتورة بس، بعد «تم التسليم»
   const items = underWarranty(x);
   return `<details class="prints"><summary class="btn">${x.delivered_at ? 'اطبع الفاتورة' : 'طباعة'}</summary><div class="prints-row" data-receipt="${esc(x.id)}">
-      ${items.length ? `<fieldset class="warranty"><legend>الضمان على كل قطعة</legend>${items.map(part =>
+      ${!x.delivered_at ? '' : items.length ? `<fieldset class="warranty"><legend>الضمان على كل قطعة</legend>${items.map(part =>
     `<label><span>${esc(part)}</span><select data-part="${esc(part)}">${warrantyOptions((x.warranty || {})[part])}</select></label>`).join('')}</fieldset>`
     : '<p class="muted">علشان تكتب الضمان، دوس «تعديل» واختار القطعة اللي غيرتها.</p>'}
       <fieldset class="warranty shop-print"><legend>محلك على الورقة <small>(اختياري)</small></legend>
@@ -192,27 +193,30 @@ async function repairSheet(x, kind) {
   c.save(); c.translate(L, low); c.rotate(-Math.PI / 2); drawBarcode(c, receiptNo(x), 0, 0, Math.min(560, low - high), 62); c.restore();
   const spots = drawLayers(c, x, shown, 190, high, 640, low - high);
   const from = 880;
-  put(changedParts(x).length ? 'اللي اتغير' : 'الصيانة', R, high + 44, 34, 600, 'right', 300, grey);
-  put('الضمان', from + 160, high + 44, 38, 800, 'center', 320);
+  // قبل التسليم: القطع بس، من غير كلام عن الضمان
+  put(!bill ? 'المطلوب في الجهاز' : changedParts(x).length ? 'اللي اتغير' : 'الصيانة', R, high + 44, 34, 600, 'right', 330, grey);
+  if (bill) put('الضمان', from + 160, high + 44, 38, 800, 'center', 320);
   // الترتيب على حسب مكان القطعة في الرسمة، علشان الخطوط ماتتقاطعش
   const rows = shown.map(part => [part, spots[partSpot(part)]]).sort((a, b) => (a[1]?.[1] ?? 9999) - (b[1]?.[1] ?? 9999));
   const gapY = Math.min(138, (low - high - (items.length > shown.length ? 130 : 90)) / Math.max(1, rows.length));
   rows.forEach(([part, spot], i) => {
     const base = high + 70 + gapY * (i + 1) - 14;
-    put(part, R, base - 22, 42, 800, 'right', 330);
-    // الضمان في خانة سودا لوحدها، ولو الجهاز اتسلم بيتكتب لحد يوم إيه
+    put(part, R, base - 22, bill ? 42 : 48, 800, 'right', bill ? 330 : R - from);
+    // الضمان في خانة سودا لوحدها، ومكتوب لحد يوم إيه
+    if (bill) {
     const time = (x.warranty || {})[part], till = time && warrantyEnd(time, x.delivered_at), tall = Math.min(till ? 104 : 80, gapY - 14), boxY = base - tall;
     c.beginPath(); c.roundRect(from, boxY, 320, tall, [16, 16, 0, 0]);
     if (time) { c.fillStyle = ink; c.fill(); } else { c.lineWidth = 3; c.strokeStyle = '#8b94a3'; c.stroke(); }
     if (till && tall >= 92) { put(time, from + 160, boxY + 50, 46, 800, 'center', 290, '#fff'); put(`لحد ${dayOnly(till)}`, from + 160, boxY + 88, 28, 600, 'center', 290, '#fff'); }
     else put(till ? `${time}، لحد ${dayOnly(till)}` : time || 'من غير ضمان', from + 160, boxY + tall / 2 + 16, time ? 46 : 32, time ? 800 : 600, 'center', 292, time ? '#fff' : grey);
+    }
     rule(base, 3, from - 30, R);
     if (!spot) return;
     // حرف أبيض حوالين الخط علشان يبان فوق الأجزاء السودا
     [['#fff', 10], [ink, 3]].forEach(([tone, thick]) => { c.lineWidth = thick; c.strokeStyle = tone; c.beginPath(); c.moveTo(from - 30, base + 1.5); c.lineTo(spot[0], spot[1]); c.stroke(); });
     c.beginPath(); c.arc(spot[0], spot[1], 11, 0, 7); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 5; c.stroke();
   });
-  if (items.length > shown.length) put(`و${items.length - shown.length} كمان: ${items.slice(shown.length).map(p => `${p} (${(x.warranty || {})[p] || 'من غير ضمان'})`).join('، ')}`, R, low - 6, 28, 400, 'right', R - from, grey);
+  if (items.length > shown.length) put(`و${items.length - shown.length} كمان: ${items.slice(shown.length).map(p => bill ? `${p} (${(x.warranty || {})[p] || 'من غير ضمان'})` : p).join('، ')}`, R, low - 6, 28, 400, 'right', R - from, grey);
 
   // الإجمالي في خانة لوحده. والمتابعة بالـ QR طول ما الجهاز لسه في المحل
   rule(low + 34, 7);
@@ -231,7 +235,7 @@ async function repairSheet(x, kind) {
     drawQr(c, TRACK_PAGE + x.track_code, R - 252, q, 252);
     const tw = kind === 'none' ? 1000 : 450;
     put('جهازك فين دلوقتي؟', R - 290, q + 74, 42, 800, 'right', tw);
-    split('وجّه كاميرا الموبايل على الكود، وهتعرف حالته وضمانه.', 29, 400, tw).slice(0, 3).forEach((l, i) => put(l, R - 290, q + 128 + i * 44, 29, 400));
+    split('وجّه كاميرا الموبايل على الكود، وهتعرف جهازك وصل لإيه.', 29, 400, tw).slice(0, 3).forEach((l, i) => put(l, R - 290, q + 128 + i * 44, 29, 400));
   }
   if (kind === 'price') moneyBox(L, q, bill ? full : 600, bill ? 220 : 252, 'الإجمالي', x.price, true);
   if (kind === 'full') {
@@ -248,9 +252,10 @@ async function repairSheet(x, kind) {
     cut(split(x.notes, 28, 400, full), 2).forEach(l => { at += 42; put(l, R, at, 28, 400, 'right', full); });
     at += 26;
   }
-  if (me.terms) {
+  const conditions = (me.terms || '').split('\n').map(l => l.trim()).filter(l => l && (bill || !/ضمان/.test(l)));
+  if (conditions.length) {
     if (bottomRow) rule(at); at += 40; put('الشروط والأحكام', R, at, 27, 800);
-    const colW = (full - 50) / 2, terms = me.terms.split('\n').map(l => l.trim()).filter(Boolean).map(l => /^[•\-*]/.test(l) ? l : `• ${l}`);
+    const colW = (full - 50) / 2, terms = conditions.map(l => /^[•\-*]/.test(l) ? l : `• ${l}`);
     let size = 26, lines, gap;
     do { size--; gap = Math.round(size * 1.55); lines = terms.flatMap(t => split(t, size, 400, colW)); } while (size > 18 && Math.ceil(lines.length / 2) * gap > bottom - at - 8);
     const each = Math.min(Math.ceil(lines.length / 2), Math.floor((bottom - at - 8) / gap));
@@ -265,7 +270,7 @@ async function printRepair(id, kind) {
   if (!x || !form) return;
   msg();
   // الضمان بيتحفظ مع الجهاز، علشان يظهر للعميل في صفحة المتابعة كمان
-  const warranty = Object.fromEntries([...form.querySelectorAll('[data-part]')].map(i => [i.dataset.part, i.value.trim()]).filter(([, v]) => v));
+  const warranty = !x.delivered_at ? x.warranty || {} : Object.fromEntries([...form.querySelectorAll('[data-part]')].map(i => [i.dataset.part, i.value.trim()]).filter(([, v]) => v));
   const address = form.querySelector('[data-print-address]').value.trim();
   if (address !== (me.address || '')) {
     const { error } = await sb.from('profiles').update({ address }).eq('user_id', user.id);
