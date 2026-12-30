@@ -6,8 +6,17 @@ const when = (t, hour) => new Date(t).toLocaleString('ar-EG', { weekday: 'long',
 const note = text => page.replaceChildren(make('p', 'note', text));
 let shown = '', now = null, look = null;
 
+// المراحل بتمشي لوحدها على مدة الإصلاح اللي الفني كتبها. اللي عليه بس يدوس «جاهز للاستلام».
+// لو المدة خلصت وهو لسه مادوسش: late، والعميل بيشوف اعتذار إنه يستنى
 const stages = ['wait', 'diag', 'fix', 'ready', 'done'];
-const stageText = { wait: 'استلمنا جهازك', diag: 'شخّصنا العطل', fix: 'جهازك بيتصلح', ready: 'جاهز للاستلام', done: 'تم التسليم' };
+const steps = { wait: 'استلمنا جهازك', diag: 'التشخيص', fix: 'الإصلاح', ready: 'جاهز للاستلام', done: 'التسليم' };
+const pillText = { wait: 'استلمنا جهازك', diag: 'في التشخيص', fix: 'في الإصلاح', late: 'محتاج وقت زيادة', ready: 'جاهز للاستلام', done: 'تم التسليم' };
+function stageOf(d) {
+  if (d.step === 'done' || d.step === 'ready') return d.step;
+  const from = +new Date(d.received_at), spell = d.repair_at ? new Date(d.repair_at) - from : 0, gone = spell > 0 ? (Date.now() - from) / spell : 0;
+  if (gone >= 1) return 'late';
+  return stages[Math.max(gone >= .3 ? 2 : gone >= .1 ? 1 : 0, stages.indexOf(d.step))];
+}
 const receipt = d => `R-${String(d.number).padStart(6, '0')}`;
 const pounds = n => (+n).toLocaleString('en-US');
 
@@ -45,8 +54,8 @@ async function deviceLook(d) {
 }
 
 function draw(d) {
-  const phone = (d.phone || '').replace(/\D/g, ''), at = stages.indexOf(d.step);
-  const small = [when(d.received_at, true), '', at < 3 && d.repair_at ? `الميعاد المتوقع: ${when(d.repair_at, true)}` : '', d.step === 'ready' ? 'تقدر تيجي تستلمه' : '', d.delivered_at ? when(d.delivered_at, true) : ''];
+  const phone = (d.phone || '').replace(/\D/g, ''), stage = stageOf(d), at = stage === 'late' ? 2 : stages.indexOf(stage);
+  const small = [when(d.received_at, true), '', '', stage === 'ready' ? 'جهازك جاهز، تقدر تيجي تستلمه' : d.repair_at && at < 3 && stage !== 'late' ? `الميعاد المتوقع: ${when(d.repair_at, true)}` : '', d.delivered_at ? when(d.delivered_at, true) : ''];
 
   const theme = make('button', 'theme', mark('moon'));
   theme.type = 'button'; theme.setAttribute('aria-label', 'الوضع الليلي'); theme.setAttribute('aria-pressed', document.documentElement.classList.contains('dark'));
@@ -60,12 +69,14 @@ function draw(d) {
 
   const pic = make('div', 'pic');
   const device = make('section', '',
-    make('div', 'top', make('div', 'grow', make('h2', '', make('bdi', '', d.model || d.family || 'جهاز')), make('p', 'sub', [d.color, `إيصال \u2066${receipt(d)}\u2069`].filter(Boolean).join('، ')), make('span', `pill ${d.step}`, stageText[d.step])), pic),
+    make('div', 'top', make('div', 'grow', make('h2', '', make('bdi', '', d.model || d.family || 'جهاز')), make('p', 'sub', [d.color, `إيصال \u2066${receipt(d)}\u2069`].filter(Boolean).join('، ')), make('span', `pill ${stage}`, pillText[stage])), pic),
     make('ol', '', ...stages.map((s, i) => {
-      const past = i < at || d.step === 'done', li = make('li', `step ${past ? 'past' : i === at ? 'now' : ''}`, past ? make('i') : null, make('b', '', s === 'done' ? 'استلمت جهازك' : stageText[s]), small[i] ? make('small', '', small[i]) : null);
+      const past = i < at || stage === 'done', li = make('li', `step ${past ? 'past' : i === at ? 'now' : ''}`, past ? make('i') : null, make('b', '', steps[s]), small[i] ? make('small', '', small[i]) : null);
       if (i === at) li.setAttribute('aria-current', 'step');
       return li;
-    })));
+    })), at < 3 && stage !== 'late' && d.repair_at ? make('p', 'sub plan', 'المراحل ماشية على المدة اللي اتفقت عليها مع المحل.') : null);
+  // اعتذار التأخير: أول حاجة بعد اسم المحل
+  const sorry = stage === 'late' ? make('section', 'sorry', make('h3', '', 'بنعتذر لك عن التأخير'), make('p', '', 'جهازك محتاج وقت زيادة علشان يطلع مظبوط. استنى شوية، وأول ما يبقى جاهز هتلاقيها مكتوبة هنا.')) : null;
 
   const info = make('section', '', make('h3', '', 'التفاصيل'), make('dl', '', ...details(d).map(([name, value, ltr]) => make('div', '', make('dt', '', name), make('dd', '', ltr ? make('bdi', '', value) : value)))));
 
@@ -80,7 +91,7 @@ function draw(d) {
   save.type = 'button'; save.addEventListener('click', () => saveImage(d));
   const acts = make('section', 'acts', save, phone ? link(`tel:${phone}`, 'btn', mark('call'), 'اتصال') : null, phone ? link(`https://wa.me/${phone.replace(/^0/, '20')}`, 'btn wa', 'واتساب') : null);
 
-  page.replaceChildren(...[head, device, info, work, total, acts, make('p', 'foot', `الصفحة بتتحدّث لوحدها${d.shop ? `. ${d.shop} ${new Date().getFullYear()}` : ''}`)].filter(Boolean));
+  page.replaceChildren(...[head, sorry, device, info, work, total, acts, make('p', 'foot', `الصفحة بتتحدّث لوحدها${d.shop ? `. ${d.shop} ${new Date().getFullYear()}` : ''}`)].filter(Boolean));
   document.title = d.shop || 'متابعة الجهاز';
   look = null;
   deviceLook(d).then(canvas => { if (canvas && now === d) { look = canvas; pic.append(canvas); } }).catch(() => { /* من غير صورة */ });
@@ -101,7 +112,7 @@ async function saveImage(d) {
   const room = look ? W - 2 * P - 280 : W - 2 * P;
   put(`\u2066${d.model || ''}\u2069`, W - P, 320, 58, 800, 'right', room, '#111827');
   put([d.color, `\u2066${receipt(d)}\u2069`].filter(Boolean).join('، '), W - P, 382, 34, 400, 'right', room, '#4b5563');
-  put(stageText[d.step], W - P, 470, 44, 800, 'right', room, '#0b6b3a');
+  put(pillText[stageOf(d)], W - P, 470, 44, 800, 'right', room, '#0b6b3a');
   if (look) { const s = Math.min(260 / look.width, 300 / look.height); c.drawImage(look, P, 250, look.width * s, look.height * s); }
   rows.forEach(([name, value, ltr], i) => {
     const y = 640 + i * 96;
@@ -125,9 +136,10 @@ async function load() {
     const r = await fetch(API, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ code }), cache: 'no-store' });
     if (!r.ok) throw new Error(r.status);
     const text = await r.text();
-    if (text === shown) return;
-    shown = text;
-    now = JSON.parse(text);
+    const got = JSON.parse(text), key = text + (got ? stageOf(got) : '');
+    if (key === shown) return;
+    shown = key;
+    now = got;
     if (now) draw(now); else note('مش لاقيين الجهاز ده. كلّم المحل اللي استلم منك.');
   } catch (e) { if (!shown) note('الصفحة ماحمّلتش. اتأكد من النت وافتحها تاني.'); }
 }
