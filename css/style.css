@@ -93,7 +93,11 @@ form .board .chips { margin-top:0; }
 #profBtn { display:flex; flex-direction:column; align-items:center; gap:1px; flex:none; padding:7px 12px; border:0; border-radius:16px; background:var(--deep); color:var(--on); font-size:11.5px; font-weight:600; }
 #profBtn .ic { width:22px; height:22px; }
 #profBtn.active { background:var(--on); color:var(--page); }
-body:has(#app.hidden) #profBtn { display:none; }
+body:has(#app.hidden) :is(#profBtn, #daysBtn) { display:none; }
+#daysBtn { flex:none; min-width:62px; min-height:56px; padding:6px 10px; border:0; border-radius:16px; background:#c81e3a; color:#fff; line-height:1.45; text-align:center; box-shadow:0 0 0 2px rgba(255,255,255,.55); }
+.topbar:has(#daysBtn:not(.hidden)) h1 { font-size:clamp(17px, 5.6vw, 24px); }
+#daysBtn small { color:#fff; font-size:11.5px; font-weight:600; }
+#daysBtn b { display:block; font-size:14.5px; font-weight:800; white-space:nowrap; }
 .store-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .store-head .sec { margin-top:8px; }
 #storeView { padding:9px 16px; border:0; border-radius:99px; background:var(--on); color:var(--page); font-size:13px; font-weight:800; }
@@ -437,8 +441,9 @@ form .chips { margin-top:12px; }
 .mock.large .turn { scale:1.04; }
 .mock.waiting > * { visibility:hidden; }
 .mock.three { width:100%; height:290px; }
-.phone3d { display:block; cursor:grab; touch-action:none; }
-.phone3d:active { cursor:grabbing; }
+.phone3d { display:block; pointer-events:none; }
+.grab3d { position:absolute; top:0; bottom:0; left:50%; transform:translateX(-50%); cursor:grab; touch-action:pan-y; }
+.grab3d:active { cursor:grabbing; }
 
 
 .sec { position:relative; margin:26px 6px 10px; color:var(--on); font-size:19px; }

@@ -77,6 +77,8 @@ window.androidBack = () => {
   return true;
 };
 $('renewBtn').addEventListener('click', showLock);
+$('daysBtn').addEventListener('click', () => show('tabSubs'));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && user && mySub) showDaysLeft(); });
 $('subPlans').addEventListener('click', e => {
   const edit = e.target.closest('[data-edit-plan]');
   if (edit) return editPlan(edit.dataset.editPlan);

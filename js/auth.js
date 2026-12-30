@@ -116,6 +116,18 @@ async function openOffline() {
   return false;
 }
 
+// تنبيه أحمر جنب «حسابي» في آخر أسبوع من المدة. بيودّي على «الاشتراكات»
+const LAST_DAYS = 7;
+function showDaysLeft() {
+  const left = mySub && !isWaiting(mySub) ? daysLeft(mySub) : 0, on = left > 0 && left <= LAST_DAYS;
+  const fresh = on && $('daysBtn').classList.contains('hidden');
+  $('daysBtn').classList.toggle('hidden', !on);
+  if (!on) return;
+  $('daysNum').textContent = daysText(left);
+  $('daysBtn').setAttribute('aria-label', `ناقصلك ${daysText(left)} و${mySub.trial ? 'التجربة المجانية تخلص' : 'اشتراكك يخلص'}. دوس علشان تجدّد`);
+  if (fresh && !calm()) gsap.fromTo('#daysBtn', { scale: .6, opacity: 0 }, { scale: 1, opacity: 1, duration: .6, delay: .3, ease: 'back.out(2.4)', clearProps: 'transform,opacity' });
+}
+
 async function checkSub() {
   const { data: owner, error: roleError } = await sb.rpc('is_specialist');
   if (roleError) { msg('مفيش نت، جرّب تاني'); return openOffline(); }
@@ -132,14 +144,15 @@ async function checkSub() {
   if (error) { msg(error.message); return openOffline(); }
   mySub = data;
   rememberWait(isWaiting(data));
+  showDaysLeft();
   const left = data ? daysLeft(data) : 0;
   if (left > 0 && !isWaiting(data)) {
     $('lockBox').classList.add('hidden');
     $('profBtn').classList.remove('hidden');
     const text = `${data.trial ? 'التجربة المجانية' : 'اشتراكك'}: باقي ${daysText(left)}`;
     $('mySub').textContent = text;
-    $('subNote').textContent = data.refused ? 'يوسف قال إن التحويل ماوصلش. دوس هنا وابعت تاني' : `${text}. دوس هنا علشان تجدّد`;
-    $('subNote').classList.toggle('hidden', left > 2 && !data.refused);
+    $('subNote').textContent = 'يوسف قال إن التحويل ماوصلش. دوس هنا وابعت تاني';
+    $('subNote').classList.toggle('hidden', !data.refused);
     return true;
   }
   await showLock();
