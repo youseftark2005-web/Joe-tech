@@ -308,12 +308,11 @@ button.plan > span { box-sizing:border-box; }
 
 .repair header { display:flex; align-items:center; gap:12px; }
 .repair header b { display:block; text-align:right; font-size:19px; line-height:1.5; }
-.dev-shots { display:flex; gap:10px; height:168px; margin-bottom:14px; }
-.dev-shots > * { flex:1 1 0; min-width:0; border-radius:18px; overflow:hidden; }
-.dev-look { display:grid; place-items:center; padding:10px; background:linear-gradient(#fff, #e6ebf3); color:var(--brand); }
-.dev-look img { display:block; max-width:100%; max-height:148px; filter:drop-shadow(0 5px 6px rgba(20,30,50,.28)); }
-.dev-look .ic { width:56px; height:56px; stroke-width:1.4; }
-.dev-real img { display:block; width:100%; height:100%; object-fit:cover; }
+.dev-pic { flex:none; width:112px; height:132px; border-radius:18px; overflow:hidden; }
+.dev-pic > img { display:block; width:100%; height:100%; object-fit:cover; }
+.dev-look { display:grid; place-items:center; padding:8px; background:linear-gradient(#fff, #e6ebf3); color:var(--brand); }
+.dev-look > img { object-fit:contain; filter:drop-shadow(0 4px 5px rgba(20,30,50,.28)); }
+.dev-look .ic { width:46px; height:46px; stroke-width:1.4; }
 .dev-kind { display:inline-flex; align-items:center; gap:6px; margin-bottom:4px; padding:3px 12px; border-radius:99px; background:var(--soft); color:var(--brand); font-size:13px; font-weight:700; }
 .avatar { width:56px; height:56px; flex:none; display:grid; place-items:center; border-radius:16px; background:var(--soft); color:var(--brand); overflow:hidden; }
 .avatar .ic { width:30px; height:30px; }
