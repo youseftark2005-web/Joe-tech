@@ -198,7 +198,7 @@ function showModel() {
     phone3d.show(stage.querySelector('.mock'), family, model, color, parts || [], photoName.split('--')[0].slice(7)).then(ok => {
       mock.classList.remove('waiting');
       const hint = stage.querySelector('small');
-      if (ok && hint) hint.textContent = 'اسحب في أي اتجاه علشان تلفه، ودوس مرتين يرجع للوش';
+      if (ok && hint) hint.textContent = 'اسحب يمين وشمال علشان تلفه، ودوس مرتين يرجع للوش';
     });
   }
   fitSpin(stage);

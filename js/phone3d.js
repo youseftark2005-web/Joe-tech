@@ -146,7 +146,7 @@ const phone3d = (() => {
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
 
-    grab.style.width = Math.round(Math.min(width * .62, Math.max(120, phone.userData.width / (2.49 * width / height) * width))) + 'px';
+    grab.style.width = Math.round(Math.min(width * .62, Math.max(150, phone.userData.width / (2.49 * width / height) * width))) + 'px';
 
     const touch = navigator.maxTouchPoints > 0;
     let lastX = 0, lastY = 0;

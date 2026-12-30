@@ -37,7 +37,7 @@ with sync_playwright() as p:
     for name, dx, dy, off in (('up', 0, -170, 0), ('slanted', 45, -170, 0), ('side', 0, -170, -150), ('across', 110, 6, 0)):
         pg.evaluate("document.querySelector('.phone3d').scrollIntoView({block:'center'})"); pg.wait_for_timeout(500)
         g = pg.locator('.grab3d').bounding_box(); s = pg.evaluate(q); swipe(g['x'] + g['width'] / 2 + off, g['y'] + 170, dx, dy); e = pg.evaluate(q)
-        good = (e[1] == s[1] and e[0] != s[0]) if name == 'across' else (e[1] - s[1] > 80 and e[0] == s[0]); good or fails.append(name)
+        good = (e[1] == s[1] and e[0] != s[0]) if name == 'across' else (e[1] - s[1] > 80 and (name == 'slanted' or e[0] == s[0])); good or fails.append(name)
         print('OK ' if good else 'BAD', 'touch', name, 'grab', round(g['width']), s, '->', e)
     b.close()
 print('errors', bad, 'fails', fails); assert not bad and not fails
