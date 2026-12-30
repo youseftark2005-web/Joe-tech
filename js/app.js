@@ -96,7 +96,7 @@ $('subsList').addEventListener('change', e => {
   if (!pick) return;
   const box = pick.closest('[data-sub]');
   subPick[box.dataset.sub] = +pick.value;
-  box.querySelector('[data-sub-do=renew]').textContent = `جدّد ${planName(+pick.value)}`;
+  box.querySelector('[data-sub-do=renew]').textContent = renewText(allSubs.find(x => x.user_id === box.dataset.sub), +pick.value);
 });
 $('subsList').addEventListener('click', e => {
   const b = e.target.closest('[data-sub-do]');

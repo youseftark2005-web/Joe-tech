@@ -31,9 +31,10 @@ const MOBILE_HINT = 'اكتب رقم موبايل مصري صح، 11 رقم وب
 async function signUp() {
   msg();
   const phone = digits($('newPhone').value).trim();
-  if (!isMobile(phone)) return msg(MOBILE_HINT);
   const info = { tech_name: $('newName').value.trim(), shop_name: $('newShop').value.trim(), phone };
-  if (!info.tech_name || !info.shop_name) return msg('اكتب اسمك واسم المحل');
+  // التلاتة شرط. بنقف عند أول خانة ناقصة
+  const missing = [['newName', info.tech_name.length > 1, 'اكتب اسم الفني'], ['newShop', info.shop_name.length > 1, 'اكتب اسم المحل'], ['newPhone', isMobile(phone), MOBILE_HINT]].find(([, ok]) => !ok);
+  if (missing) { msg(missing[2]); $(missing[0]).focus(); return; }
   const { data, error } = await sb.auth.signUp({ email: $('email').value.trim(), password: $('pass').value, options: { data: info } });
   if (error) return authSay(error);
   if (data.session) return start();
@@ -100,9 +101,24 @@ const DAY = 864e5;
 const daysLeft = sub => Math.ceil((new Date(sub.ends_at) - Date.now()) / DAY);
 const daysText = n => n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : n <= 10 ? `${n} أيام` : `${n} يوم`;
 
+// الفني قال إنه حوّل: التطبيق مقفول لحد ما يوسف يوافق. متسجلة على الجهاز كمان علشان مايفتحش لو النت قطع
+const isWaiting = sub => Boolean(sub && sub.asked_at);
+const waitKey = () => `joe-wait-${user.id}`;
+function rememberWait(on) {
+  try { if (on) localStorage.setItem(waitKey(), '1'); else localStorage.removeItem(waitKey()); } catch (e) { /* من غير تخزين */ }
+}
+async function openOffline() {
+  let waiting = false;
+  try { waiting = localStorage.getItem(waitKey()) === '1'; } catch (e) { /* من غير تخزين */ }
+  if (!waiting) return true;
+  mySub = { ends_at: new Date(0).toISOString(), asked_at: new Date().toISOString() };
+  await showLock();
+  return false;
+}
+
 async function checkSub() {
   const { data: owner, error: roleError } = await sb.rpc('is_specialist');
-  if (roleError) { msg('مفيش نت، جرّب تاني'); return true; }
+  if (roleError) { msg('مفيش نت، جرّب تاني'); return openOffline(); }
   $('subsBox').classList.toggle('hidden', !owner);
   $('subNote').classList.add('hidden');
   $('mySub').textContent = '';
@@ -113,16 +129,17 @@ async function checkSub() {
   mySub = null;
   if (owner) return true;
   const { data, error } = await sb.from('subscriptions').select('*').eq('user_id', user.id).maybeSingle();
-  if (error) { msg(error.message); return true; }
+  if (error) { msg(error.message); return openOffline(); }
   mySub = data;
+  rememberWait(isWaiting(data));
   const left = data ? daysLeft(data) : 0;
-  if (left > 0) {
+  if (left > 0 && !isWaiting(data)) {
     $('lockBox').classList.add('hidden');
     $('profBtn').classList.remove('hidden');
     const text = `${data.trial ? 'التجربة المجانية' : 'اشتراكك'}: باقي ${daysText(left)}`;
     $('mySub').textContent = text;
-    $('subNote').textContent = data.asked_at ? `${text}. طلب التجديد عند يوسف` : `${text}. دوس هنا علشان تجدّد`;
-    $('subNote').classList.toggle('hidden', left > 2);
+    $('subNote').textContent = data.refused ? 'يوسف قال إن التحويل ماوصلش. دوس هنا وابعت تاني' : `${text}. دوس هنا علشان تجدّد`;
+    $('subNote').classList.toggle('hidden', left > 2 && !data.refused);
     return true;
   }
   await showLock();
@@ -132,23 +149,26 @@ async function checkSub() {
 // شاشة التجديد: بتظهر لوحدها لما المدة تخلص، أو من زرار «جدّد الاشتراك» قبل كده
 let renewTimer = null;
 const instaLink = text => (String(text || '').match(/https:\/\/ipn\.eg\/[\w./-]+/i) || [''])[0];
+function lockWords() {
+  const active = Boolean(mySub) && daysLeft(mySub) > 0, waiting = isWaiting(mySub);
+  $('lockTitle').textContent = waiting ? 'مستني موافقة يوسف' : active ? 'تجديد الاشتراك' : !mySub || mySub.trial ? 'أسبوع التجربة خلص' : 'اشتراكك خلص';
+  $('lockText').textContent = waiting ? 'التطبيق مقفول لحد ما يوسف يأكد إن التحويل وصل. بياناتك وأجهزتك محفوظة.' : active ? `لسه باقيلك ${daysText(daysLeft(mySub))}، والمدة الجديدة بتتضاف عليهم.` : 'بياناتك وأجهزتك محفوظة، وهترجعلك أول ما الاشتراك يتجدد.';
+  $('lockBack').classList.toggle('hidden', !active || waiting);
+  $('lockOut').classList.toggle('hidden', active && !waiting);
+  if (!STORE_APP) return;
+  $('lockTitle').textContent = 'الحساب مش مفعّل دلوقتي';
+  $('lockText').textContent = 'بياناتك وأجهزتك محفوظة، وهترجعلك أول ما الحساب يتفعّل.';
+}
+
 async function showLock() {
-  const active = Boolean(mySub) && daysLeft(mySub) > 0;
   $('app').classList.add('hidden');
   $('profBtn').classList.add('hidden');
-  $('lockTitle').textContent = active ? 'تجديد الاشتراك' : !mySub || mySub.trial ? 'أسبوع التجربة خلص' : 'اشتراكك خلص';
-  $('lockText').textContent = active ? `لسه باقيلك ${daysText(daysLeft(mySub))}، والمدة الجديدة بتتضاف عليهم.` : 'بياناتك وأجهزتك محفوظة، وهترجعلك أول ما الاشتراك يتجدد.';
-  $('lockBack').classList.toggle('hidden', !active);
-  $('lockOut').classList.toggle('hidden', active);
+  lockWords();
   $('lockBox').classList.remove('hidden');
   payState();
   clearInterval(renewTimer);
   renewTimer = setInterval(() => { if (!document.hidden && mySub && (STORE_APP || mySub.asked_at)) recheckSub(); }, 15000);
-  if (STORE_APP) {
-    $('lockTitle').textContent = 'الحساب مش مفعّل دلوقتي';
-    $('lockText').textContent = 'بياناتك وأجهزتك محفوظة، وهترجعلك أول ما الحساب يتفعّل.';
-    return;
-  }
+  if (STORE_APP) return;
   const [{ data: info }, { data: mine }] = await Promise.all([
     sb.from('store_settings').select('*').eq('id', 1).maybeSingle(),
     sb.from('profiles').select('*').eq('user_id', user.id).maybeSingle()]);
@@ -226,7 +246,7 @@ function payText() {
 }
 
 function payState() {
-  const waiting = Boolean(mySub && mySub.asked_at);
+  const waiting = isWaiting(mySub);
   $('payWait').classList.toggle('hidden', !waiting);
   $('payForm').classList.toggle('hidden', waiting);
   $('payRefused').classList.toggle('hidden', !(mySub && mySub.refused));
@@ -245,16 +265,22 @@ async function sendPay() {
   if (error) return msg(error.message);
   $('payNote').value = '';
   mySub = { ...mySub, asked_at: new Date().toISOString(), refused: false };
+  rememberWait(true);
+  lockWords();
   payState();
+  scrollTo(0, 0);
 }
 
 // بيسأل كل 15 ثانية: يوسف جدّد ولا لسه؟
 async function recheckSub() {
   const { data } = await sb.from('subscriptions').select('*').eq('user_id', user.id).maybeSingle();
   if (!data || $('lockBox').classList.contains('hidden')) return;
-  const renewed = new Date(data.ends_at) > new Date(mySub.ends_at) && daysLeft(data) > 0;
+  // يوسف وافق، أو قال ماوصلش والفني لسه باقيله أيام
+  const open = daysLeft(data) > 0 && !isWaiting(data) && (isWaiting(mySub) || new Date(data.ends_at) > new Date(mySub.ends_at));
   mySub = data;
-  if (renewed) return closeLock();
+  rememberWait(isWaiting(data));
+  if (open) return closeLock();
+  lockWords();
   payState();
 }
 
@@ -267,6 +293,16 @@ async function copyPay() {
     $('payCopy').textContent = 'اتحدد، انسخه';
   }
   setTimeout(() => { $('payCopy').textContent = 'انسخ العنوان'; }, 2500);
+}
+
+const renewText = (x, m) => `${x && x.asked_at ? 'موافق،' : 'جدّد'} ${planName(m)}`;
+
+// يوسف يكلّم اللي بيقول إنه حوّل
+function talkTo(p, x) {
+  const chat = waLink(p.phone, `السلام عليكم ${p.tech_name || ''}، معاك يوسف من JOE Tech بخصوص تحويل اشتراك ${planName(x.asked_months || 1)}.`);
+  if (!p.phone) return '<p class="hint">الفني مش كاتب رقمه في حسابه.</p>';
+  return `<div class="sub-talk">${chat ? `<a class="btn joe-chat" href="${esc(chat)}" target="_blank" rel="noopener">${icon('send')}واتساب</a>` : ''}
+    <a class="btn soft" href="tel:${esc(p.phone.replace(/[^\d+]/g, ''))}">${icon('call')}اتصال</a></div>`;
 }
 
 // قايمة صاحب التطبيق: كل فني وباقيله قد إيه
@@ -284,8 +320,9 @@ async function loadSubs() {
       <small>${esc(p.shop_name)}${p.phone ? `، <bdi dir="ltr">${esc(p.phone)}</bdi>` : ''}</small>
       <p>${on ? `باقي ${daysText(left)}، لحد ${shortDay(x.ends_at)}` : `خلص يوم ${shortDay(x.ends_at)}`}</p>
       ${x.asked_at ? `<p class="order-reply"><strong>اختار ${planName(x.asked_months)}، وبيقول إنه حوّل</strong> ${esc(x.asked_note)}<br><small>${orderWhen(x.asked_at)}</small></p>` : ''}
+      ${x.asked_at || x.refused ? talkTo(p, x) : ''}
       <select class="sub-pick" data-sub-months aria-label="مدة التجديد">${PLANS.map(([m, name]) => `<option value="${m}" ${m === (subPick[x.user_id] || x.asked_months || 1) ? 'selected' : ''}>${name}</option>`).join('')}</select>
-      <div class="sub-row"><button type="button" class="btn" data-sub-do="renew">جدّد ${planName(subPick[x.user_id] || x.asked_months || 1)}</button>
+      <div class="sub-row"><button type="button" class="btn" data-sub-do="renew">${renewText(x, subPick[x.user_id] || x.asked_months || 1)}</button>
         ${x.asked_at ? '<button type="button" class="btn soft" data-sub-do="refuse">ماوصلش</button>' : subBefore[x.user_id] ? '<button type="button" class="btn soft" data-sub-do="undo">تراجع</button>' : on ? '<button type="button" class="btn soft" data-sub-do="stop">وقّف</button>' : ''}</div>
     </div>`;
   }).join('') || '<div class="card empty"><p>مفيش فنيين سجّلوا لسه</p></div>';

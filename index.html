@@ -42,11 +42,12 @@
       <div class="card">
       <form id="authForm">
         <div id="newFields" class="hidden">
-          <label for="newName">اسم الفني</label>
+          <p class="hint must">اسم الفني واسم المحل ورقم التليفون لازم يتكتبوا علشان الحساب يتعمل.</p>
+          <label for="newName">اسم الفني <i class="req">لازم</i></label>
           <input id="newName" autocomplete="name" maxlength="80" required disabled>
-          <label for="newShop">اسم المحل</label>
+          <label for="newShop">اسم المحل <i class="req">لازم</i></label>
           <input id="newShop" autocomplete="organization" maxlength="80" required disabled>
-          <label for="newPhone">رقم التليفون</label>
+          <label for="newPhone">رقم التليفون <i class="req">لازم</i></label>
           <input id="newPhone" type="tel" dir="ltr" autocomplete="tel" maxlength="20" required disabled>
           <p class="hint"><b>أول أسبوع مجاني</b><span class="pay-only">، وبعده التطبيق بيشتغل باشتراك</span>.</p>
           <p class="hint">كل فني ليه حساب واحد برقمه. احفظ الإيميل وكلمة السر علشان تدخل بيهم كل مرة.</p>
@@ -75,7 +76,7 @@
   <div id="lockBox" class="card lock hidden">
     <h2 id="lockTitle"></h2>
     <p id="lockText"></p>
-    <div id="payWait" class="order-reply pay-only hidden"><strong>طلبك وصل ليوسف</strong><br>استنى يأكد التحويل، والتطبيق هيفتح لوحده أول ما يجدّدلك.</div>
+    <div id="payWait" class="order-reply pay-only hidden"><strong>طلبك وصل ليوسف</strong><br>التطبيق هيفتح لوحده أول ما يوافق، من غير ما تعمل حاجة.</div>
     <form id="payForm" class="pay-only">
       <p id="payRefused" class="pay-refused hidden">يوسف قال إن التحويل ماوصلش. راجعه وابعت تاني.</p>
       <div id="payPick" class="pay-pick hidden"><div><small>اخترت</small><b id="payPickText"></b></div><button type="button" id="payChange">غيّر الباقة</button></div>
@@ -86,6 +87,7 @@
         <button type="button" id="payCopy">انسخ العنوان</button></div>
       <label for="payNote"><span id="payNoteStep">3</span>. الاسم أو الرقم اللي حوّلت منه</label>
       <input id="payNote" maxlength="60" autocomplete="off" required>
+      <p class="hint">بعد ما تبعت، التطبيق هيقفل لحد ما يوسف يأكد إن التحويل وصل.</p>
       <button type="submit" id="paySend" class="btn">حوّلت، ابعت ليوسف</button>
     </form>
     <a id="lockChat" class="btn joe-chat pay-only hidden" target="_blank" rel="noopener"><span data-icon="send"></span>كلّم يوسف على واتساب</a>
