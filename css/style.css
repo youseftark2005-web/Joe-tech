@@ -607,3 +607,14 @@ button:focus-visible, a:focus-visible, .spin:focus-visible, .phone3d:focus-visib
 #listSaid .btn.wa { margin:6px 0 0; background:#0b7a43; color:#fff; }
 #listSaid .link { color:var(--on); text-decoration:underline; }
 #listSaid .btn.wa { text-decoration:none; }
+.past { margin:14px 0 0; padding:12px 14px; border-radius:14px; background:#fff3cf; color:#4a3300; font-size:14.5px; }
+.past > b { display:block; font-size:15.5px; }
+.past small { margin:0; color:inherit; }
+.past p, .past ul { margin:6px 0 0; }
+.past ul { padding-inline-start:20px; }
+.past .ok { color:#075c33; } .past .over { color:#a01530; }
+.move .btn { width:100%; min-height:52px; margin:10px 0 0; padding:10px 12px; font-size:15px; }
+.move .btn small { display:inline; margin:0; color:inherit; }
+.move p { margin:6px 0 0; }
+.form-said { margin:12px 0 0; color:var(--bad); font-weight:700; }
+.form-said:empty { display:none; }
