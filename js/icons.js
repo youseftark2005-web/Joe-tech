@@ -1,5 +1,6 @@
 // رسومات SVG خاصة بالمشروع (من غير صور خارجية)
 const shapes = {
+  coins: '<ellipse cx="9" cy="6.5" rx="6" ry="3"/><path d="M3 6.5v5c0 1.7 2.7 3 6 3M3 11.5v5c0 1.7 2.7 3 6 3M15 6.5v2"/><circle cx="16" cy="15.5" r="5"/><path d="M16 13v5M14.4 14.4h3.2"/>',
   phone: '<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/>',
   tablet: '<rect x="4" y="2" width="16" height="20" rx="2.5"/><path d="M11 18.5h2"/>',
   laptop: '<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2 19h20l-2-3H4z"/>',

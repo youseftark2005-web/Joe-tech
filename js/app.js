@@ -1,5 +1,5 @@
 // تشغيل التطبيق وربط الأزرار
-const tabs = { tabNew: null, tabPanic: null, tabList: loadRepairs, tabCheck: openChecks, tabStore: openStore, tabJoe: openJoe, tabSubs: openSubs, tabProf: () => loadProfile() };
+const tabs = { tabNew: null, tabPanic: null, tabList: loadRepairs, tabMoney: openMoney, tabCheck: openChecks, tabStore: openStore, tabJoe: openJoe, tabSubs: openSubs, tabProf: () => loadProfile() };
 
 function show(id) {
   msg();
