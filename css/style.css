@@ -359,9 +359,7 @@ button.plan > span { box-sizing:border-box; }
 .stage small { margin:0; color:var(--on2); }
 .stage strong { position:relative; font-size:24px; line-height:1.4; font-weight:800; }
 .mock { position:relative; height:290px; display:flex; align-items:center; justify-content:center; }
-.real-shot { position:relative; display:block; max-width:min(330px, 86vw); max-height:290px; filter:drop-shadow(0 14px 16px rgba(0,0,0,.3)); }
 .glow.wide { top:-10px; width:min(400px, 100%); height:350px; background:radial-gradient(closest-side, var(--sky) 45%, transparent); opacity:.75; }
-.turn-btn { position:relative; margin-top:6px; padding:9px 20px; border:0; border-radius:99px; background:var(--on); color:var(--page); font-size:13px; font-weight:800; }
 .spin { --w:112px; --t:14px; width:240px; height:230px; perspective:900px; cursor:grab; touch-action:pan-y; user-select:none; }
 .spin:active { cursor:grabbing; }
 .turn { position:relative; width:100%; height:100%; transform-style:preserve-3d; }
@@ -436,6 +434,7 @@ a.link { text-align:center; text-decoration:none; }
 form .chips { margin-top:12px; }
 .mock.small .turn { scale:.9; }
 .mock.large .turn { scale:1.04; }
+.mock.waiting > * { visibility:hidden; }
 .mock.three { width:100%; height:290px; }
 .phone3d { display:block; cursor:grab; touch-action:none; }
 .phone3d:active { cursor:grabbing; }
@@ -455,7 +454,7 @@ form .chips { margin-top:12px; }
 .fault small { font-weight:400; }
 button:focus-visible, a:focus-visible, .spin:focus-visible, .phone3d:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
 
-.device:focus-visible, .turn-btn:focus-visible, .swatch:focus-visible, .spin:focus-visible, .phone3d:focus-visible { outline-color:var(--on); }
+.device:focus-visible, .swatch:focus-visible, .spin:focus-visible, .phone3d:focus-visible { outline-color:var(--on); }
 
 /* قطع الأيفون اللي بتتحرك في الخلفية */
 #bench { position:fixed; inset:0; overflow:hidden; pointer-events:none; }

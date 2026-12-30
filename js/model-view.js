@@ -166,42 +166,9 @@ function fitSpin(stage) {
 }
 
 let modelTimeline;
-let turning = false; // العميل طلب يلف الجهاز بدل الصورة
-let shotToken = 0;
 
-// الصورة الواقعية الأول، والمجسم اللي بيلف لما يدوس على الزرار أو لو الصورة ماحمّلتش
+// الجهاز بيظهر مجسم 3D على طول
 function showModel() {
-  const token = ++shotToken, stage = $('stage'), model = $('model').value;
-  const name = phoneColor && realPhoto.design($('family').value, model, phoneColor[0]);
-  if (!name) return showSpinner(false);
-  if (turning) return showSpinner(true);
-  phone3d.stop();
-  if (dragger) dragger.kill();
-  if (modelTimeline) modelTimeline.kill();
-  const canvas = document.createElement('canvas');
-  canvas.className = 'real-shot';
-  canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', `${model} ${phoneColor[1]}`);
-  realPhoto.draw(canvas, name, phoneColor[2]).then(() => {
-    if (token !== shotToken) return;
-    const same = stage.querySelector('.real-shot')?.dataset.name === name;
-    canvas.dataset.name = name;
-    stage.classList.remove('photo');
-    stage.innerHTML = `<div class="glow wide"></div><div class="mock"></div>${turnButton('لفّ الجهاز 3D')}`;
-    stage.querySelector('.mock').append(canvas);
-    if (same || !window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    modelTimeline = gsap.timeline().from(canvas, { y: 40, scale: .85, opacity: 0, duration: .6, ease: 'power3.out' });
-  }).catch(() => { if (token === shotToken) showSpinner(false); });
-}
-
-const turnButton = text => `<button type="button" class="turn-btn">${text}</button>`;
-$('stage').addEventListener('click', e => {
-  if (!e.target.closest('.turn-btn')) return;
-  turning = !turning;
-  showModel();
-});
-
-function showSpinner(canGoBack) {
   const stage = $('stage');
   const isPhone = $('family').value === 'أيفون';
   const family = $('family').value;
@@ -219,13 +186,17 @@ function showSpinner(canGoBack) {
   stage.classList.toggle('photo', Boolean(parts));
   stage.innerHTML = `<div class="glow"></div>
     <div class="mock">${picture}</div>
-    <small>اسحب ${isPhone ? 'الموبايل' : 'الجهاز'} بإيدك علشان تلفه</small>${canGoBack ? turnButton('ارجع للصورة') : ''}`;
+    <small>اسحب ${isPhone ? 'الموبايل' : 'الجهاز'} بإيدك علشان تلفه</small>`;
   stage.querySelector('.mock').classList.toggle('small', isPhone && /mini|SE/.test(model));
   stage.querySelector('.mock').classList.toggle('large', isPhone && /Max|Plus/.test(model));
   makeSpinnable(stage.querySelector('.spin'));
   phone3d.stop();
   if (color && (parts || !isPhone)) {
+    // الشكل البسيط بيستخبى لحد ما المجسم يجهز، وبيظهر بس لو الـ3D مش متاح
+    const mock = stage.querySelector('.mock');
+    mock.classList.add('waiting');
     phone3d.show(stage.querySelector('.mock'), family, model, color, parts || [], photoName.split('--')[0].slice(7)).then(ok => {
+      mock.classList.remove('waiting');
       const hint = stage.querySelector('small');
       if (ok && hint) hint.textContent = 'اسحب في أي اتجاه علشان تلفه، ودوس مرتين يرجع للوش';
     });
