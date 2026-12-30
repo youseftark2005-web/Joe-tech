@@ -1,7 +1,7 @@
 let intakePicker;
 let allRepairs = [];
 let allUrls = {};
-let editingId = null;
+let editingId = null, returningId = null;
 
 // ---------- صورة السيريال: بتتحفظ مع الجهاز، والرقم بيتقرا منها لو باين ----------
 const SCAN_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js';
@@ -121,8 +121,76 @@ const boxes = { fix: 'أجهزة يتم العمل عليها', wait: 'أجهز�
 let boxNow = 'fix';
 const boxOf = x => x.delivered_at ? 'done' : x.status === READY ? 'wait' : 'fix';
 const moveButton = (x, to, text) => `<button type="button" class="btn go" data-move="${to}" data-id="${esc(x.id)}">${text}</button>`;
-const moveBox = x => `<div class="move"><b>الجهاز في خانة<small>اتسلم ${orderWhen(x.delivered_at)}</small></b>
-  <div>${Object.entries(boxes).map(([k, name]) => `<button type="button" data-move="${k}" data-id="${esc(x.id)}" aria-pressed="${boxOf(x) === k}">${name}</button>`).join('')}</div></div>`;
+// ---------- العميل رجع بمشكلة تانية ----------
+// الجهاز اللي اتسلم مابيرجعش لورا: إيصاله وضمانه بيفضلوا زي ما هم، وبيتفتح إيصال جديد بكود QR جديد (return_of = الإيصال القديم)
+const returnsOf = x => allRepairs.filter(r => r.return_of === x.id);
+const deliveredBox = x => {
+  const back = returnsOf(x);
+  return `<div class="move"><b>تم التسليم<small>${orderWhen(x.delivered_at)}</small></b>
+    ${back.map(r => `<p class="muted">رجع بمشكلة تانية يوم ${dayOnly(new Date(receivedOf(r)))}، إيصال ${receiptNo(r)}</p>`).join('')}
+    <button type="button" class="btn soft" data-return="${esc(x.id)}">رجّعه لـ«${boxes.fix}» <small>(مشكلة جديدة)</small></button></div>`;
+};
+// بيفكّر الفني بالجهاز: اتصلح فيه إيه قبل كده، وضمانه لسه شغال ولا لأ
+function pastBox(x) {
+  const old = x.return_of && allRepairs.find(r => r.id === x.return_of);
+  if (!old) return '';
+  const parts = underWarranty(old).map(part => {
+    const time = (old.warranty || {})[part], end = time && warrantyEnd(time, old.delivered_at);
+    return `<li>${esc(part)}: ${!time ? 'من غير ضمان' : !end ? esc(time) : end > new Date() ? `<b class="ok">ضمانه شغال لحد ${dayOnly(end)}</b>` : `<b class="over">ضمانه خلص ${dayOnly(end)}</b>`}</li>`;
+  }).join('');
+  const { fault } = splitDetails(old.device_details);
+  return `<div class="past"><b>الجهاز ده اتصلح عندك قبل كده</b><small>إيصال ${receiptNo(old)}${old.delivered_at ? `، اتسلم ${dayOnly(new Date(old.delivered_at))}` : ''}</small>
+    ${fault ? `<p>العطل القديم: ${esc(fault)}</p>` : ''}${parts ? `<ul>${parts}</ul>` : ''}</div>`;
+}
+function returnForm(x) {
+  const types = families[x.family]?.types || [];
+  return `<article class="card repair"><form data-return-form="${esc(x.id)}">
+    <h2><bdi>${esc(x.model)}</bdi> رجع بمشكلة جديدة</h2>
+    ${pastBox({ return_of: x.id })}
+    <p class="muted">هيتفتح له إيصال جديد بكود QR جديد. الإيصال القديم وضمانه مش هيتغيروا.</p>
+    <label>المشكلة الجديدة <i class="req">لازم</i><textarea name="fault" rows="2" maxlength="1500" required></textarea></label>
+    <div class="chips">${typeChips(types)}</div>
+    <fieldset class="spell"><legend>مدة إصلاح الجهاز <i class="req">لازم</i></legend>
+      <label class="hours"><input name="days" type="number" inputmode="numeric" min="0" max="365" placeholder="0"><span>يوم</span></label>
+      <label class="hours"><input name="hours" type="number" inputmode="decimal" min="0" max="999" step="any" placeholder="0"><span>ساعة</span></label>
+    </fieldset>
+    <label>نوع القطعة (ممكن أكتر من قطعة)</label>
+    <div class="chips">${partChips(types, '')}</div>
+    <div class="two">
+      <label>تكلفة القطعة<input name="part_cost" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+      <label>سعر الشغل<input name="price" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+    </div>
+    <p class="form-said" role="alert"></p>
+    <div class="actions">
+      <button type="submit" class="btn">افتح إيصال جديد</button>
+      <button type="button" class="btn soft" data-cancel>إلغاء</button>
+    </div>
+  </form></article>`;
+}
+async function saveReturn(form) {
+  const old = allRepairs.find(r => String(r.id) === form.dataset.returnForm), f = new FormData(form), say = text => { form.querySelector('.form-said').textContent = text; };
+  const spell = spellHours(f.get('days'), f.get('hours')), fault = f.get('fault').trim();
+  if (!fault) return say('اكتب المشكلة الجديدة');
+  if (badSpell(f.get('days'), f.get('hours'))) return say(SPELL_HINT);
+  if (!spell) return say('اكتب مدة إصلاح الجهاز، بالأيام أو بالساعات');
+  if (+f.get('price') < 0 || +f.get('part_cost') < 0) return say('السعر والتكلفة ماينفعش يكونوا بالسالب');
+  const received = new Date().toISOString();
+  const { error } = await sb.from('repairs').insert({
+    return_of: old.id, family: old.family, model: old.model, customer_name: old.customer_name, customer_phone: old.customer_phone,
+    imei: old.imei, passcode: old.passcode, tech_name: me.tech_name || old.tech_name, priority: 'عادي',
+    device_details: joinDetails(splitDetails(old.device_details).color, fault),
+    received_at: received, repair_at: afterHours(received, spell),
+    repair_types: cleanTypes(f.getAll('type')), part_type: joinParts(f.getAll('part')),
+    part_cost: +f.get('part_cost') || 0, price: +f.get('price') || 0
+  });
+  if (error) return say(error.message);
+  returningId = null;
+  boxNow = 'fix';
+  $('search').value = '';
+  await loadRepairs();
+  $('listSaid').textContent = `اتفتح إيصال جديد لـ${old.model}. اطبع الورقة الجديدة للعميل، فيها كود QR جديد.`;
+  $('listSaid').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'center' });
+}
 let undoMove = null; // آخر نقلة، علشان لو الفني داس بالغلط
 // رسالة جاهزة للعميل على الواتساب: جهازه خلص، ومعاها لينك المتابعة
 function readyMessage(x) {
@@ -145,7 +213,8 @@ async function changeBox(id, change, text, undo) {
 function moveRepair(id, to) {
   const x = allRepairs.find(r => String(r.id) === id);
   if (!x || boxOf(x) === to) return;
-  const change = to === 'done' ? { delivered_at: new Date().toISOString() } : { delivered_at: null, status: to === 'fix' ? FIXING : READY };
+  if (x.delivered_at) return; // اللي اتسلم مابيرجعش، بيتفتح له إيصال جديد (saveReturn)
+  const change = to === 'done' ? { delivered_at: new Date().toISOString() } : { status: to === 'fix' ? FIXING : READY };
   return changeBox(x.id, change, `${x.model} اتنقل إلى «${boxes[to]}».`, { id: x.id, model: x.model, back: { delivered_at: x.delivered_at || null, status: x.status || NEW } });
 }
 function undoLastMove() {
@@ -443,7 +512,7 @@ function watchLooks() {
 function cardActions(x) {
   const box = boxOf(x);
   if (box === 'wait') return moveButton(x, 'done', 'تم التسليم');
-  return `${box === 'done' ? moveBox(x) : moveButton(x, 'wait', 'جاهز للاستلام')}
+  return `${box === 'done' ? deliveredBox(x) : moveButton(x, 'wait', 'جاهز للاستلام')}
     ${printBox(x)}
     <div class="actions">
       <label class="btn soft">${icon('camera')}صورة التسليم<input type="file" accept="image/*" multiple data-deliver="${esc(x.id)}"></label>
@@ -454,6 +523,7 @@ function cardActions(x) {
 
 function repairCard(x) {
   if (String(x.id) === editingId) return editForm(x);
+  if (String(x.id) === returningId) return returnForm(x);
   const insp = Object.entries(x.inspection || {}).map(([k, v]) =>
     `<span class="tag ${v === 'عطلان' || k === POWER_OFF ? 'bad' : isWeak(v) ? 'mid' : k === NOT_CHECKED || isCant(v) ? '' : 'good'}">${esc(inspText(k, v))}</span>`).join('');
   const types = (x.repair_types || []).map(t =>
@@ -479,6 +549,7 @@ function repairCard(x) {
       ${cover ? `<a class="dev-pic" href="${esc(cover)}" target="_blank" rel="noopener"><img src="${esc(cover)}" alt="صورة الجهاز عند الاستلام"></a>`
         : `<div class="dev-pic dev-look" data-family="${esc(x.family)}" data-model="${esc(x.model)}" data-color="${esc(color)}">${icon(familyIcons[x.family])}</div>`}
     </header>
+    ${pastBox(x)}
     ${fault ? `<p class="fault"><small>العطل</small>${esc(fault)}</p>` : ''}
     ${x.diagnosis ? `<p class="fault"><small>تشخيص الفني</small>${esc(x.diagnosis)}</p>` : ''}
     <div class="tags">${types}${insp}</div>

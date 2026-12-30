@@ -3,7 +3,7 @@ const tabs = { tabNew: freshReceived, tabPanic: null, tabList: loadRepairs, tabM
 
 function show(id) {
   msg();
-  editingId = null;
+  editingId = returningId = null;
   bench.go(id);
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === (id === 'tabMoney' ? 'tabList' : id)));
   window.scrollTo(0, 0);
@@ -248,12 +248,18 @@ $('list').addEventListener('click', e => {
     reveal.textContent = hidden ? 'إخفاء' : 'إظهار';
   }
   const edit = e.target.closest('[data-edit-btn]');
-  if (edit) { editingId = edit.dataset.editBtn; renderRepairs(); }
-  if (e.target.closest('[data-cancel]')) { editingId = null; renderRepairs(); }
+  if (edit) { editingId = edit.dataset.editBtn; returningId = null; renderRepairs(); }
+  const back = e.target.closest('[data-return]');
+  if (back) {
+    returningId = back.dataset.return; editingId = null; renderRepairs();
+    const form = $('list').querySelector('[data-return-form]');
+    form.scrollIntoView({ block: 'start' }); form.elements.fault.focus({ preventScroll: true });
+  }
+  if (e.target.closest('[data-cancel]')) { editingId = returningId = null; renderRepairs(); }
 });
 $('list').addEventListener('submit', e => {
   e.preventDefault();
-  busy(e.target.querySelector('[type=submit]'), () => saveEdit(e.target));
+  busy(e.target.querySelector('[type=submit]'), () => e.target.dataset.returnForm ? saveReturn(e.target) : saveEdit(e.target));
 });
 $('list').addEventListener('change', e => {
   const input = e.target.closest('[data-deliver]');
@@ -285,7 +291,7 @@ sb.auth.getSession().then(({ data }) => {
 // روابط الصور بتنتهي بعد ساعة، فبنحدّثها لما ترجع للصفحة
 let shownAt = Date.now();
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !user || Date.now() - shownAt < 50 * 60 * 1000 || editingId !== null) return;
+  if (document.hidden || !user || Date.now() - shownAt < 50 * 60 * 1000 || editingId !== null || returningId !== null) return;
   shownAt = Date.now();
   if (!$('tabList').classList.contains('hidden')) loadRepairs();
 });
