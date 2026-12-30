@@ -333,6 +333,7 @@ async function saveEdit(form) {
 }
 
 // ---------- شكل الجهاز في الأجهزة المحفوظة ----------
+// الصورة الحقيقية اللي الفني صوّرها الأول. لو مفيش، بنرسم شكل الموديل
 // بيترسم بلون الجهاز مرة واحدة لكل موديل ولون، وبيتصغّر علشان الأجهزة الكتير ماتتقّلش الموبايل
 const lookUrls = new Map();
 function deviceShot(family, model, colorName) {
@@ -385,16 +386,14 @@ function repairCard(x) {
     ['وقت الإصلاح', x.repair_at && new Date(x.repair_at).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })]
   ].filter(([, value]) => value).map(([name, value]) => `<dt>${name}</dt><dd>${value}</dd>`).join('');
   return `<article class="card repair">
-    <div class="dev-shots">
-      <div class="dev-look" data-family="${esc(x.family)}" data-model="${esc(x.model)}" data-color="${esc(color)}">${icon(familyIcons[x.family])}</div>
-      ${cover ? `<a class="dev-real" href="${esc(cover)}" target="_blank" rel="noopener"><img src="${esc(cover)}" alt="صورة الجهاز عند الاستلام"></a>` : ''}
-    </div>
     <header>
       <div class="grow">
         <span class="dev-kind">${icon(familyIcons[x.family])}${esc(x.family)}</span>
         <b><bdi>${esc(x.model)}</bdi>${color ? `، ${esc(color)}` : ''}</b>
         <small>${new Date(x.created_at).toLocaleDateString('ar-EG')} · ${esc(x.tech_name) || '-'}</small>
       </div>
+      ${cover ? `<a class="dev-pic" href="${esc(cover)}" target="_blank" rel="noopener"><img src="${esc(cover)}" alt="صورة الجهاز عند الاستلام"></a>`
+        : `<div class="dev-pic dev-look" data-family="${esc(x.family)}" data-model="${esc(x.model)}" data-color="${esc(color)}">${icon(familyIcons[x.family])}</div>`}
     </header>
     ${fault ? `<p class="fault"><small>العطل</small>${esc(fault)}</p>` : ''}
     ${x.diagnosis ? `<p class="fault"><small>تشخيص الفني</small>${esc(x.diagnosis)}</p>` : ''}
