@@ -55,7 +55,8 @@ async function deviceLook(d) {
 
 function draw(d) {
   const phone = (d.phone || '').replace(/\D/g, ''), stage = stageOf(d), at = stage === 'late' ? 2 : stages.indexOf(stage);
-  const small = [when(d.received_at, true), '', '', stage === 'ready' ? 'جهازك جاهز، تقدر تيجي تستلمه' : d.repair_at && at < 3 && stage !== 'late' ? `الميعاد المتوقع: ${when(d.repair_at, true)}` : '', d.delivered_at ? when(d.delivered_at, true) : ''];
+  const coming = d.repair_at && new Date(d.repair_at) > Date.now(); // ميعاد لسه ماجاش
+  const small = [when(d.received_at, true), '', '', stage === 'ready' ? 'جهازك جاهز، تقدر تيجي تستلمه' : coming && at < 3 ? `الميعاد المتوقع: ${when(d.repair_at, true)}` : '', d.delivered_at ? when(d.delivered_at, true) : ''];
 
   const theme = make('button', 'theme', mark('moon'));
   theme.type = 'button'; theme.setAttribute('aria-label', 'الوضع الليلي'); theme.setAttribute('aria-pressed', document.documentElement.classList.contains('dark'));
@@ -74,7 +75,7 @@ function draw(d) {
       const past = i < at || stage === 'done', li = make('li', `step ${past ? 'past' : i === at ? 'now' : ''}`, past ? make('i') : null, make('b', '', steps[s]), small[i] ? make('small', '', small[i]) : null);
       if (i === at) li.setAttribute('aria-current', 'step');
       return li;
-    })), at < 3 && stage !== 'late' && d.repair_at ? make('p', 'sub plan', 'المراحل ماشية على المدة اللي اتفقت عليها مع المحل.') : null);
+    })), at < 3 && coming ? make('p', 'sub plan', 'المراحل ماشية على المدة اللي اتفقت عليها مع المحل.') : null);
   // اعتذار التأخير: أول حاجة بعد اسم المحل
   const sorry = stage === 'late' ? make('section', 'sorry', make('h3', '', 'بنعتذر لك عن التأخير'), make('p', '', 'جهازك محتاج وقت زيادة علشان يطلع مظبوط. استنى شوية، وأول ما يبقى جاهز هتلاقيها مكتوبة هنا.')) : null;
 
