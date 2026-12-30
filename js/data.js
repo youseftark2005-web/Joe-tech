@@ -443,3 +443,13 @@ function inspItems(family, m) {
   }[family];
   return [...(list ? list().filter(Boolean) : []), 'آثار مياه'];
 }
+
+// «3 شهور» من يوم التسليم => آخر يوم في الضمان (الورقة وصفحة العميل)
+function warrantyEnd(text, start) {
+  const n = /شهرين|سنتين/.test(text) ? 2 : parseInt(text, 10) || 1, months = /سن/.test(text) ? n * 12 : /شه/.test(text) ? n : 0;
+  if (!months || !start) return null;
+  const from = new Date(start), end = new Date(from);
+  end.setMonth(end.getMonth() + months);
+  if (end.getDate() !== from.getDate()) end.setDate(0); // 31 يناير + شهر = آخر فبراير
+  return end;
+}

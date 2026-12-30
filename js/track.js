@@ -11,15 +11,7 @@ const stageText = { wait: 'استلمنا جهازك', diag: 'شخّصنا ال�
 const receipt = d => `R-${String(d.number).padStart(6, '0')}`;
 const pounds = n => (+n).toLocaleString('en-US');
 
-// «3 شهور» من يوم التسليم => باقي كام يوم
-function warrantyLeft(text, start) {
-  const n = /شهرين|سنتين/.test(text) ? 2 : parseInt(text, 10) || 1, months = /سن/.test(text) ? n * 12 : /شه/.test(text) ? n : 0;
-  if (!months || !start) return null;
-  const from = new Date(start), end = new Date(from);
-  end.setMonth(end.getMonth() + months);
-  if (end.getDate() !== from.getDate()) end.setDate(0); // 31 يناير + شهر = آخر فبراير
-  return Math.ceil((end - Date.now()) / 864e5);
-}
+const warrantyLeft = (text, start) => { const end = warrantyEnd(text, start); return end && Math.ceil((end - Date.now()) / 864e5); };
 const daysWord = n => n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : n <= 10 ? `${n} أيام` : `${n} يوم`;
 // كل قطعة: [الاسم، المدة، الكلام، الحالة]
 function warranties(d) {
