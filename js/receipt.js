@@ -374,7 +374,7 @@ async function repairSheet(x, kind) {
   if (coded) {
     drawQr(c, TRACK_PAGE + x.track_code, R - 252, q, 252);
     const tw = kind === 'none' ? 1000 : 450;
-    put(bill ? 'الضمان' : 'جهازك فين دلوقتي؟', R - 290, q + 74, 42, 800, 'right', tw);
+    put(bill ? 'تابع الضمان' : 'جهازك فين دلوقتي؟', R - 290, q + 74, 42, 800, 'right', tw);
     split(`وجّه كاميرا الموبايل على الكود، وهتعرف ${bill ? 'فاضل قد إيه في ضمانك' : 'جهازك وصل لإيه'}.`, 29, 400, tw).slice(0, 3).forEach((l, i) => put(l, R - 290, q + 128 + i * 44, 29, 400));
   }
   if (kind === 'price') moneyBox(L, q, coded ? 600 : full, coded ? 252 : 220, 'الإجمالي', x.price, true);
