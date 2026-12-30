@@ -97,7 +97,8 @@ function draw(d) {
   save.type = 'button'; save.addEventListener('click', () => saveImage(d));
   const acts = make('section', 'acts', save, phone ? link(`tel:${phone}`, 'btn', mark('call'), 'اتصال') : null, phone ? link(`https://wa.me/${phone.replace(/^0/, '20')}`, 'btn wa', 'واتساب') : null);
 
-  page.replaceChildren(...[head, sorry, device, info, work, total, acts, make('p', 'foot', `الصفحة بتتحدّث لوحدها${d.shop ? `. ${d.shop} ${new Date().getFullYear()}` : ''}`)].filter(Boolean));
+  // بعد التسليم الكود في الفاتورة مكتوب عليه «الضمان»، فالضمان أول حاجة
+  page.replaceChildren(...[head, sorry, ...(d.delivered_at ? [work, device, info] : [device, info, work]), total, acts, make('p', 'foot', `الصفحة بتتحدّث لوحدها${d.shop ? `. ${d.shop} ${new Date().getFullYear()}` : ''}`)].filter(Boolean));
   document.title = d.shop || 'متابعة الجهاز';
   look = null;
   deviceLook(d).then(canvas => { if (canvas && now === d) { look = canvas; pic.append(canvas); } }).catch(() => { /* من غير صورة */ });
