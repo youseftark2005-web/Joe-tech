@@ -192,12 +192,39 @@ async function saveReturn(form) {
   $('listSaid').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'center' });
 }
 let undoMove = null; // آخر نقلة، علشان لو الفني داس بالغلط
-// رسالة جاهزة للعميل على الواتساب: جهازه خلص، ومعاها لينك المتابعة
-function readyMessage(x) {
+// ---------- رسالة «جهازك جاهز» ----------
+// أول ما الفني يدوس «جاهز للاستلام» بيتفتح الواتساب على العميل والرسالة مكتوبة، وعليه الإرسال بس
+function readyText(x) {
+  const parts = changedParts(x), shop = me.shop_name || 'المحل';
+  const lines = [
+    ['رقم الإيصال', receiptNo(x), '📄'], parts.length && ['تم تغيير', parts.join('، '), '🔧'],
+    x.show_price && +x.price > 0 && ['الإجمالي', `${(+x.price).toLocaleString('en-US')} جنيه`, '💵'],
+    me.address && ['العنوان', me.address, '📍'], me.phone && ['للاستفسار', me.phone, '📞']
+  ].filter(Boolean).map(([name, value, sign]) => `${sign} ${name}: ${value}`).join('\n');
+  return `*${shop}*
+
+أهلًا بحضرتك${x.customer_name ? ` ${x.customer_name}` : ''}،
+يسعدنا نبلغ حضرتك إن جهازك *${x.model}* بقى *جاهز للاستلام* ✅
+
+${lines}
+
+تقدر تتابع جهازك من هنا:
+${TRACK_PAGE}${x.track_code}
+
+منتظرين حضرتك، وشكرًا لثقتك فينا 🌹`;
+}
+function customerWhatsapp(x) {
   const phone = digits(x.customer_phone).replace(/\D/g, '').replace(/^00/, '').replace(/^0(?=1\d{9}$)/, '20');
-  if (phone.length < 11) return '';
-  const text = `أهلًا${x.customer_name ? ` ${x.customer_name}` : ''}، جهازك ${x.model} جاهز للاستلام من ${me.shop_name || 'المحل'}${me.address ? `، ${me.address}` : ''}.\nتابع جهازك من هنا: ${TRACK_PAGE}${x.track_code}`;
-  return `<a class="btn wa" href="https://wa.me/${phone}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">ابعت للعميل على واتساب إنه جاهز</a>`;
+  if (phone.length < 11) return null;
+  const text = encodeURIComponent(readyText(x));
+  return { web: `https://wa.me/${phone}?text=${text}`, app: `whatsapp://send?phone=${phone}&text=${text}` };
+}
+function messageCustomer(x) {
+  const to = customerWhatsapp(x);
+  if (!to) { $('listSaid').innerHTML += '<small>رقم العميل مش متسجل، فمفيش رسالة تتبعت.</small>'; return; }
+  $('listSaid').innerHTML += `<a class="btn wa" href="${esc(to.web)}" target="_blank" rel="noopener">الواتساب مافتحش؟ دوس هنا وابعت للعميل</a>`;
+  // على الموبايل بيفتح تطبيق الواتساب نفسه، وعلى الكمبيوتر واتساب ويب
+  if (navigator.maxTouchPoints > 0) location.href = to.app; else window.open(to.web, '_blank', 'noopener');
 }
 async function changeBox(id, change, text, undo) {
   msg();
@@ -207,7 +234,7 @@ async function changeBox(id, change, text, undo) {
   undoMove = undo;
   $('listSaid').innerHTML = esc(text) + (undo ? ' <button type="button" class="link" data-undo-move>تراجع</button>' : '');
   const moved = allRepairs.find(r => r.id === id);
-  if (undo && moved && boxOf(moved) === 'wait') $('listSaid').innerHTML += readyMessage(moved);
+  if (undo && moved && boxOf(moved) === 'wait') messageCustomer(moved);
   $('listSaid').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'center' });
 }
 function moveRepair(id, to) {
