@@ -311,6 +311,8 @@ button.plan > span { box-sizing:border-box; }
 .move b small { display:inline; margin-inline-start:8px; font-weight:400; }
 .move > div { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-top:8px; }
 .move button { min-width:0; min-height:48px; padding:6px 4px; border:0; border-radius:12px; background:#fff; color:var(--ink); font-size:12.5px; line-height:1.4; font-weight:600; }
+.move .ready { width:100%; margin-top:8px; font-size:14px; }
+.move .ready.ready[aria-pressed=true] { background:#0b7a43; }
 .move button[aria-pressed=true] { background:var(--brand); color:#fff; }
 #app #search { margin-bottom:14px; padding:15px 18px; border-radius:16px; background:#fff; box-shadow:0 1px 5px rgba(0,0,0,.12); }
 
@@ -571,3 +573,12 @@ button:focus-visible, a:focus-visible, .spin:focus-visible, .phone3d:focus-visib
 .warranty label { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.2fr); align-items:center; gap:10px; margin:8px 0 0; font-weight:600; }
 .prints-row .link { min-height:44px; white-space:normal; }
 .warranty label span { outline:0 !important; }
+#paperView { width:min(720px, 100vw); max-width:none; height:100dvh; max-height:none; margin:0 auto; padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)); border:0; background:#e9edf4; color:#111827; }
+#paperView[open] { display:flex; flex-direction:column; gap:12px; }
+#paperView::backdrop { background:rgba(6, 14, 34, .7); }
+#paperView h2 { margin:0; color:inherit; font-size:19px; text-align:center; }
+#paperPages { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; }
+#paperPages img { display:block; width:100%; height:auto; background:#fff; box-shadow:0 2px 14px rgba(10, 25, 60, .2); }
+#paperPages img + img { margin-top:14px; }
+.paper-acts { display:grid; grid-template-columns:2fr 1fr; gap:10px; }
+.paper-acts .btn { margin:0; }

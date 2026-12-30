@@ -278,40 +278,63 @@ async function checkSheet(x) {
   return canvas;
 }
 
+// ---------- المعاينة: الفني بيشوف الورقة الأول، وبعدها يطبع أو يرجع ----------
+let paperReady = null; // { blobs, urls, title, file, say }
 // papers: ورقة واحدة أو أكتر
 async function printPaper(papers, title, file, said) {
-  papers = [].concat(papers);
   const say = text => { $(said).textContent = text; if (text) $(said).scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   say('');
+  const blobs = [];
+  for (const canvas of [].concat(papers)) {
+    blobs.push(await new Promise(done => canvas.toBlob(done, 'image/png')));
+    canvas.width = canvas.height = 0; // الأوراق الكتير بتاكل ذاكرة الموبايل
+  }
+  if ($('paperView').open) $('paperView').close();
+  dropPaper();
+  const urls = blobs.map(b => URL.createObjectURL(b));
+  paperReady = { blobs, urls, title, file, say };
+  $('paperTitle').textContent = urls.length > 1 ? `الورق اللي هيتطبع (${urls.length} ورقات)` : 'الورقة هتتطبع كده';
+  $('paperPages').innerHTML = urls.map((u, i) => `<img src="${u}" alt="${i ? `ورقة ${i + 1}` : esc(title)}">`).join('');
+  $('paperView').showModal();
+  $('paperPages').scrollTop = 0;
+}
+function dropPaper() {
+  if (paperReady) paperReady.urls.forEach(u => URL.revokeObjectURL(u));
+  paperReady = null;
+  $('paperPages').innerHTML = '';
+}
+
+async function printNow() {
+  const { blobs, urls, title, file, say } = paperReady;
   if (inClaude) {
     // صفحة المعاينة مابتسمحش بالطباعة، فبننزّل الورقة صورة جاهزة للطباعة
     const saver = await window.claude.use('downloads').catch(() => null);
+    $('paperView').close();
     if (!saver) return say('الطباعة مش متاحة في النافذة دي. افتح الصفحة من المتصفح.');
     try {
-      for (const [i, canvas] of papers.entries()) {
-        const data = await new Promise(done => canvas.toBlob(done, 'image/png'));
-        await saver.save({ filename: `${file}${i ? `-${i + 1}` : ''}.png`, data });
-      }
-      say(papers.length > 1 ? `نزلت ${papers.length} ورقات صور مقاس A4. افتحها واطبعها.` : 'الورقة نزلت صورة مقاس A4. افتحها واطبعها.');
+      for (const [i, data] of blobs.entries()) await saver.save({ filename: `${file}${i ? `-${i + 1}` : ''}.png`, data });
+      say(blobs.length > 1 ? `نزلت ${blobs.length} ورقات صور مقاس A4. افتحها واطبعها.` : 'الورقة نزلت صورة مقاس A4. افتحها واطبعها.');
     } catch (e) { say('الورقة مانزلتش. دوس اطبع تاني ووافق على التنزيل.'); }
     return;
   }
   const sheet = $('printSheet');
   document.querySelectorAll('.print-page').forEach(p => p.remove());
-  const pages = papers.map((canvas, i) => {
+  const pages = urls.map((url, i) => {
     const img = i ? Object.assign(document.createElement('img'), { className: 'print-page', alt: '' }) : sheet;
-    img.src = canvas.toDataURL('image/png');
-    canvas.width = canvas.height = 0; // الأوراق الكتير بتاكل ذاكرة الموبايل
+    img.src = url;
     return img;
   });
   sheet.after(...pages.slice(1));
   await Promise.all(pages.map(p => p.decode()));
+  $('paperView').close();
   const before = document.title;
   document.title = title;
   document.body.classList.add('printing');
   addEventListener('afterprint', () => { document.body.classList.remove('printing'); document.title = before; }, { once: true });
   if (window.AndroidPrint) AndroidPrint.print(document.title); else window.print();
 }
+$('paperGo').addEventListener('click', e => busy(e.currentTarget, printNow));
+$('paperBack').addEventListener('click', () => $('paperView').close());
 
 async function printCheck(id) {
   const x = allChecks.find(c => String(c.id) === id);

@@ -42,17 +42,80 @@ const loadShopLogo = url => new Promise(done => {
   img.src = url;
 });
 
+// ---------- رسمة الجهاز مفكك طبقات: القطعة اللي اتغيرت بتبقى سودا وطالع منها خط لضمانها ----------
+// كل طبقة من فوق لتحت، وكل قطعة: [الاسم، x، y، العرض، الطول، دوران الزوايا]. المقاسات من 100
+const layersOf = (family, model) => {
+  if (family === 'ماك بوك / ماك') {
+    const inside = [['بوردة', 8, 8, 84, 26, 3], ['مروحة', 12, 11, 20, 20, 99], ['SSD', 40, 13, 16, 9, 2], ['منفذ شحن', 88, 14, 9, 10, 1], ['بطارية', 14, 48, 72, 40, 4]];
+    if (/^MacBook/.test(model)) return { w: 620, h: 430, r: 26, list: [
+      { all: 'شاشة', parts: [['', 4, 5, 92, 88, 3], ['كاميرا', 48.5, 1, 3, 3.6, 99]] },
+      { parts: [['كيبورد', 14, 8, 72, 46, 3], ['سبيكر', 3, 10, 7, 42, 2], ['', 90, 10, 7, 42, 2], ['تراك باد', 32, 62, 36, 31, 3]] },
+      { parts: inside }, { all: 'ضهر', parts: [['', 6, 8, 6, 8, 99], ['', 88, 8, 6, 8, 99], ['', 6, 84, 6, 8, 99], ['', 88, 84, 6, 8, 99]] }] };
+    const screen = /^iMac/.test(model);
+    return { w: screen ? 620 : 460, h: screen ? 420 : 460, r: screen ? 26 : 80, list: [
+      { all: screen ? 'شاشة' : '', parts: [['', 5, 6, 90, 82, 3], ...(screen ? [['كاميرا', 48.5, 1.5, 3, 3.6, 99]] : [])] },
+      { parts: [['بوردة', 10, 8, 80, 34, 3], ['SSD', 16, 14, 16, 12, 2], ['منفذ شحن', 78, 12, 9, 12, 1], ['مروحة', 34, 50, 32, 38, 99], ['سبيكر', 10, 56, 14, 30, 3], ['', 76, 56, 14, 30, 3]] },
+      { all: 'ضهر', parts: [['', 42, 36, 16, 22, 99]] }] };
+  }
+  if (family === 'ساعة أبل') return { w: 400, h: 470, r: 120, list: [
+    { all: 'شاشة', parts: [['', 9, 8, 82, 84, 70]] },
+    { parts: [['بوردة', 14, 12, 72, 28, 8], ['بطارية', 18, 46, 52, 40, 8], ['سبيكر', 76, 50, 9, 30, 4], ['كراون', 93, 26, 9, 16, 4]] },
+    { all: 'ضهر', parts: [['', 24, 28, 52, 44, 99]] }] };
+  if (family === 'إيربودز') return { w: 560, h: 430, r: 150, list: [
+    { all: '', parts: [['سماعة شمال', 13, 22, 30, 40, 99], ['', 23, 56, 10, 30, 12], ['سماعة يمين', 57, 22, 30, 40, 99], ['', 67, 56, 10, 30, 12], ['سبيكر', 23, 32, 10, 14, 99], ['مايك', 25, 80, 6, 7, 99], ['بطارية السماعة', 67, 66, 10, 14, 6]] },
+    { parts: [['بطارية العلبة', 28, 22, 44, 40, 6], ['', 34, 74, 32, 12, 4]] },
+    { all: 'علبة الشحن', parts: [['', 46, 82, 8, 5, 3]] }] };
+  const pad = family === 'آيباد';
+  return { w: pad ? 460 : 330, h: pad ? 620 : 650, r: pad ? 34 : 54, list: [
+    { all: 'باغة', parts: [['', 4, 2.4, 92, 95.2, 40]] },
+    { all: 'شاشة', parts: [['', 5, 3, 90, 94, 38], ['Face ID', 34, 5, 32, 4.4, 99], ['سماعة', 42, 1, 16, 1.6, 2]] },
+    { parts: [['بوردة', 58, 5, 34, 46, 8], ['كاميرا', 9, 6, 38, 17, 14], ['فلاش', 49, 7, 6, 3.4, 99], ['سينسور', 49, 14, 6, 6, 3], ['بطارية', 9, 27, 43, 52, 8], ['سبيكر', 60, 80, 30, 9, 5], ['فلاتة شحن', 28, 91, 44, 5.4, 4], ['مايك', 12, 91, 10, 5, 4], ['زراير', 95, 28, 5, 18, 3]] },
+    { all: 'ضهر', parts: [['عدسة كاميرا', 9, 5, 38, 18, 18], ['', 30, 40, 40, 20.5, 99]] }] };
+};
+const partSpot = name => /بوردة/.test(name) ? 'بوردة' : name;
+
+// بترسم الطبقات جوه المساحة، وبترجّع مكان كل قطعة اتغيرت
+function drawLayers(c, x, items, left, top, width, height) {
+  const { w, h, r, list } = layersOf(x.family, x.model || ''), changed = new Set(items.map(partSpot)), body = changed.has('هاوسينج');
+  const ux = .86, uy = .22, vx = -.68, vy = .36, flat = w * uy + h * vy, step = flat * .84;
+  const k = Math.min(width / (w * ux - h * vx), height / (flat + step * (list.length - 1) + 14));
+  const ox = left + (width - (w * ux - h * vx) * k) / 2 - h * vx * k, oy = top + (height - (flat + step * (list.length - 1) + 14) * k) / 2;
+  const spots = {}, ink = '#111827', line = '#8b94a3';
+  const shape = (px, py, pw, ph, pr) => { c.beginPath(); c.roundRect(px, py, pw, ph, Math.min(pr, pw / 2, ph / 2)); };
+  for (let n = list.length - 1; n >= 0; n--) {
+    const { all, parts } = list[n], y0 = oy + step * n * k, last = n === list.length - 1, dark = Boolean(all && changed.has(all)) || last && body;
+    const place = dy => c.setTransform(ux * k, uy * k, vx * k, vy * k, ox, y0 + dy);
+    // خط متقطع بيوصل الطبقات ببعض
+    if (!last) {
+      c.setTransform(1, 0, 0, 1, 0, 0); c.setLineDash([5, 9]); c.lineWidth = 2; c.strokeStyle = '#b6bdc8';
+      [[0, h - r * .55], [w, r * .55]].forEach(([a, b]) => { const px = ox + (a * ux + b * vx) * k, py = y0 + (a * uy + b * vy) * k; c.beginPath(); c.moveTo(px, py); c.lineTo(px, py + step * k); c.stroke(); });
+      c.setLineDash([]);
+    }
+    c.lineWidth = 3 / k; c.strokeStyle = dark ? ink : line;
+    place(14 * k); shape(0, 0, w, h, r); c.fillStyle = dark ? '#4b5563' : '#dfe3e9'; c.fill(); c.stroke();
+    place(0); shape(0, 0, w, h, r); c.fillStyle = dark ? ink : '#fff'; c.fill(); c.stroke();
+    for (const [name, px, py, pw, ph, pr] of parts) {
+      const on = name && changed.has(name), a = px * w / 100, b = py * h / 100, aw = pw * w / 100, bh = ph * h / 100;
+      shape(a, b, aw, bh, pr * 1.4);
+      if (on) { c.fillStyle = dark ? '#fff' : ink; c.fill(); } else if (!dark && name) { c.fillStyle = '#f3f5f8'; c.fill(); }
+      c.strokeStyle = on ? (dark ? '#fff' : ink) : dark ? '#7d8796' : line; c.stroke();
+      if (on) spots[name] = [ox + ((a + aw / 2) * ux + (b + bh / 2) * vx) * k, y0 + ((a + aw / 2) * uy + (b + bh / 2) * vy) * k, dark];
+    }
+    // الطبقة كلها: الخط بيطلع من طرفها اليمين
+    const edge = [ox + (w * .93 * ux + h * .3 * vx) * k, y0 + (w * .93 * uy + h * .3 * vy) * k, true];
+    if (all && changed.has(all)) spots[all] = edge;
+    if (last && body) spots['هاوسينج'] = [ox + (w * .93 * ux + h * .62 * vx) * k, y0 + (w * .93 * uy + h * .62 * vy) * k, true];
+  }
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  return spots;
+}
+
 async function repairSheet(x, kind) {
   const { canvas, c, W, H, ink, put } = await newPaper();
-  const L = 100, R = W - L, gap = 28, full = R - L, half = (full - gap) / 2, grey = '#4b5563';
+  const L = 100, R = W - L, full = R - L, grey = '#4b5563';
   const { color, fault } = splitDetails(x.device_details);
-  const money = n => `${(+n || 0).toLocaleString('en-US')} جنيه`;
-  const ltr = t => `\u2066${t}\u2069`;
-  const round = (x0, y0, w, h, r = 18) => { c.beginPath(); c.roundRect(x0, y0, w, h, r); };
-  const box = (x0, y0, w, h, title) => {
-    if (title) { c.save(); round(x0, y0, w, h); c.clip(); c.fillStyle = '#f1f3f5'; c.fillRect(x0, y0, w, 68); c.fillStyle = ink; c.fillRect(x0, y0 + 66, w, 3); c.restore(); put(title, x0 + w - 28, y0 + 46, 32, 600, 'right', w - 56); }
-    c.strokeStyle = ink; c.lineWidth = 3; round(x0, y0, w, h); c.stroke();
-  };
+  const money = n => (+n || 0).toLocaleString('en-US'), ltr = t => `\u2066${t}\u2069`;
+  const rule = (y, h = 2, from = L, to = R) => { c.fillStyle = ink; c.fillRect(from, y, to - from, h); };
   const split = (text, size, weight, width) => {
     c.font = `${weight} ${size}px Alexandria, Cairo, system-ui, sans-serif`;
     const lines = [];
@@ -67,98 +130,89 @@ async function repairSheet(x, kind) {
   };
   const cut = (lines, max) => lines.length > max ? [...lines.slice(0, max - 1), `${lines[max - 1]}…`] : lines;
 
-  // فوق: المحل يمين، ونوع الورقة ورقمها شمال
+  // المحل
   const logo = await loadShopLogo(safeUrl(me.logo_url));
   let nameAt = R;
   if (logo) {
-    const s = Math.min(180 / logo.width, 180 / logo.height), w = logo.width * s, h = logo.height * s;
-    c.drawImage(logo, R - w, 100 + (180 - h) / 2, w, h);
-    nameAt = R - w - 30;
+    const s = Math.min(130 / logo.width, 130 / logo.height), w = logo.width * s, h = logo.height * s;
+    c.drawImage(logo, R - w, 84 + (130 - h) / 2, w, h); nameAt = R - w - 26;
   }
-  const side = 500, nameRoom = nameAt - L - side - 40;
-  put(me.shop_name || '', nameAt, 160, 60, 800, 'right', nameRoom);
-  put('مركز صيانة', nameAt, 214, 32, 400, 'right', nameRoom, grey);
-  cut(split(me.address || '', 30, 400, nameRoom), 2).forEach((l, i) => put(l, nameAt, 262 + i * 42, 30, 400, 'right', nameRoom));
-  c.fillStyle = '#111'; round(L, 100, side, 84, 14); c.fill();
-  put(kind === 'full' ? 'ورقة المحل' : x.delivered_at ? 'إيصال تسليم' : 'إيصال استلام', L + side / 2, 157, 42, 800, 'center', side - 40, '#fff');
-  drawBarcode(c, receiptNo(x), L, 204, side, 66);
-  put(`رقم الإيصال: ${ltr(receiptNo(x))}`, L + side / 2, 314, 32, 600, 'center', side);
-  put(paperTime(x.delivered_at || x.created_at), L + side / 2, 356, 28, 400, 'center', side, grey);
+  put(me.shop_name || '', nameAt, 142, 52, 800, 'right', 760);
+  put([me.address, me.phone && ltr(me.phone)].filter(Boolean).join('، '), nameAt, 198, 29, 400, 'right', 860, grey);
+  put(kind === 'full' ? 'ورقة المحل' : x.delivered_at ? 'إيصال تسليم' : 'إيصال استلام', L, 138, 40, 800, 'left', 420);
+  put(`${ltr(receiptNo(x))}`, L, 194, 32, 600, 'left', 420, grey);
 
-  // العميل والجهاز
-  let y = 396;
-  const card = (x0, title, head, rows) => {
-    box(x0, y, half, 300, title);
-    put(head, x0 + half - 28, y + 126, 40, 800, 'right', half - 56);
-    rows.filter(([, v]) => v).slice(0, 3).forEach(([name, value], i) => {
-      put(name, x0 + half - 28, y + 182 + i * 48, 30, 400, 'right', half * .4, grey);
-      put(String(value), x0 + 28, y + 182 + i * 48, 32, 600, 'left', half * .56);
-    });
-  };
-  card(R - half, 'العميل', x.customer_name || 'عميل', [['التليفون', x.customer_phone && ltr(x.customer_phone)], ['الفني', x.tech_name],
-    ['ميعاد الإصلاح', !x.delivered_at && x.repair_at && paperTime(x.repair_at)]]);
-  card(L, 'الجهاز', ltr(x.model), [['اللون', color], ['السيريال / IMEI', x.imei && ltr(x.imei)]]);
-  y += 300 + gap;
+  // الموديل هو العنوان
+  put(ltr(`${x.family === 'ساعة أبل' ? 'Watch ' : ''}${x.model || ''}`), R, 356, 118, 800, 'right', full);
+  put([color, x.imei && `السيريال / IMEI: ${ltr(x.imei)}`].filter(Boolean).join('، ') || x.family || '', R, 420, 34, 400, 'right', full, grey);
+  rule(456, 7);
+  const facts = [['العميل', x.customer_name], ['التليفون', x.customer_phone && ltr(x.customer_phone)], ['الفني', x.tech_name],
+    ['الحالة', x.status === READY && !x.delivered_at ? READY : { done: 'تم التسليم', fix: 'قيد الإصلاح', wait: 'في الانتظار' }[boxOf(x)]],
+    x.delivered_at ? ['اتسلم', paperTime(x.delivered_at)] : x.repair_at ? ['ميعاد الإصلاح', paperTime(x.repair_at)] : ['استلمناه', paperTime(x.created_at)]].filter(([, v]) => v);
+  const col = full / facts.length;
+  facts.forEach(([name, value], i) => { put(name, R - i * col, 516, 27, 400, 'right', col - 24, grey); put(String(value), R - i * col, 564, 34, 600, 'right', col - 24); });
 
-  // العطل، وتحته الحالة والقطع وضمان كل قطعة
+  // العطل
   const insp = Object.entries(x.inspection || {}).map(([k, v]) => inspText(k, v)).join('، ');
-  const about = [[fault, 36, 600, 3], [x.diagnosis && `التشخيص: ${x.diagnosis}`, 30, 400, 3], [insp && `فحص الاستلام: ${insp}`, 28, 400, 2]]
-    .filter(([t]) => t).flatMap(([t, size, weight, max]) => cut(split(t, size, weight, full - 56), max).map(l => [l, size, weight]));
-  if (!about.length) about.push([(x.repair_types || []).join('، ') || 'صيانة', 36, 600]);
-  const items = underWarranty(x), shown = items.slice(0, items.length > 6 ? 5 : 6);
-  const top = 68 + 24 + about.length * 50 + 14, strip = 86 + Math.max(1, shown.length + (items.length > 6)) * 48;
-  box(L, y, full, top + strip, 'العطل والتشخيص');
-  about.forEach(([l, size, weight], i) => put(l, R - 28, y + 124 + i * 50, size, weight, 'right', full - 56));
-  const s = y + top, third = full / 3;
-  c.fillStyle = ink; c.fillRect(L, s, full, 3); c.fillRect(L + third, s, 3, strip); c.fillRect(L + 2 * third, s, 3, strip);
-  const mid = i => R - third * (i + .5), cell = (i, n, text, weight = 800) => put(text, mid(i), s + 100 + n * 48, 34, weight, 'center', third - 36);
-  ['الحالة', changedParts(x).length ? 'القطع اللي اتغيرت' : 'الصيانة', 'الضمان من يوم التسليم'].forEach((t, i) => put(t, mid(i), s + 48, 28, 400, 'center', third - 30, grey));
-  cell(0, 0, { done: 'تم التسليم', fix: 'قيد الإصلاح', wait: 'في الانتظار' }[boxOf(x)]);
-  if (!items.length) { cell(1, 0, '-'); cell(2, 0, '-'); }
-  shown.forEach((part, i) => { cell(1, i, part); cell(2, i, (x.warranty || {})[part] || 'من غير ضمان'); });
-  if (items.length > 6) cell(1, 5, `و${items.length - 5} كمان`);
-  y += top + strip + gap;
+  let y = 610;
+  [[fault, 46, 800, 2], [x.diagnosis && `التشخيص: ${x.diagnosis}`, 31, 400, 3], [insp && `فحص الاستلام: ${insp}`, 28, 400, 2]].filter(([t]) => t).forEach(([t, size, weight, max]) => {
+    cut(split(t, size, weight, full), max).forEach(l => { y += Math.round(size * 1.5); put(l, R, y, size, weight, 'right', full, size === 28 ? grey : ink); });
+    y += 8;
+  });
 
-  // المتابعة يمين، والحساب شمال
-  const wide = kind === 'none' ? full : half, tall = 330;
-  box(R - wide, y, wide, tall);
-  drawQr(c, TRACK_PAGE + x.track_code, R - 270, y + 24, 246);
-  const tx = R - 300, tw = wide - 330;
-  put('تابع جهازك', tx, y + 86, 40, 800, 'right', tw);
-  split('وجّه كاميرا الموبايل على الكود، وهتشوف جهازك وصل لإيه والضمان بتاعه.', 28, 400, tw).slice(0, 5).forEach((l, i) => put(l, tx, y + 138 + i * 42, 28, 400, 'right', tw));
-  put(`رقم الإيصال: ${ltr(receiptNo(x))}`, R - 28, y + tall - 22, 28, 600, 'right', wide - 56);
+  // الرسمة شمال، والقطع وضمانها يمين
+  const low = 1620, high = y + 44, items = underWarranty(x), most = Math.max(3, Math.floor((low - high - 90) / 78)), shown = items.length > most ? items.slice(0, most - 1) : items;
+  c.save(); c.translate(L, low); c.rotate(-Math.PI / 2); drawBarcode(c, receiptNo(x), 0, 0, Math.min(560, low - high), 62); c.restore();
+  const spots = drawLayers(c, x, shown, 190, high, 640, low - high);
+  const from = 880;
+  put(changedParts(x).length ? 'اللي اتغير' : 'الصيانة', R, high + 44, 30, 400, 'right', 320, grey);
+  put('الضمان من يوم التسليم', from, high + 44, 30, 400, 'left', 340, grey);
+  // الترتيب على حسب مكان القطعة في الرسمة، علشان الخطوط ماتتقاطعش
+  const rows = shown.map(part => [part, spots[partSpot(part)]]).sort((a, b) => (a[1]?.[1] ?? 9999) - (b[1]?.[1] ?? 9999));
+  const gapY = Math.min(118, (low - high - (items.length > shown.length ? 130 : 90)) / Math.max(1, rows.length));
+  rows.forEach(([part, spot], i) => {
+    const base = high + 70 + gapY * (i + 1) - 14;
+    put(part, R, base - 18, 42, 800, 'right', 350); put((x.warranty || {})[part] || 'من غير ضمان', from, base - 18, 36, 600, 'left', 290);
+    rule(base, 3, from - 30, R);
+    if (!spot) return;
+    // حرف أبيض حوالين الخط علشان يبان فوق الأجزاء السودا
+    [['#fff', 10], [ink, 3]].forEach(([tone, thick]) => { c.lineWidth = thick; c.strokeStyle = tone; c.beginPath(); c.moveTo(from - 30, base + 1.5); c.lineTo(spot[0], spot[1]); c.stroke(); });
+    c.beginPath(); c.arc(spot[0], spot[1], 11, 0, 7); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 5; c.stroke();
+  });
+  if (items.length > shown.length) put(`و${items.length - shown.length} كمان: ${items.slice(shown.length).join('، ')}`, R, low - 6, 28, 400, 'right', R - from, grey);
+
+  // المتابعة والسعر
+  rule(low + 34, 7);
+  const q = low + 66;
+  drawQr(c, TRACK_PAGE + x.track_code, R - 252, q, 252);
+  put('جهازك فين دلوقتي؟', R - 290, q + 74, 42, 800, 'right', kind === 'none' ? 1000 : 480);
+  split('وجّه كاميرا الموبايل على الكود وهتعرف حالته والضمان باقي فيه كام يوم.', 29, 400, kind === 'none' ? 1000 : 470).slice(0, 3).forEach((l, i) => put(l, R - 290, q + 128 + i * 44, 29, 400));
   if (kind !== 'none') {
-    box(L, y, half, tall);
-    const rows = kind === 'full' ? [['السعر', x.price], ['تكلفة القطعة', x.part_cost]] : [['الصيانة وقطع الغيار', x.price]];
-    rows.forEach(([name, value], i) => { put(name, L + half - 28, y + 74 + i * 62, 34, 400, 'right', half * .5); put(money(value), L + 28, y + 74 + i * 62, 36, 600, 'left', half * .44); });
-    c.save(); round(L, y, half, tall); c.clip(); c.fillStyle = '#111'; c.fillRect(L, y + tall - 104, half, 104); c.restore();
-    put(kind === 'full' ? 'الربح' : 'الإجمالي', L + half - 28, y + tall - 36, 42, 800, 'right', half * .4, '#fff');
-    put(money(kind === 'full' ? x.profit : x.price), L + 28, y + tall - 36, 46, 800, 'left', half * .54, '#fff');
+    const main = kind === 'full' ? x.profit : x.price;
+    put(kind === 'full' ? 'الربح' : 'الإجمالي', L, q + 48, 32, 400, 'left', 300, grey);
+    c.font = '800 128px Alexandria, Cairo, system-ui, sans-serif';
+    const size = Math.floor(128 * Math.min(1, 440 / c.measureText(money(main)).width));
+    put('جنيه', L, q + 172, 38, 600, 'left', 110); put(money(main), L + 92, q + 172, size, 800, 'left', 450);
+    if (kind === 'full') put(`السعر ${money(x.price)}، تكلفة القطعة ${money(x.part_cost)}`, L, q + 232, 32, 600, 'left', 560);
   }
-  y += tall + gap;
 
-  // ملاحظات الفني (المحل بس) وشروط الضمان
-  const end = H - 270;
-  const block = (title, text, max, dashed) => {
-    let size = 29, lines, step;
-    do { size--; step = Math.round(size * 1.6); lines = split(text, size, 400, full - 90); } while (size > 22 && 90 + lines.length * step > max);
-    const room = Math.floor((max - 90) / step);
-    if (room < 1) return;
-    lines = cut(lines, room);
-    const h = 90 + lines.length * step;
-    c.save(); if (dashed) c.setLineDash([12, 9]); c.strokeStyle = ink; c.lineWidth = 2; round(L, y, full, h); c.stroke(); c.restore();
-    put(title, R - 28, y + 50, 32, 800);
-    lines.forEach((l, i) => put(l, R - 28, y + 98 + i * step, size, 400, 'right', full - 56));
-    y += h + gap;
-  };
-  if (kind === 'full' && x.notes) block('ملاحظات الفني', x.notes, Math.min(320, end - y));
-  if (me.terms) block('الشروط والأحكام', me.terms.split('\n').map(l => l.trim()).filter(Boolean).map(l => /^[•\-*]/.test(l) ? l : `• ${l}`).join('\n'), end - y, true);
-
-  // تحت: شكر وعنوان المحل
-  c.fillStyle = ink; c.fillRect(L, H - 240, full, 4);
-  put('شكرًا لثقتك فينا', R, H - 178, 38, 800, 'right', full * .5);
-  put([me.shop_name, me.address].filter(Boolean).join('، '), R, H - 128, 30, 400, 'right', full * .68);
-  if (me.phone) { put('للتواصل', L, H - 178, 30, 400, 'left', full * .28, grey); put(ltr(me.phone), L, H - 128, 36, 800, 'left', full * .28); }
+  // ملاحظات الفني (المحل بس) والشروط على عمودين
+  let at = q + 252 + 36;
+  const bottom = H - 78;
+  if (kind === 'full' && x.notes) {
+    rule(at); at += 42; put('ملاحظات الفني', R, at, 28, 800);
+    cut(split(x.notes, 28, 400, full), 2).forEach(l => { at += 42; put(l, R, at, 28, 400, 'right', full); });
+    at += 26;
+  }
+  if (me.terms) {
+    rule(at); at += 40; put('الشروط والأحكام', R, at, 27, 800);
+    const colW = (full - 50) / 2, terms = me.terms.split('\n').map(l => l.trim()).filter(Boolean).map(l => /^[•\-*]/.test(l) ? l : `• ${l}`);
+    let size = 26, lines, gap;
+    do { size--; gap = Math.round(size * 1.55); lines = terms.flatMap(t => split(t, size, 400, colW)); } while (size > 18 && Math.ceil(lines.length / 2) * gap > bottom - at - 8);
+    const each = Math.min(Math.ceil(lines.length / 2), Math.floor((bottom - at - 8) / gap));
+    cut(lines, each * 2).forEach((l, i) => put(l, R - Math.floor(i / each) * (colW + 50), at + 8 + (i % each + 1) * gap, size, 400, 'right', colW));
+  }
+  put('شكرًا لثقتك فينا', W / 2, H - 44, 28, 600, 'center', full);
   return canvas;
 }
 
@@ -168,10 +222,12 @@ async function printRepair(id, kind) {
   msg();
   // الضمان بيتحفظ مع الجهاز، علشان يظهر للعميل في صفحة المتابعة كمان
   const warranty = Object.fromEntries([...form.querySelectorAll('[data-part]')].map(i => [i.dataset.part, i.value.trim()]).filter(([, v]) => v));
-  if (JSON.stringify(Object.entries(warranty).sort()) !== JSON.stringify(Object.entries(x.warranty || {}).sort())) {
-    const { error } = await sb.from('repairs').update({ warranty }).eq('id', x.id);
+  // السعر بيظهر للعميل في المتابعة لو الورقة بتاعته مطبوعة بالسعر بس
+  const show_price = kind === 'full' ? Boolean(x.show_price) : kind === 'price';
+  if (show_price !== Boolean(x.show_price) || JSON.stringify(Object.entries(warranty).sort()) !== JSON.stringify(Object.entries(x.warranty || {}).sort())) {
+    const { error } = await sb.from('repairs').update({ warranty, show_price }).eq('id', x.id);
     if (error) { $('listSaid').textContent = 'الضمان ماتحفظش. اتأكد من النت ودوس تاني.'; $('listSaid').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-    x.warranty = warranty;
+    Object.assign(x, { warranty, show_price });
   }
   await printPaper(await repairSheet(x, kind), `صيانة ${x.model}`, `siyana-${slug(x.model)}-${id}`, 'listSaid');
 }
