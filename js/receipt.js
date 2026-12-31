@@ -44,7 +44,7 @@ $('list').addEventListener('click', e => {
 function printBox(x) {
   const items = underWarranty(x);
   return `<details class="prints"><summary class="btn">${x.delivered_at ? 'اطبع الفاتورة' : 'طباعة'}</summary><div class="prints-row" data-receipt="${esc(x.id)}">
-      ${items.length ? `<p class="muted">السعر والضمان دول بيظهروا في ورقة «بالسعر بس» بتاعة العميل.${x.delivered_at ? ' والضمان في كل الفواتير.' : ''}</p>${partRows(items, x.part_prices, x.warranty)}<label class="parts-total"><span>سعر الصيانة</span><input data-work type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="${+x.work_price || ''}"></label><label class="parts-total"><span>سعر الشغل (الإجمالي)</span><input data-total type="number" inputmode="decimal" min="0" step="any" value="${esc(x.price)}"></label>`
+      ${items.length ? `<p class="muted">السعر والضمان دول بيظهروا في ورقة «بالسعر بس» بتاعة العميل.${x.delivered_at ? ' والضمان في كل الفواتير.' : ''}</p>${partRows(items, x.part_prices, x.warranty)}<input type="hidden" data-work value="${+x.work_price || ''}"><label class="parts-total"><span>سعر الشغل (الإجمالي)</span><input data-total type="number" inputmode="decimal" min="0" step="any" value="${esc(x.price)}"></label>`
     : '<p class="muted">علشان تكتب السعر والضمان، دوس «تعديل» واختار القطعة.</p>'}
       <fieldset class="warranty shop-print"><legend>محلك على الورقة <small>(اختياري)</small></legend>
         <div class="logo-edit"><div class="avatar" data-logo-view>${logoView()}</div><label class="btn soft"><b data-logo-word>${logoWord()}</b><input type="file" accept="image/*" data-print-logo></label></div>
@@ -300,7 +300,7 @@ async function repairSheet(x, kind) {
   put(me.shop_name || '', nameAt, 142, 52, 800, 'right', 760);
   put([me.address, me.phone && ltr(me.phone)].filter(Boolean).join('، '), nameAt, 198, 29, 400, 'right', 860, grey);
   const bill = Boolean(x.delivered_at); // اتسلم: فاتورة
-  // سعر القطع والصيانة، والضمان قبل التسليم: في ورقة «بالسعر بس» بتاعة العميل لوحدها
+  // سعر القطع، والضمان قبل التسليم: في ورقة «بالسعر بس» بتاعة العميل لوحدها
   const forCustomer = kind === 'price', sure = underWarranty(x).some(part => (x.warranty || {})[part]);
   // الكود: متابعة الجهاز في الإيصال، والضمان في الفاتورة. فاتورة من غير أي ضمان مالهاش كود
   const coded = !bill || sure;
@@ -329,29 +329,27 @@ async function repairSheet(x, kind) {
   });
 
   // الرسمة شمال، والقطع وضمانها يمين
-  const low = !coded && kind === 'none' ? 1880 : 1620, high = y + 44, items = underWarranty(x), most = Math.max(3, Math.floor((low - high - 90) / 84) - (forCustomer && +x.work_price > 0 ? 1 : 0)), shown = items.length > most ? items.slice(0, most - 1) : items;
+  const low = !coded && kind === 'none' ? 1880 : 1620, high = y + 44, items = underWarranty(x), most = Math.max(3, Math.floor((low - high - 90) / 84)), shown = items.length > most ? items.slice(0, most - 1) : items;
   c.save(); c.translate(L, low); c.rotate(-Math.PI / 2); drawBarcode(c, receiptNo(x), 0, 0, Math.min(560, low - high), 62); c.restore();
   const spots = drawLayers(c, x, shown, 190, high, 640, low - high);
   const from = 880;
   // جنب كل قطعة: سعرها وضمانها. العمود اللي مفيش فيه حاجة مابيظهرش
-  const prices = forCustomer ? x.part_prices || {} : {}, work = forCustomer && +x.work_price > 0, priced = work || items.some(part => +prices[part] > 0), box = bill || (forCustomer && sure);
+  const prices = forCustomer ? x.part_prices || {} : {}, priced = items.some(part => +prices[part] > 0), box = bill || (forCustomer && sure);
   const boxW = priced ? 256 : 320, priceAt = box ? from + boxW + 105 : from + 100, nameW = R - from - (box ? boxW + 14 : 0) - (priced ? 190 : 0);
   put(!bill ? 'المطلوب في الجهاز' : changedParts(x).length ? 'اللي اتغير' : 'الصيانة', R, high + 44, 34, 600, 'right', nameW, grey);
   if (priced) put('السعر', priceAt, high + 44, 34, 600, 'center', 180, grey);
   if (box) put('الضمان', from + boxW / 2, high + 44, 38, 800, 'center', boxW);
   // الترتيب على حسب مكان القطعة في الرسمة، علشان الخطوط ماتتقاطعش
   const rows = shown.map(part => [part, spots[partSpot(part)]]).sort((a, b) => (a[1]?.[1] ?? 9999) - (b[1]?.[1] ?? 9999));
-  if (work) rows.push([null]); // الصيانة آخر سطر، وبعدها الإجمالي تحت
   const gapY = Math.min(138, (low - high - (items.length > shown.length ? 130 : 90)) / Math.max(1, rows.length));
-  rows.forEach(([name, spot], i) => {
-    const part = name ?? 'الصيانة', cost = name == null ? x.work_price : prices[name];
+  rows.forEach(([part, spot], i) => {
     const base = high + 70 + gapY * (i + 1) - 14;
     c.font = '800 34px Alexandria, Cairo, system-ui, sans-serif';
     if (c.measureText(part).width > nameW && gapY >= 100) split(part, 32, 800, nameW).slice(0, 2).forEach((l, n, all) => put(l, R, base - 22 - (all.length - 1 - n) * 40, 32, 800, 'right', nameW));
     else put(part, R, base - 22, box || priced ? 42 : 48, 800, 'right', nameW);
-    if (priced && +cost > 0) { put(money(cost), priceAt, base - 44, 38, 800, 'center', 180); put('جنيه', priceAt, base - 12, 24, 400, 'center', 180, grey); }
+    if (priced && +prices[part] > 0) { put(money(prices[part]), priceAt, base - 44, 38, 800, 'center', 180); put('جنيه', priceAt, base - 12, 24, 400, 'center', 180, grey); }
     // الضمان في خانة سودا لوحدها، ومكتوب لحد يوم إيه
-    if (box && name != null) {
+    if (box) {
     const time = (x.warranty || {})[part], till = time && bill && warrantyEnd(time, x.delivered_at), tall = Math.min(till ? 104 : 80, gapY - 14), boxY = base - tall;
     c.beginPath(); c.roundRect(from, boxY, boxW, tall, [16, 16, 0, 0]);
     if (time) { c.fillStyle = ink; c.fill(); } else { c.lineWidth = 3; c.strokeStyle = '#8b94a3'; c.stroke(); }
