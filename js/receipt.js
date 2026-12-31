@@ -44,7 +44,7 @@ $('list').addEventListener('click', e => {
 function printBox(x) {
   const items = underWarranty(x);
   return `<details class="prints"><summary class="btn">${x.delivered_at ? 'اطبع الفاتورة' : 'طباعة'}</summary><div class="prints-row" data-receipt="${esc(x.id)}">
-      ${items.length ? `<p class="muted">السعر والضمان دول بيظهروا في ورقة «بالسعر بس» بتاعة العميل.${x.delivered_at ? ' والضمان في كل الفواتير.' : ''}</p>${partRows(items, x.part_prices, x.warranty)}<input type="hidden" data-work value="${+x.work_price || ''}"><label class="parts-total"><span>سعر الشغل (الإجمالي)</span><input data-total type="number" inputmode="decimal" min="0" step="any" value="${esc(x.price)}"></label>`
+      ${items.length ? `<p class="muted">السعر والضمان دول بيظهروا في ورقة «بالسعر بس» بتاعة العميل.${x.delivered_at ? ' والضمان في كل الفواتير.' : ''}</p>${partRows(items, x.part_prices, x.warranty)}<label class="parts-total"><span>سعر الشغل</span><input data-total type="number" inputmode="decimal" min="0" step="any" value="${esc(x.price)}"></label>`
     : '<p class="muted">علشان تكتب السعر والضمان، دوس «تعديل» واختار القطعة.</p>'}
       <fieldset class="warranty shop-print"><legend>محلك على الورقة <small>(اختياري)</small></legend>
         <div class="logo-edit"><div class="avatar" data-logo-view>${logoView()}</div><label class="btn soft"><b data-logo-word>${logoWord()}</b><input type="file" accept="image/*" data-print-logo></label></div>
@@ -416,9 +416,9 @@ async function printRepair(id, kind) {
   if (!x || !form) return;
   msg();
   // الضمان بيتحفظ مع الجهاز، علشان يظهر للعميل في صفحة المتابعة كمان
-  const rows = form.querySelector('.part-row') && readParts(form), { warranty, part_prices, work_price } = rows || { warranty: x.warranty || {}, part_prices: x.part_prices || {}, work_price: +x.work_price || 0 };
+  const rows = form.querySelector('.part-row') && readParts(form), { warranty, part_prices } = rows || { warranty: x.warranty || {}, part_prices: x.part_prices || {} };
   const total = rows ? +form.querySelector('[data-total]').value || 0 : +x.price || 0;
-  if (total < 0 || [...form.querySelectorAll('[data-part-price], [data-work]')].some(i => +i.value < 0)) { $('listSaid').textContent = 'السعر ماينفعش يكون بالسالب.'; $('listSaid').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  if (total < 0 || [...form.querySelectorAll('[data-part-price]')].some(i => +i.value < 0)) { $('listSaid').textContent = 'السعر ماينفعش يكون بالسالب.'; $('listSaid').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   // العنوان والشروط بيتحفظوا في بيانات المحل، فبيظهروا في كل الورق
   const shop = { address: form.querySelector('[data-print-address]').value.trim(), terms: form.querySelector('[data-print-terms]').value.trim() };
   if (shop.address !== (me.address || '') || shop.terms !== (me.terms || '')) {
@@ -431,10 +431,10 @@ async function printRepair(id, kind) {
   // السعر بيظهر للعميل في المتابعة لو الورقة بتاعته مطبوعة بالسعر بس
   const show_price = kind === 'full' ? Boolean(x.show_price) : kind === 'price';
   const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b || {}).sort()), newTotal = total !== (+x.price || 0);
-  if (show_price !== Boolean(x.show_price) || newTotal || work_price !== (+x.work_price || 0) || !same(warranty, x.warranty) || !same(part_prices, x.part_prices)) {
-    const { error } = await sb.from('repairs').update({ warranty, part_prices, work_price, show_price, price: total }).eq('id', x.id);
+  if (show_price !== Boolean(x.show_price) || newTotal || !same(warranty, x.warranty) || !same(part_prices, x.part_prices)) {
+    const { error } = await sb.from('repairs').update({ warranty, part_prices, show_price, price: total }).eq('id', x.id);
     if (error) { $('listSaid').textContent = 'السعر والضمان ماتحفظوش. اتأكد من النت ودوس تاني.'; $('listSaid').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-    Object.assign(x, { warranty, part_prices, work_price, show_price, price: total });
+    Object.assign(x, { warranty, part_prices, show_price, price: total });
     if (newTotal) $('paperView').addEventListener('close', () => loadRepairs(), { once: true }); // الأرباح تتحسب من جديد
   }
   await printPaper(await repairSheet(x, kind), `صيانة ${x.model}`, `siyana-${slug(x.model)}-${id}`, 'listSaid');

@@ -158,10 +158,9 @@ function returnForm(x) {
     <div class="chips">${partChips(types, '')}</div>
     <div data-part-rows></div>
     <div class="two">
-      <label>سعر الصيانة<input name="work_price" data-work type="number" inputmode="decimal" min="0" step="any" placeholder="0" value=""></label>
-      <label>سعر الشغل (الإجمالي)<input name="price" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+      <label>تكلفة القطعة<input name="part_cost" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+      <label>سعر الشغل<input name="price" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
     </div>
-    <label>تكلفة القطعة<input name="part_cost" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
     <p class="form-said" role="alert"></p>
     <div class="actions">
       <button type="submit" class="btn">افتح إيصال جديد</button>
@@ -386,7 +385,6 @@ async function saveRepair() {
   setSerialShot('imei');
   $('partCost').value = 0;
   $('price').value = 0;
-  $('workPrice').value = '';
   document.querySelectorAll('#inspect input').forEach(i => { i.checked = false; if (i.type === 'text') i.value = ''; });
   intakePicker.clear();
   setFamily();
@@ -430,13 +428,12 @@ function readParts(host) {
     if (price > 0) part_prices[row.dataset.part] = price;
     if (time) warranty[row.dataset.part] = time;
   });
-  return { part_prices, warranty, work_price: Math.max(0, +host.querySelector('[data-work]')?.value || 0) };
+  return { part_prices, warranty };
 }
 const partsTotal = prices => Math.round(Object.values(prices || {}).reduce((sum, n) => sum + +n, 0) * 100) / 100;
-const totalOf = host => host.querySelector('#price, [name=price], [data-total]');
 function sumParts(host) {
-  const total = totalOf(host), { part_prices, work_price } = readParts(host);
-  total.value = Math.round((partsTotal(part_prices) + work_price) * 100) / 100;
+  const total = host.querySelector('#price, [name=price], [data-total]');
+  total.value = partsTotal(readParts(host).part_prices);
   if (total.id === 'price') calc();
 }
 document.addEventListener('change', e => {
@@ -448,14 +445,7 @@ document.addEventListener('change', e => {
   box.innerHTML = partRows(cleanTypes([...host.querySelectorAll('input[name=part]:checked')].map(i => i.value)), kept.part_prices, kept.warranty);
   if (partsTotal(was.part_prices) !== partsTotal(readParts(host).part_prices)) sumParts(host);
 });
-document.addEventListener('input', e => {
-  const host = e.target.closest('form, .prints-row, .card');
-  if (e.target.matches('[data-part-price], [data-work]')) return sumParts(host);
-  // غيّر الإجمالي بإيده والسعر متقسّم: الفرق بيبقى في الصيانة، علشان الورقة تجمع صح
-  if (!host || e.target !== totalOf(host)) return;
-  const { part_prices, work_price } = readParts(host), parts = partsTotal(part_prices);
-  if (parts || work_price) host.querySelector('[data-work]').value = Math.max(0, Math.round((+e.target.value - parts) * 100) / 100) || '';
-});
+document.addEventListener('input', e => { if (e.target.matches('[data-part-price]')) sumParts(e.target.closest('form, .prints-row, .card')); });
 
 // لو شال علامة البوردة، أعطالها ماتتحفظش
 const cleanTypes = list => list.includes(BOARD) ? list : list.filter(t => !boardFaults.includes(t));
@@ -506,10 +496,9 @@ function editForm(x) {
     <div class="chips">${partChips(families[x.family]?.types || [], x.part_type)}</div>
     <div data-part-rows>${partRows(changedParts(x), x.part_prices, x.warranty)}</div>
     <div class="two">
-      <label>سعر الصيانة<input name="work_price" data-work type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="${+x.work_price || ''}"></label>
-      <label>سعر الشغل (الإجمالي)<input name="price" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.price)}"></label>
+      <label>تكلفة القطعة<input name="part_cost" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.part_cost)}"></label>
+      <label>سعر الشغل<input name="price" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.price)}"></label>
     </div>
-    <label>تكلفة القطعة<input name="part_cost" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.part_cost)}"></label>
     <div class="actions">
       <button type="submit" class="btn">حفظ التعديل</button>
       <button type="button" class="btn soft" data-cancel>إلغاء</button>
@@ -537,7 +526,7 @@ async function saveEdit(form) {
     device_details: joinDetails(f.get('color'), f.get('fault').trim()),
     notes: f.get('notes'),
     repair_types: cleanTypes(f.getAll('type')),
-    part_type: joinParts(f.getAll('part')), ...(form.querySelector('.part-row') ? readParts(form) : { work_price: readParts(form).work_price }),
+    part_type: joinParts(f.getAll('part')), ...(form.querySelector('.part-row') ? readParts(form) : {}),
     part_cost: +f.get('part_cost') || 0,
     price: +f.get('price') || 0
   }).eq('id', form.dataset.edit);
@@ -612,7 +601,6 @@ function repairCard(x) {
     ['الباسورد', x.passcode === NO_PASS ? NO_PASS : x.passcode && `<bdi dir="ltr">••••••</bdi><button type="button" class="reveal" data-code="${esc(x.id)}">إظهار</button>`],
     ['نوع القطعة', changedParts(x).map(part => { const price = (x.part_prices || {})[part], time = (x.warranty || {})[part];
       return esc(part) + (price || time ? `<small>${[price && `${(+price).toLocaleString('en-US')} جنيه`, time && `ضمان ${esc(time)}`].filter(Boolean).join('، ')}</small>` : ''); }).join('<br>')],
-    ['سعر الصيانة', +x.work_price > 0 && `${(+x.work_price).toLocaleString('en-US')} جنيه`],
     ['وقت الاستلام', dayHour(receivedOf(x))],
     ['مدة الإصلاح', hoursOf(x) ? `${spellWord(hoursOf(x))}<br><small>جاهز ${dayHour(x.repair_at)}</small>` : x.repair_at && dayHour(x.repair_at)]
   ].filter(([, value]) => value).map(([name, value]) => `<dt>${name}</dt><dd>${value}</dd>`).join('');
