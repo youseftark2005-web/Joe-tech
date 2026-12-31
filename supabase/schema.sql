@@ -558,7 +558,7 @@ language sql stable security definer set search_path = '' as $$
     'number', r.id, 'family', r.family, 'model', r.model, 'color', substring(r.device_details from '^اللون: ([^،]+)'),
     'issue', regexp_replace(r.device_details, '^اللون: [^،]+(، ?)?', ''), 'imei', r.imei, 'tech', r.tech_name,
     'work', r.repair_types, 'parts', r.part_type, 'warranty', r.warranty,
-    'price', case when r.show_price then r.price end, 'prices', case when r.show_price then r.part_prices end,
+    'price', case when r.show_price then r.price end, 'prices', r.part_prices,
     'step', case when r.delivered_at is not null then 'done' when r.status = 'جاهز للاستلام' then 'ready' when r.status = 'قيد الإصلاح' then 'fix'
       when coalesce(btrim(r.diagnosis), '') <> '' then 'diag' else 'wait' end,
     'received_at', coalesce(r.received_at, r.created_at), 'repair_at', r.repair_at, 'delivered_at', r.delivered_at,

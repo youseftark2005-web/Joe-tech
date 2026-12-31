@@ -6,16 +6,14 @@ const when = (t, hour) => new Date(t).toLocaleString('ar-EG', { weekday: 'long',
 const note = text => page.replaceChildren(make('p', 'note', text));
 let shown = '', now = null, look = null;
 
-// المراحل بتمشي لوحدها على مدة الإصلاح اللي الفني كتبها. اللي عليه بس يدوس «جاهز للاستلام».
+// الإصلاح بيبدأ علطول من الاستلام، ولحد ما الفني يدوس «جاهز للاستلام».
 // لو المدة خلصت وهو لسه مادوسش: late، والعميل بيشوف اعتذار إنه يستنى
-const stages = ['wait', 'diag', 'fix', 'ready', 'done'];
-const steps = { wait: 'استلمنا جهازك', diag: 'التشخيص', fix: 'الإصلاح', ready: 'جاهز للاستلام', done: 'التسليم' };
-const pillText = { wait: 'استلمنا جهازك', diag: 'في التشخيص', fix: 'في الإصلاح', late: 'محتاج وقت زيادة', ready: 'جاهز للاستلام', done: 'تم التسليم' };
+const stages = ['wait', 'fix', 'ready', 'done'];
+const steps = { wait: 'استلمنا جهازك', fix: 'يتم الإصلاح', ready: 'جاهز للاستلام', done: 'تم التسليم' };
+const pillText = { fix: 'يتم الإصلاح', late: 'محتاج وقت زيادة', ready: 'جاهز للاستلام', done: 'تم التسليم' };
 function stageOf(d) {
   if (d.step === 'done' || d.step === 'ready') return d.step;
-  const from = +new Date(d.received_at), spell = d.repair_at ? new Date(d.repair_at) - from : 0, gone = spell > 0 ? (Date.now() - from) / spell : 0;
-  if (gone >= 1) return 'late';
-  return stages[Math.max(gone >= .3 ? 2 : gone >= .1 ? 1 : 0, stages.indexOf(d.step))];
+  return d.repair_at && new Date(d.repair_at) > new Date(d.received_at) && new Date(d.repair_at) <= Date.now() ? 'late' : 'fix';
 }
 const receipt = d => `R-${String(d.number).padStart(6, '0')}`;
 const pounds = n => (+n).toLocaleString('en-US');
@@ -60,9 +58,9 @@ async function deviceLook(d) {
 }
 
 function draw(d) {
-  const phone = (d.phone || '').replace(/\D/g, ''), stage = stageOf(d), at = stage === 'late' ? 2 : stages.indexOf(stage);
+  const phone = (d.phone || '').replace(/\D/g, ''), stage = stageOf(d), at = stage === 'late' ? 1 : stages.indexOf(stage);
   const coming = d.repair_at && new Date(d.repair_at) > Date.now(); // ميعاد لسه ماجاش
-  const small = [when(d.received_at, true), '', '', coming && at < 3 ? `الميعاد المتوقع: ${when(d.repair_at, true)}` : '', d.delivered_at ? when(d.delivered_at, true) : ''];
+  const small = [when(d.received_at, true), '', coming && at < 2 ? `الميعاد المتوقع: ${when(d.repair_at, true)}` : '', d.delivered_at ? when(d.delivered_at, true) : ''];
 
   const theme = make('button', 'theme', mark('moon'));
   theme.type = 'button'; theme.setAttribute('aria-label', 'الوضع الليلي'); theme.setAttribute('aria-pressed', document.documentElement.classList.contains('dark'));
@@ -81,7 +79,7 @@ function draw(d) {
       const past = i < at || stage === 'done', li = make('li', `step ${past ? 'past' : i === at ? 'now' : ''}`, past ? make('i') : null, make('b', '', steps[s]), small[i] ? make('small', '', small[i]) : null);
       if (i === at) li.setAttribute('aria-current', 'step');
       return li;
-    })), at < 3 && coming ? make('p', 'sub plan', 'المراحل ماشية على المدة اللي اتفقت عليها مع المحل.') : null);
+    })));
   // الخبر المهم أول حاجة بعد اسم المحل: تأخير، جاهز، أو اتسلم
   const news = {
     late: ['بنعتذر لك عن التأخير', 'جهازك محتاج وقت زيادة علشان يطلع مظبوط. استنى شوية، وأول ما يبقى جاهز هتلاقيها مكتوبة هنا.'],
