@@ -92,7 +92,7 @@ function draw(d) {
 
   const info = make('section', '', make('h3', '', 'التفاصيل'), make('dl', '', ...details(d).map(([name, value, ltr]) => make('div', '', make('dt', '', name), make('dd', '', ltr ? make('bdi', '', value) : value)))));
 
-  const items = warranties(d);
+  const items = [...warranties(d), ...(+d.work_price > 0 ? [['الصيانة', '', '', '', `${pounds(d.work_price)} جنيه`]] : [])];
   const work = items.length ? make('section', '', make('h3', '', !d.delivered_at ? 'المطلوب في الجهاز' : d.parts ? 'القطع اللي اتغيرت والضمان' : 'الصيانة والضمان'),
     make('dl', '', ...items.map(([name, time, text, state, cost]) => make('div', '', make('dt', '', name), make('dd', '', cost ? make('span', 'cost', cost) : null, time ? make('span', cost ? 'time' : '', time) : null, text ? make('span', `left ${state}`, text) : null)))),
     d.delivered_at || !items.some(i => i[1]) ? null : make('p', 'sub', 'الضمان بيبدأ من يوم ما تستلم الجهاز.')) : null;
@@ -114,6 +114,7 @@ function draw(d) {
 async function saveImage(d) {
   await document.fonts.ready;
   const W = 1080, P = 72, rows = [...details(d), ...warranties(d).filter(([, t, , , cost]) => t || cost).map(([n, t, x, , cost]) => [n, [cost, x ? `${/^ضمان/.test(t) ? '' : 'ضمان '}${t} (${x})` : t && !/ضمان/.test(t) ? `ضمان ${t}` : t].filter(Boolean).join('، ')])];
+  if (+d.work_price > 0) rows.push(['الصيانة', `${pounds(d.work_price)} جنيه`]);
   if (d.price != null) rows.push(['الإجمالي', `${pounds(d.price)} جنيه`]);
   const canvas = document.createElement('canvas'), c = canvas.getContext('2d');
   canvas.width = W; canvas.height = 620 + rows.length * 96 + 130;
