@@ -158,7 +158,7 @@ function returnForm(x) {
     <div class="chips">${partChips(types, '')}</div>
     <div data-part-rows></div>
     <div class="two">
-      <label>تكلفة القطعة<input name="part_cost" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+      <label>تكلفة القطعة عليك<input name="part_cost" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
       <label>سعر الشغل<input name="price" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
     </div>
     <p class="form-said" role="alert"></p>
@@ -496,7 +496,7 @@ function editForm(x) {
     <div class="chips">${partChips(families[x.family]?.types || [], x.part_type)}</div>
     <div data-part-rows>${partRows(changedParts(x), x.part_prices, x.warranty)}</div>
     <div class="two">
-      <label>تكلفة القطعة<input name="part_cost" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.part_cost)}"></label>
+      <label>تكلفة القطعة عليك<input name="part_cost" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.part_cost)}"></label>
       <label>سعر الشغل<input name="price" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.price)}"></label>
     </div>
     <div class="actions">
