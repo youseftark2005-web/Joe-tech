@@ -22,15 +22,21 @@ const pounds = n => (+n).toLocaleString('en-US');
 
 const warrantyLeft = (text, start) => { const end = warrantyEnd(text, start); return end && Math.ceil((end - Date.now()) / 864e5); };
 const daysWord = n => n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : n <= 10 ? `${n} أيام` : `${n} يوم`;
-// كل قطعة: [الاسم، المدة، الكلام، الحالة]
+// كل قطعة: [الاسم، المدة، الكلام، الحالة، السعر]
 function warranties(d) {
   const parts = (d.parts || '').split('، ').filter(Boolean);
   return (parts.length ? parts : d.work || []).map(name => {
+    const row = one(name), price = +(d.prices || {})[name];
+    row[4] = price > 0 ? `${pounds(price)} جنيه` : '';
+    return row;
+  });
+  function one(name) {
     const time = (d.warranty || {})[name];
-    if (!time) return [name, d.delivered_at ? 'من غير ضمان' : '', '', '']; // قبل التسليم الضمان لسه ماتكتبش
+    if (!time) return [name, d.delivered_at ? 'من غير ضمان' : '', '', ''];
+    if (!d.delivered_at) return [name, `ضمان ${time}`, '', ''];
     const left = warrantyLeft(time, d.delivered_at);
     return left == null ? [name, time, '', ''] : left > 0 ? [name, time, `ساري، باقي ${daysWord(left)}`, 'live'] : [name, time, 'انتهى', 'over'];
-  });
+  }
 }
 const details = d => [['العطل', d.issue || (d.work || []).join('، ')], ['السيريال / IMEI', d.imei, true], ['تاريخ الاستلام', when(d.received_at)], ['الفني', d.tech]].filter(([, v]) => v);
 
@@ -88,7 +94,7 @@ function draw(d) {
 
   const items = warranties(d);
   const work = items.length ? make('section', '', make('h3', '', !d.delivered_at ? 'المطلوب في الجهاز' : d.parts ? 'القطع اللي اتغيرت والضمان' : 'الصيانة والضمان'),
-    make('dl', '', ...items.map(([name, time, text, state]) => make('div', '', make('dt', '', name), make('dd', '', time, text ? make('span', `left ${state}`, text) : null)))),
+    make('dl', '', ...items.map(([name, time, text, state, cost]) => make('div', '', make('dt', '', name), make('dd', '', cost ? make('span', 'cost', cost) : null, time ? make('span', cost ? 'time' : '', time) : null, text ? make('span', `left ${state}`, text) : null)))),
     d.delivered_at || !items.some(i => i[1]) ? null : make('p', 'sub', 'الضمان بيبدأ من يوم ما تستلم الجهاز.')) : null;
 
   const total = d.price != null ? make('section', 'total', make('span', '', 'الإجمالي'), make('b', '', pounds(d.price), make('small', '', ' جنيه'))) : null;
@@ -107,7 +113,7 @@ function draw(d) {
 // صورة واحدة فيها كل البيانات، العميل يحتفظ بيها
 async function saveImage(d) {
   await document.fonts.ready;
-  const W = 1080, P = 72, rows = [...details(d), ...warranties(d).filter(([, t]) => t).map(([n, t, x]) => [`ضمان ${n}`, x ? `${t} (${x})` : t])];
+  const W = 1080, P = 72, rows = [...details(d), ...warranties(d).filter(([, t, , , cost]) => t || cost).map(([n, t, x, , cost]) => [n, [cost, x ? `${/^ضمان/.test(t) ? '' : 'ضمان '}${t} (${x})` : t && !/ضمان/.test(t) ? `ضمان ${t}` : t].filter(Boolean).join('، ')])];
   if (d.price != null) rows.push(['الإجمالي', `${pounds(d.price)} جنيه`]);
   const canvas = document.createElement('canvas'), c = canvas.getContext('2d');
   canvas.width = W; canvas.height = 620 + rows.length * 96 + 130;
