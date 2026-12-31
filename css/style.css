@@ -622,3 +622,15 @@ button:focus-visible, a:focus-visible, .spin:focus-visible, .phone3d:focus-visib
 .check-colors { display:flex; flex-wrap:wrap; gap:10px; margin:4px 0; }
 .check-swatch { width:44px; height:44px; padding:0; border-radius:50%; border:4px solid #fff; box-shadow:0 0 0 1px #9fb0cc; }
 .check-swatch.active { box-shadow:0 0 0 3px var(--brand); }
+
+/* سعر وضمان كل قطعة */
+.part-rows { margin:14px 0 0; padding:4px 14px 14px; border:1px solid var(--line); border-radius:14px; min-width:0; }
+.part-rows legend { padding:0 6px; font-weight:800; }
+.part-row { display:grid; grid-template-columns:1fr 1.25fr; gap:4px 10px; padding:12px 0; }
+.part-row + .part-row { border-top:1px solid var(--line); }
+.part-row b { grid-column:1 / -1; }
+.part-row label { margin:0; min-width:0; }
+.part-row input, .part-row select { width:100%; margin-top:4px; }
+.part-row select { padding-inline:12px 8px; font-size:15.5px; }
+.parts-total { display:grid; grid-template-columns:1fr 1.25fr; align-items:center; gap:10px; margin:0; font-weight:800; }
+.facts dd small { display:block; margin:0 0 6px; }

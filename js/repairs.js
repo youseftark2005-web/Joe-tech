@@ -156,9 +156,10 @@ function returnForm(x) {
     </fieldset>
     <label>نوع القطعة (ممكن أكتر من قطعة)</label>
     <div class="chips">${partChips(types, '')}</div>
+    <div data-part-rows></div>
     <div class="two">
-      <label>تكلفة القطعة<input name="part_cost" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
-      <label>سعر الشغل<input name="price" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+      <label>التكلفة عليك<input name="part_cost" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+      <label>الإجمالي على العميل<input name="price" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
     </div>
     <p class="form-said" role="alert"></p>
     <div class="actions">
@@ -180,7 +181,7 @@ async function saveReturn(form) {
     imei: old.imei, passcode: old.passcode, tech_name: me.tech_name || old.tech_name, priority: 'عادي',
     device_details: joinDetails(splitDetails(old.device_details).color, fault),
     received_at: received, repair_at: afterHours(received, spell),
-    repair_types: cleanTypes(f.getAll('type')), part_type: joinParts(f.getAll('part')),
+    repair_types: cleanTypes(f.getAll('type')), part_type: joinParts(f.getAll('part')), ...readParts(form),
     part_cost: +f.get('part_cost') || 0, price: +f.get('price') || 0
   });
   if (error) return say(error.message);
@@ -280,6 +281,9 @@ function setFamily() {
   $('model').innerHTML = modelLine(f.models[0]) ? modelGroups(name) : f.models.map(m => `<option>${m}</option>`).join('');
   $('types').innerHTML = typeChips(f.types);
   $('partType').innerHTML = partChips(f.types);
+  const rows = $('partType').parentElement.querySelector('[data-part-rows]'), priced = partsTotal(readParts(rows).part_prices);
+  rows.innerHTML = ''; rows.kept = null;
+  if (priced) sumParts(rows.parentElement);
   document.querySelectorAll('.device').forEach(b => b.classList.toggle('active', b.dataset.family === name));
   renderInspect();
   renderColors();
@@ -361,7 +365,7 @@ async function saveRepair() {
     repair_types: repairTypes,
     priority: 'عادي',
     notes: $('notes').value,
-    part_type: joinParts([...document.querySelectorAll('#partType input:checked')].map(i => i.value)),
+    part_type: joinParts([...document.querySelectorAll('#partType input:checked')].map(i => i.value)), ...readParts($('partType').parentElement),
     part_cost: +$('partCost').value || 0,
     price: +$('price').value || 0,
     inspection,
@@ -411,6 +415,38 @@ function partChips(types, saved) {
 }
 const joinParts = list => cleanTypes(list).join('، ');
 
+// كل قطعة متعلّم عليها بيطلعلها سطر: سعرها للعميل وضمانها. والإجمالي بيتجمع منهم
+function partRows(parts, prices, warranty) {
+  return parts.length ? `<fieldset class="part-rows"><legend>سعر وضمان كل قطعة</legend>${parts.map(part => `<div class="part-row" data-part="${esc(part)}"><b>${esc(part)}</b>
+      <label>السعر<input data-part-price type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="${esc((prices || {})[part] ?? '')}"></label>
+      <label>الضمان<select data-part-warranty>${warrantyOptions((warranty || {})[part])}</select></label></div>`).join('')}</fieldset>` : '';
+}
+function readParts(host) {
+  const part_prices = {}, warranty = {};
+  host.querySelectorAll('.part-row').forEach(row => {
+    const price = +row.querySelector('[data-part-price]').value, time = row.querySelector('[data-part-warranty]').value;
+    if (price > 0) part_prices[row.dataset.part] = price;
+    if (time) warranty[row.dataset.part] = time;
+  });
+  return { part_prices, warranty };
+}
+const partsTotal = prices => Math.round(Object.values(prices || {}).reduce((sum, n) => sum + +n, 0) * 100) / 100;
+function sumParts(host) {
+  const total = host.querySelector('#price, [name=price], [data-total]');
+  total.value = partsTotal(readParts(host).part_prices);
+  if (total.id === 'price') calc();
+}
+document.addEventListener('change', e => {
+  if (!e.target.matches('input[name=part]')) return;
+  const host = e.target.closest('form, .card'), box = host.querySelector('[data-part-rows]'), was = readParts(host);
+  // اللي اتكتب لقطعة واتشالت علامتها بيرجع لو اتعلّم عليها تاني
+  const kept = box.kept ||= { part_prices: {}, warranty: {} };
+  box.querySelectorAll('.part-row').forEach(({ dataset: { part } }) => ['part_prices', 'warranty'].forEach(k => { kept[k][part] = was[k][part]; }));
+  box.innerHTML = partRows(cleanTypes([...host.querySelectorAll('input[name=part]:checked')].map(i => i.value)), kept.part_prices, kept.warranty);
+  if (partsTotal(was.part_prices) !== partsTotal(readParts(host).part_prices)) sumParts(host);
+});
+document.addEventListener('input', e => { if (e.target.matches('[data-part-price]')) sumParts(e.target.closest('form, .prints-row, .card')); });
+
 // لو شال علامة البوردة، أعطالها ماتتحفظش
 const cleanTypes = list => list.includes(BOARD) ? list : list.filter(t => !boardFaults.includes(t));
 
@@ -458,9 +494,10 @@ function editForm(x) {
     </fieldset>
     <label>نوع القطعة (ممكن أكتر من قطعة)</label>
     <div class="chips">${partChips(families[x.family]?.types || [], x.part_type)}</div>
+    <div data-part-rows>${partRows(changedParts(x), x.part_prices, x.warranty)}</div>
     <div class="two">
-      <label>تكلفة القطعة<input name="part_cost" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.part_cost)}"></label>
-      <label>سعر الشغل<input name="price" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.price)}"></label>
+      <label>التكلفة عليك<input name="part_cost" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.part_cost)}"></label>
+      <label>الإجمالي على العميل<input name="price" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.price)}"></label>
     </div>
     <div class="actions">
       <button type="submit" class="btn">حفظ التعديل</button>
@@ -489,7 +526,7 @@ async function saveEdit(form) {
     device_details: joinDetails(f.get('color'), f.get('fault').trim()),
     notes: f.get('notes'),
     repair_types: cleanTypes(f.getAll('type')),
-    part_type: joinParts(f.getAll('part')),
+    part_type: joinParts(f.getAll('part')), ...(form.querySelector('.part-row') ? readParts(form) : {}),
     part_cost: +f.get('part_cost') || 0,
     price: +f.get('price') || 0
   }).eq('id', form.dataset.edit);
@@ -562,7 +599,8 @@ function repairCard(x) {
     ['التليفون', x.customer_phone && `<a href="tel:${esc(x.customer_phone.replace(/[^\d+]/g, ''))}"><bdi dir="ltr">${esc(x.customer_phone)}</bdi></a>`],
     ['IMEI / تسلسلي', x.imei && `<bdi dir="ltr">${esc(x.imei)}</bdi>`],
     ['الباسورد', x.passcode === NO_PASS ? NO_PASS : x.passcode && `<bdi dir="ltr">••••••</bdi><button type="button" class="reveal" data-code="${esc(x.id)}">إظهار</button>`],
-    ['نوع القطعة', esc(x.part_type)],
+    ['نوع القطعة', changedParts(x).map(part => { const price = (x.part_prices || {})[part], time = (x.warranty || {})[part];
+      return esc(part) + (price || time ? `<small>${[price && `${(+price).toLocaleString('en-US')} جنيه`, time && `ضمان ${esc(time)}`].filter(Boolean).join('، ')}</small>` : ''); }).join('<br>')],
     ['وقت الاستلام', dayHour(receivedOf(x))],
     ['مدة الإصلاح', hoursOf(x) ? `${spellWord(hoursOf(x))}<br><small>جاهز ${dayHour(x.repair_at)}</small>` : x.repair_at && dayHour(x.repair_at)]
   ].filter(([, value]) => value).map(([name, value]) => `<dt>${name}</dt><dd>${value}</dd>`).join('');

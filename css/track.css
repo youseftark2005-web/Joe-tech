@@ -67,3 +67,5 @@ dl div:last-child { padding-bottom:0; }
 :root.dark .pill.late { color:#ffd46b; }
 .sorry.ready, .sorry.done { background:#d9f5e4; color:#07401f; }
 :root.dark .sorry.ready, :root.dark .sorry.done { background:#0f3a22; color:#c9f5da; }
+dd .cost, dd .time { display:block; }
+dd .time { font-size:15px; font-weight:600; }
