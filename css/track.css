@@ -58,7 +58,6 @@ button:focus-visible { outline:3px solid var(--ink); outline-offset:2px; }
 .theme:focus-visible { outline-color:#fff; }
 dd bdi { white-space:nowrap; }
 dl div:last-child { padding-bottom:0; }
-.plan { margin-top:16px; padding-top:12px; border-top:1px solid var(--line); font-size:14px; }
 .sorry { background:#fff3cf; color:#4a3300; }
 .sorry h3 { font-size:19px; margin-bottom:4px; }
 .sorry p { margin:0; }

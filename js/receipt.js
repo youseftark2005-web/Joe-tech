@@ -44,7 +44,7 @@ $('list').addEventListener('click', e => {
 function printBox(x) {
   const items = underWarranty(x);
   return `<details class="prints"><summary class="btn">${x.delivered_at ? 'اطبع الفاتورة' : 'طباعة'}</summary><div class="prints-row" data-receipt="${esc(x.id)}">
-      ${items.length ? `<p class="muted">السعر والضمان دول بيظهروا في ورقة «بالسعر بس» بتاعة العميل.${x.delivered_at ? ' والضمان في كل الفواتير.' : ''}</p>${partRows(items, x.part_prices, x.warranty)}<label class="parts-total"><span>سعر الشغل</span><input data-total type="number" inputmode="decimal" min="0" step="any" value="${esc(x.price)}"></label>`
+      ${items.length ? `<p class="muted">السعر والضمان دول بيظهروا للعميل في ورقة «بالسعر بس» وفي صفحة الـ QR.${x.delivered_at ? ' والضمان في كل الفواتير.' : ''}</p>${partRows(items, x.part_prices, x.warranty)}<label class="parts-total"><span>سعر الشغل</span><input data-total type="number" inputmode="decimal" min="0" step="any" value="${esc(x.price)}"></label>`
     : '<p class="muted">علشان تكتب السعر والضمان، دوس «تعديل» واختار القطعة.</p>'}
       <fieldset class="warranty shop-print"><legend>محلك على الورقة <small>(اختياري)</small></legend>
         <div class="logo-edit"><div class="avatar" data-logo-view>${logoView()}</div><label class="btn soft"><b data-logo-word>${logoWord()}</b><input type="file" accept="image/*" data-print-logo></label></div>
