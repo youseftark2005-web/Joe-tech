@@ -255,10 +255,10 @@ create policy "own photos add" on storage.objects for insert to authenticated
 drop policy if exists "own photos delete" on storage.objects;
 create policy "own photos delete" on storage.objects for delete to authenticated
   using (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
--- ---------- الاشتراك: أسبوع تجربة، وبعده صاحب التطبيق بيجدّد ----------
+-- ---------- الاشتراك: 15 يوم تجربة، وبعده صاحب التطبيق بيجدّد ----------
 create table if not exists public.subscriptions (
   user_id uuid primary key references auth.users (id) on delete cascade,
-  ends_at timestamptz not null default now() + interval '7 days',
+  ends_at timestamptz not null default now() + interval '15 days',
   trial   boolean not null default true
 );
 alter table public.subscriptions enable row level security;
@@ -369,7 +369,7 @@ revoke all on function public.keep_phone() from public, anon, authenticated;
 drop trigger if exists keep_phone_new on public.profiles;
 create trigger keep_phone_new before insert on public.profiles for each row execute function public.keep_phone();
 
--- أسبوع التجربة مرة واحدة لكل رقم صحيح، حتى لو الحساب اتمسح واتعمل تاني
+-- الـ 15 يوم التجربة مرة واحدة لكل رقم صحيح، حتى لو الحساب اتمسح واتعمل تاني
 create table if not exists public.trial_phones (phone_hash text primary key);
 alter table public.trial_phones enable row level security;
 revoke all on public.trial_phones from anon, authenticated;
@@ -385,7 +385,7 @@ begin
   insert into public.profiles (user_id, tech_name, shop_name, phone) values (new.id, person, shop, tel) on conflict (user_id) do nothing;
   insert into public.trial_phones values (encode(sha256(convert_to(tel, 'UTF8')), 'hex')) on conflict do nothing;
   get diagnostics fresh = row_count;
-  insert into public.subscriptions (user_id, ends_at) values (new.id, case when fresh = 1 then now() + interval '7 days' else now() end)
+  insert into public.subscriptions (user_id, ends_at) values (new.id, case when fresh = 1 then now() + interval '15 days' else now() end)
   on conflict (user_id) do nothing;
   return new;
 end $$;

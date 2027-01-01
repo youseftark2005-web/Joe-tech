@@ -86,7 +86,7 @@ async function start() {
 }
 
 // ---------- الاشتراك ----------
-// أسبوع تجربة من يوم التسجيل، وبعده صاحب التطبيق بيجدّد. السيرفر بيمنع الإضافة كمان، مش الشاشة بس
+// 15 يوم تجربة من يوم التسجيل، وبعده صاحب التطبيق بيجدّد. السيرفر بيمنع الإضافة كمان، مش الشاشة بس
 let mySub = null;
 const PLANS = [[1, 'شهر'], [3, '3 شهور'], [9, '9 شهور'], [12, 'سنة']];
 const planName = m => (PLANS.find(([n]) => n === m) || PLANS[0])[1];
@@ -164,7 +164,7 @@ let renewTimer = null;
 const instaLink = text => (String(text || '').match(/https:\/\/ipn\.eg\/[\w./-]+/i) || [''])[0];
 function lockWords() {
   const active = Boolean(mySub) && daysLeft(mySub) > 0, waiting = isWaiting(mySub);
-  $('lockTitle').textContent = waiting ? 'مستني موافقة يوسف' : active ? 'تجديد الاشتراك' : !mySub || mySub.trial ? 'أسبوع التجربة خلص' : 'اشتراكك خلص';
+  $('lockTitle').textContent = waiting ? 'مستني موافقة يوسف' : active ? 'تجديد الاشتراك' : !mySub || mySub.trial ? 'التجربة المجانية خلصت' : 'اشتراكك خلص';
   $('lockText').textContent = waiting ? 'التطبيق مقفول لحد ما يوسف يأكد إن التحويل وصل. بياناتك وأجهزتك محفوظة.' : active ? `لسه باقيلك ${daysText(daysLeft(mySub))}، والمدة الجديدة بتتضاف عليهم.` : 'بياناتك وأجهزتك محفوظة، وهترجعلك أول ما الاشتراك يتجدد.';
   $('lockBack').classList.toggle('hidden', !active || waiting);
   $('lockOut').classList.toggle('hidden', active && !waiting);
